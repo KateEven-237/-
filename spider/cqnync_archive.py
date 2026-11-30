@@ -84,13 +84,14 @@ def parse_detail(topic_id, fallback_date):
         return None
 
 
-def save(db, date, rows):
+def save(db, date, rows, topic_id=None):
     now = datetime.now()
     try:
         qdate = datetime.strptime(date, "%Y-%m-%d").date()
     except Exception:
         return 0, 0
     ins = upd = 0
+    url = DETAIL % topic_id if topic_id else (DETAIL % 0)
     with db.cursor() as cur:
         for row in rows:
             cur.execute(
@@ -99,15 +100,15 @@ def save(db, date, rows):
             )
             found = cur.fetchone()
             if found:
-                cur.execute("UPDATE market_quote SET price=%s, last_seen=%s WHERE id=%s",
-                            (row["price"], now, found[0]))
+                cur.execute("UPDATE market_quote SET price=%s, url=COALESCE(%s, url), last_seen=%s WHERE id=%s",
+                            (row["price"], url, now, found[0]))
                 upd += 1
             else:
                 cur.execute(
                     "INSERT INTO market_quote(source,product,place,price,unit,change_text,quote_date,url,"
                     "first_seen,last_seen) VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
                     ("cqnync", row["product"], "重庆双福国际农贸城", row["price"], "元/斤", None,
-                     qdate, DETAIL % 0, now, now),
+                     qdate, url, now, now),
                 )
                 ins += 1
     db.commit()
@@ -134,7 +135,7 @@ def main():
             parsed = parse_detail(it["topic_id"], it["date"])
             if not parsed or not parsed["rows"]:
                 continue
-            ins, upd = save(db, parsed["date"], parsed["rows"])
+            ins, upd = save(db, parsed["date"], parsed["rows"], it["topic_id"])
             got += len(parsed["rows"])
             if got % 30 == 0:
                 print("   ...%s 累计 %d" % (parsed["date"], total + got))
