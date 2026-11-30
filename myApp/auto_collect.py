@@ -117,10 +117,33 @@ def collect_pfsc(reason):
     return new
 
 
+def collect_volume(reason):
+    """惠农网供应「成交额 / 成交笔数」（全国口径，写入 market_volume）。"""
+    from django.db import connection
+    try:
+        with connection.cursor() as cur:
+            cur.execute(
+                "SELECT COUNT(*), MAX(updated_at) FROM market_volume WHERE quote_date=CURDATE()"
+            )
+            row = cur.fetchone() or (0, None)
+        today_rows, last = row[0] or 0, row[1]
+    except Exception:
+        today_rows, last = 0, None          # 表还没建
+
+    # 成交额当天会累积，6 小时内不重复采，避免给源站压力
+    if today_rows and last and (datetime.now() - last).total_seconds() < 6 * 3600:
+        _log("成交量今日已有 %d 条（%s 更新过），跳过" % (today_rows, last))
+        return
+    _log("开始采集成交量（%s）" % reason)
+    _run([sys.executable, "-u", "spider/volume_collector.py",
+          "--pages", "10", "--detail", "5"], 420)
+
+
 def collect_round(reason):
-    """跑一轮：两个来源都采一次。"""
+    """跑一轮：两个价格来源 + 成交量。"""
     collect_cqnync(reason)
     collect_pfsc(reason)
+    collect_volume(reason)
     return _db_max_date()
 
 
@@ -152,6 +175,11 @@ def _loop():
                 _log("全国均价库里 %s，已是最新" % db_pfsc)
         except Exception as exc:
             _log("检查全国均价异常: %s" % exc)
+        # 成交量：当天没采过就采（内部有 6 小时节流）
+        try:
+            collect_volume("定时检查")
+        except Exception as exc:
+            _log("检查成交量异常: %s" % exc)
 
 
 def _today():
