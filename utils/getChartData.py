@@ -245,6 +245,31 @@ def getChartTirData():
     return mapRData,x1Data1,y1Data2,y1Data1,x2Data1,y2Data1,y2Data2
 
 
+# 品种名清洗：CSV 里有些名字是「品种+别名」拼接出来的，展示时统一到规范名
+_NAME_CLEAN = {
+    "萝卜白萝卜": "萝卜",
+    "辣椒薄皮椒": "辣椒",
+    "鲜百合甜百合": "鲜百合",
+    "黄瓜水果黄瓜": "黄瓜",
+}
+
+# 品种 -> 本地商品图（自托管，避免外链破图）
+_LOCAL_IMG = {}
+try:
+    import json as _json
+    _img_path = os.path.join(os.path.dirname(os.path.dirname(__file__)),
+                             "utils", "product_images_local.json")
+    with open(_img_path, encoding="utf-8") as _f:
+        _LOCAL_IMG = _json.load(_f)
+except Exception:
+    _LOCAL_IMG = {}
+
+
+def clean_name(name):
+    name = (name or "").strip()
+    return _NAME_CLEAN.get(name, name)
+
+
 def load_chongqing_csv():
     """读取重庆蔬菜 CSV 数据（容错编码）。"""
     csv_file_path = os.path.join(os.path.dirname(os.path.dirname(__file__)),
@@ -257,6 +282,8 @@ def load_chongqing_csv():
                 reader = csv.DictReader(f)
                 for row in reader:
                     if any((row.get(k) or '').strip() for k in row.keys()):
+                        row[' _raw_name'] = row.get('name', '')
+                        row['name'] = clean_name(row.get('name', ''))
                         rows.append(row)
             if rows:
                 break
@@ -277,7 +304,7 @@ def getHomeChartDataNew():
     for row in rows:
         name = row.get('name', '').strip()
         category = row.get('category', '').strip()
-        img_url = row.get('img', '').strip()
+        img_url = _LOCAL_IMG.get(name) or row.get('img', '').strip()
         try:
             # 只处理2025年的数据
             year = int(float(row.get('year', 0) or 0))
@@ -576,8 +603,11 @@ def get_decision_advice_data(vegetable_name=None):
             with open(json_path, 'r', encoding='utf-8') as f:
                 json_data = json.load(f)
             
-            recommended_names = json_data.get('重点推荐', [])
-            stable_names = json_data.get('稳产保底', [])
+            recommended_names = [clean_name(n) for n in json_data.get('重点推荐', [])]
+            stable_names = [clean_name(n) for n in json_data.get('稳产保底', [])]
+            # 清洗后可能出现重名，去重保序
+            recommended_names = list(dict.fromkeys(recommended_names))
+            stable_names = list(dict.fromkeys(stable_names))
             
             if recommended_names or stable_names:
                 print(f"✓ 从 JSON 文件读取推荐结果: 重点推荐 {len(recommended_names)} 个, 稳产保底 {len(stable_names)} 个")
@@ -603,7 +633,7 @@ def get_decision_advice_data(vegetable_name=None):
                     category = row.get('category', '').strip()
                     if name not in category_by_name and category:
                         category_by_name[name] = category
-                    img = row.get('img', '').strip()
+                    img = _LOCAL_IMG.get(clean_name(row.get('name', ''))) or row.get('img', '').strip()
                     if name not in img_by_name and img:
                         img_by_name[name] = img
                 
@@ -739,7 +769,7 @@ def get_decision_advice_data(vegetable_name=None):
             category_by_name[name] = category
         
         # 记录图片信息
-        img = row.get('img', '').strip()
+        img = _LOCAL_IMG.get(clean_name(row.get('name', ''))) or row.get('img', '').strip()
         if name not in img_by_name and img:
             img_by_name[name] = img
         
