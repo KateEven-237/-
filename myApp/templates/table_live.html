@@ -721,6 +721,7 @@
                                             <th style="width:120px">价格</th>
                                             <th style="width:100px">涨跌</th>
                                             <th style="width:200px">市场 / 产地</th>
+                                            <th style="width:100px">来源</th>
                                         </tr>
                                         </thead>
                                         <tbody id="tbody">
@@ -744,9 +745,10 @@
                                                 <span style="color:#7b8f83;font-weight:400;">{{ r.unit }}</span></td>
                                             <td class="muted">{{ r.turnover|default:"-" }}</td>
                                             <td>{% if r.shop %}{{ r.shop }}{% else %}{{ r.region|default:"-" }}{% endif %}</td>
+                                            <td class="muted">{{ r.source|default:"-" }}</td>
                                         </tr>
                                         {% empty %}
-                                        <tr><td colspan="7" style="text-align:center;color:#93a79a;padding:30px;">暂无数据</td></tr>
+                                        <tr><td colspan="8" style="text-align:center;color:#93a79a;padding:30px;">暂无数据</td></tr>
                                         {% endfor %}
                                         </tbody>
                                     </table>

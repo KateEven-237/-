@@ -105,7 +105,7 @@ def _load_market_quote(limit, source=None, cq=False, date=None):
             if cq:
                 if date:
                     cur.execute(
-                        "SELECT product,place,price,unit,change_text,quote_date,url,"
+                        "SELECT product,place,price,unit,change_text,quote_date,url,source,"
                         "first_seen,last_seen FROM market_quote "
                         "WHERE (source=%s OR place LIKE %s) AND quote_date=%s "
                         "ORDER BY quote_date DESC, id DESC LIMIT %s",
@@ -113,7 +113,7 @@ def _load_market_quote(limit, source=None, cq=False, date=None):
                     )
                 else:
                     cur.execute(
-                        "SELECT product,place,price,unit,change_text,quote_date,url,"
+                        "SELECT product,place,price,unit,change_text,quote_date,url,source,"
                         "first_seen,last_seen FROM market_quote "
                         "WHERE (source=%s OR place LIKE %s) "
                         "ORDER BY quote_date DESC, id DESC LIMIT %s",
@@ -122,14 +122,14 @@ def _load_market_quote(limit, source=None, cq=False, date=None):
             else:
                 if date:
                     cur.execute(
-                        "SELECT product,place,price,unit,change_text,quote_date,url,"
+                        "SELECT product,place,price,unit,change_text,quote_date,url,source,"
                         "first_seen,last_seen FROM market_quote "
                         "WHERE (%s IS NULL OR source=%s) AND quote_date=%s "
                         "ORDER BY quote_date DESC, id DESC LIMIT %s", (source, source, date, limit)
                     )
                 else:
                     cur.execute(
-                        "SELECT product,place,price,unit,change_text,quote_date,url,"
+                        "SELECT product,place,price,unit,change_text,quote_date,url,source,"
                         "first_seen,last_seen FROM market_quote "
                         "WHERE (%s IS NULL OR source=%s) "
                         "ORDER BY quote_date DESC, id DESC LIMIT %s", (source, source, limit)
@@ -152,7 +152,7 @@ def _load_market_quote(limit, source=None, cq=False, date=None):
             "turnover": r["change_text"] or "-",
             "turnover_num": 0.0,
             "shop": "", "region": r["place"] or "",
-            "url": r["url"] or "", "img": "",
+            "url": r["url"] or "", "source": r.get("source") or "", "img": "",
             "first_seen": r["first_seen"], "last_seen": seen,
             "is_new": False, "price_changes": 0,
             "date": (r["quote_date"] or seen.date()).strftime("%Y-%m-%d"),
