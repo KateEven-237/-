@@ -1,0 +1,1243 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>知耘智能农业</title>
+    <!-- ================= Favicon ================== -->
+    <!-- Styles -->
+    <link href="/static/assets/css/lib/chartist/chartist.min.css" rel="stylesheet">
+    <link href="/static/assets/css/lib/font-awesome.min.css" rel="stylesheet">
+    <link href="/static/assets/css/lib/themify-icons.css" rel="stylesheet">
+    <link href="/static/assets/css/lib/owl.carousel.min.css" rel="stylesheet" />
+    <link href="/static/assets/css/lib/owl.theme.default.min.css" rel="stylesheet" />
+    <link href="/static/assets/css/lib/weather-icons.css" rel="stylesheet" />
+    <link href="/static/assets/css/lib/menubar/sidebar.css" rel="stylesheet">
+    <link href="/static/assets/css/lib/bootstrap.min.css" rel="stylesheet">
+    <link href="/static/assets/css/lib/unix.css" rel="stylesheet">
+    <link href="/static/assets/css/style.css" rel="stylesheet">
+
+    <style>
+        /* 品牌文字样式 */
+        .brand-text {
+            font-weight: 800;
+            letter-spacing: 1.2px;
+            background: linear-gradient(135deg, #2ecc71 0%, #27ae60 50%, #1abc9c 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 6px 12px rgba(39, 174, 96, 0.25);
+            display: inline-block;
+            position: relative;
+            font-size: 1.1em;
+        }
+        .brand-logo {
+            height: 55px;
+            width: 55px;
+            margin-right: 10px;
+            vertical-align: middle;
+            object-fit: contain;
+        }
+        
+        /* 确保header高度不受logo影响 */
+        .header {
+            min-height: 60px;
+            max-height: 60px;
+            overflow: visible;
+        }
+        
+        .header .logo {
+            display: flex;
+            align-items: center;
+            height: 60px;
+        }
+        
+        /* Logo整体位置调整 */
+        .header .pull-left {
+            margin-left: 20px;
+        }
+        
+        .header .logo {
+            padding-left: 0;
+            margin-left: 0;
+        }
+        .brand-text::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #2ecc71, transparent);
+            opacity: 0.6;
+        }
+        /* 拟态风格全局样式 */
+        body {
+            background: #ffffff;
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* 内容区域 */
+        .content-wrap {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* 高级拟态卡片样式 */
+        .card.alert {
+            border: none;
+            border-radius: 24px;
+            background: linear-gradient(145deg, #ffffff 0%, #f5f5f5 100%);
+            box-shadow: 
+                20px 20px 60px rgba(0, 0, 0, 0.08),
+                -20px -20px 60px rgba(255, 255, 255, 0.9),
+                inset 0 0 0 1px rgba(255, 255, 255, 0.5);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            margin-bottom: 30px;
+            overflow: hidden;
+            position: relative;
+            backdrop-filter: blur(10px);
+        }
+
+        .card.alert::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, 
+                rgba(46, 125, 50, 0.8) 0%, 
+                rgba(76, 175, 80, 0.8) 50%, 
+                rgba(129, 199, 132, 0.8) 100%);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .card.alert:hover {
+            transform: translateY(-8px) scale(1.01);
+            box-shadow: 
+                25px 25px 70px rgba(0, 0, 0, 0.12),
+                -25px -25px 70px rgba(255, 255, 255, 1),
+                inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+        }
+
+        .card.alert:hover::before {
+            opacity: 1;
+        }
+
+        /* 卡片头部拟态样式 */
+        .card.alert .card-header {
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.9) 0%, rgba(245, 245, 245, 0.9) 100%);
+            border-bottom: none;
+            padding: 24px 30px;
+            font-weight: 700;
+            font-size: 20px;
+            color: #2e7d32;
+            position: relative;
+            letter-spacing: 0.5px;
+            text-shadow: 0 1px 2px rgba(255, 255, 255, 0.8);
+            box-shadow: 
+                0 2px 10px rgba(0, 0, 0, 0.03),
+                inset 0 1px 0 rgba(255, 255, 255, 0.9);
+        }
+
+        .card.alert .card-header::after {
+            content: "";
+            position: absolute;
+            bottom: 0;
+            left: 30px;
+            width: 60px;
+            height: 4px;
+            background: linear-gradient(90deg, #4caf50 0%, #81c784 100%);
+            border-radius: 0 4px 4px 0;
+            box-shadow: 0 2px 8px rgba(76, 175, 80, 0.4);
+        }
+
+        /* 卡片主体 */
+        .card-body {
+            padding: 30px;
+            background: transparent;
+        }
+
+        /* 图表容器拟态样式 */
+        .chart-container {
+            width: 100%;
+            height: 390px;
+            border-radius: 16px;
+            overflow: hidden;
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.6) 0%, rgba(250, 250, 250, 0.6) 100%);
+            box-shadow: 
+                inset 8px 8px 16px rgba(0, 0, 0, 0.05),
+                inset -8px -8px 16px rgba(255, 255, 255, 0.8);
+            padding: 15px;
+            position: relative;
+        }
+
+        .chart-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            border-radius: 16px;
+            padding: 1px;
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.8), rgba(200, 200, 200, 0.3));
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            pointer-events: none;
+        }
+
+        /* 页面标题优化 */
+        .page-title h1 {
+            color: #1b5e20;
+            font-weight: 700;
+            letter-spacing: 1.2px;
+            position: relative;
+            padding-left: 0;
+            text-shadow: 0 2px 4px rgba(255, 255, 255, 0.8);
+        }
+
+        /* 面包屑导航 - 精致拟态 */
+        .breadcrumb {
+            background: #ffffff;
+            border-radius: 14px;
+            padding: 12px 22px;
+            box-shadow: 
+                10px 10px 20px rgba(0, 0, 0, 0.06),
+                -10px -10px 20px rgba(255, 255, 255, 1),
+                0 0 0 1px rgba(255, 255, 255, 0.8);
+            border: none;
+        }
+
+        .breadcrumb a {
+            color: #4caf50;
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+
+        .breadcrumb a:hover {
+            color: #2e7d32;
+            text-shadow: 0 1px 2px rgba(76, 175, 80, 0.2);
+        }
+
+        /* 页脚优化 */
+        .footer {
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.6) 0%, rgba(245, 245, 245, 0.6) 100%);
+            border-radius: 16px;
+            padding: 20px 30px;
+            box-shadow: 
+                8px 8px 16px rgba(0, 0, 0, 0.05),
+                -8px -8px 16px rgba(255, 255, 255, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            margin-top: 30px;
+        }
+
+        .footer p {
+            color: #2e7d32;
+            font-weight: 500;
+            text-shadow: 0 1px 2px rgba(255, 255, 255, 0.8);
+        }
+
+        /* 图表加载动画 */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .card.alert {
+            animation: fadeInUp 0.6s ease-out;
+        }
+
+        .card.alert:nth-child(1) { animation-delay: 0.1s; }
+        .card.alert:nth-child(2) { animation-delay: 0.2s; }
+        .card.alert:nth-child(3) { animation-delay: 0.3s; }
+
+        /* 响应式调整 */
+        @media (max-width: 768px) {
+            .card.alert {
+                border-radius: 20px;
+                margin-bottom: 20px;
+            }
+
+            .card.alert .card-header {
+                padding: 18px 20px;
+                font-size: 18px;
+            }
+
+            .card-body {
+                padding: 20px;
+            }
+
+            .chart-container {
+                height: 300px;
+                border-radius: 12px;
+                padding: 10px;
+            }
+
+            body {
+                background: #ffffff;
+            }
+        }
+
+        /* 隐藏滚动条 */
+        ::-webkit-scrollbar {
+            display: none;
+            width: 0;
+        }
+
+        * {
+            scrollbar-width: none; /* Firefox */
+            -ms-overflow-style: none; /* IE and Edge */
+        }
+
+        /* 统一颜色风格 - 绿色系 */
+        .logo span {
+            color: #2e7d32;
+            font-weight: 600;
+            font-size: 18px;
+        }
+
+        .logo a {
+            color: #2e7d32;
+            text-decoration: none;
+        }
+
+        .logo a:hover {
+            color: #1b5e20;
+        }
+
+        /* 侧边栏统一颜色 - 使用!important覆盖原有样式 */
+        .sidebar {
+            background: #ffffff !important;
+            box-shadow: 
+                6px 0 16px rgba(0, 0, 0, 0.04),
+                inset -1px 0 2px rgba(0, 0, 0, 0.02),
+                inset 1px 0 2px rgba(255, 255, 255, 0.9) !important;
+        }
+
+        .sidebar .label {
+            color: #2e7d32 !important;
+            font-weight: 600 !important;
+            font-size: 12px !important;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* 覆盖所有侧边栏链接颜色 */
+        .sidebar ul li a,
+        .sidebar .nano-content ul li a,
+        .sidebar a,
+        .sidebar ul li a:link,
+        .sidebar ul li a:visited {
+            color: #2e7d32 !important;
+            transition: all 0.3s ease;
+        }
+
+        .sidebar ul li a:hover,
+        .sidebar .nano-content ul li a:hover,
+        .sidebar a:hover {
+            color: #1b5e20 !important;
+            background-color: rgba(76, 175, 80, 0.15) !important;
+        }
+
+        /* 选中状态：只显示绿色竖条，无背景 */
+        .sidebar .active > a,
+        .sidebar ul li.active > a,
+        .sidebar .nano-content ul li.active > a,
+        .sidebar ul li.active a {
+            color: #2e7d32 !important;
+            background-color: transparent !important;
+            background: transparent !important;
+        }
+
+        /* 覆盖外部CSS的竖条颜色为绿色 */
+        .sidebar .nano-content > ul li.active > a::before {
+            background: #4caf50 !important;
+            content: "";
+            height: 100%;
+            left: 0;
+            position: absolute;
+            top: 0;
+            width: 3px;
+        }
+
+        /* 移除选中时的背景色 */
+        .sidebar .nano-content > ul > li.active > a,
+        .sidebar .nano-content > ul > li.open > a,
+        .sidebar .nano-content > ul > li > ul {
+            background: transparent !important;
+        }
+
+        .sidebar ul li ul li a,
+        .sidebar ul li ul li a:link,
+        .sidebar ul li ul li a:visited {
+            color: #4caf50 !important;
+        }
+
+        .sidebar ul li ul li a:hover {
+            color: #2e7d32 !important;
+        }
+
+        /* 覆盖图标颜色 */
+        .sidebar .ti-home,
+        .sidebar .ti-pencil-alt,
+        .sidebar .ti-cup,
+        .sidebar .ti-calendar,
+        .sidebar .ti-stats-up,
+        .sidebar .ti-email,
+        .sidebar .ti-map,
+        .sidebar .ti-layout-grid2-alt,
+        .sidebar .ti-cloud-up,
+        .sidebar .ti-pie-chart,
+        .sidebar .ti-close,
+        .sidebar i {
+            color: #2e7d32 !important;
+        }
+
+        /* Header统一颜色 */
+        .header {
+            background: #ffffff;
+            box-shadow: 
+                0 4px 12px rgba(0, 0, 0, 0.04),
+                0 2px 4px rgba(0, 0, 0, 0.02),
+                inset 0 1px 0 rgba(255, 255, 255, 1);
+            border-bottom: 1px solid rgba(76, 175, 80, 0.08);
+        }
+
+        .user-avatar {
+            color: #2e7d32;
+        }
+
+        /* 面包屑统一颜色 */
+        .breadcrumb .active {
+            color: #2e7d32;
+            font-weight: 600;
+        }
+
+        /* 统一按钮和链接颜色 */
+        a {
+            color: #4caf50;
+        }
+
+        a:hover {
+            color: #2e7d32;
+        }
+
+        /* 用户名文字颜色 */
+        .trial-day {
+            color: #2e7d32 !important;
+            font-weight: 500;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="sidebar sidebar-hide-to-small sidebar-shrink sidebar-gestures">
+        <div class="nano">
+              <div class="nano-content">
+                <ul>
+                    <li class="label">主页</li>
+                    <li class=""><a href="/myApp/home/"><i class="ti-home"></i> 首页</a></li>
+                    <li class="label">数据浏览</li>
+                    <li><a href="/myApp/table/"><i class="ti-cup"></i> 蔬菜简览</a></li>
+                    <li class="label">数据分析</li>
+                    <li class="active"><a href="/myApp/mapChart/"><i class="ti-map"></i> 产地分析</a></li>
+                    <li><a href="/myApp/dashboard/"><i class="ti-bar-chart"></i> 数据可视化大屏</a></li>
+                    <li class="label">词云图</li>
+                    <li class=""><a href="/myApp/wordCloud/"><i class="ti-cloud-up"></i> 蔬菜词云图</a></li>
+                             <li class="label">预测</li>
+                                <li><a href="/myApp/predict/"><i class="ti-calendar"></i> 销量预测</a></li>
+                                <li><a href="/myApp/marketAnalysis/"><i class="ti-stats-up"></i> 行情分析</a></li>
+                    <li class="label">ai助手</li>
+                        <li><a href="/myApp/chat/"><i class="ti-comments"></i> 知耘ai智能助手</a></li>
+                    <li class="label">个人信息</li>
+                    <li><a class="sidebar-sub-toggle"><i class="ti-pencil-alt"></i>修改个人信息 <span class="badge badge-primary"></span><span class="sidebar-collapse-icon ti-angle-down"></span></a>
+                        <ul>
+                            <li><a href="/myApp/editPassword/">修改密码</a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    <!-- /# sidebar -->
+
+    <div class="header">
+        <div class="pull-left">
+            <div class="logo"><a href="#"><img class="brand-logo" src="/static/assets/images/zhiyunlogo2.png" alt="知耘智能农业標識" /><span class="brand-text">知耘智能农业</span></a></div>
+        </div>
+        <div class="pull-right p-r-15">
+            <ul>
+                <li class="header-icon dib"><img class="avatar-img" src="/static/assets/images/tree.jpg" alt="" /> <span class="user-avatar">{{ userInfo.username }} <i class="ti-angle-down f-s-10"></i></span>
+                    <div class="drop-down dropdown-profile">
+                        <div class="dropdown-content-heading">
+                            <span class="text-left">{{ userInfo.username }}</span>
+                            <p class="trial-day">用户名</p>
+                        </div>
+                        <div class="dropdown-content-body">
+                            <ul>
+                                <li><a href="/myApp/editPassword/"><i class="ti-user"></i> <span>个人信息修改</span></a></li>
+                                <li><a href="/myApp/logOut/"><i class="ti-power-off"></i> <span>退出登录</span></a></li>
+                            </ul>
+                        </div>
+                    </div>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="content-wrap">
+        <div class="main">
+            <div class="container-fluid">
+                <div class="row">
+                    <div class="col-lg-8 p-r-0 title-margin-right">
+                        <div class="page-header">
+                            <div class="page-title">
+                                <h1>农作物产地分析</h1>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- /# column -->
+                    <div class="col-lg-4 p-l-0 title-margin-left">
+                        <div class="page-header">
+                            <div class="page-title">
+                                <ol class="breadcrumb text-right">
+                                    <li><a href="#">数据分析</a></li>
+                                    <li class="active">农作物产地分析</li>
+                                </ol>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- /# column -->
+                </div>
+                <!-- /# row -->
+                <section id="main-content">
+                    <div class="row">
+                        <div class="col-lg-12">
+                            <div class="row">
+                                <div class="col-lg-12">
+                                    <div class="card alert">
+                                        <div class="card-header">农作物地图产地数量</div>
+                                        <div class="card-body">
+                                            <div class="chart-container">
+                                                <div id="mainA" style="width: 100%;height: 100%;"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-lg-6">
+                            <div class="row">
+                                <div class="col-lg-12">
+                                    <div class="card alert">
+                                        <div class="card-header">农作物省份平均/最大交易量分析</div>
+                                        <div class="card-body">
+                                            <div class="chart-container">
+                                                <div id="mainB" style="width: 100%;height: 100%;"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-6">
+                            <div class="row">
+                                <div class="col-lg-12">
+                                    <div class="card alert">
+                                        <div class="card-header">各省份农作物平均采购金额/人数分析</div>
+                                        <div class="card-body">
+                                            <div class="chart-container">
+                                                <div id="mainC" style="width: 100%;height: 100%;"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- /# row -->
+                    <div class="row">
+                        <div class="col-lg-12">
+                            <div class="footer">
+                                <p>知耘智能农业<span id="date-time"></span> <a href="#" class="page-refresh"></a></p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+
+    <div id="search">
+        <button type="button" class="close">×</button>
+        <form>
+            <input type="search" value="" placeholder="type keyword(s) here" />
+            <button type="submit" class="btn btn-primary">Search</button>
+        </form>
+    </div>
+
+    <script src="/static/assets/js/lib/jquery.min.js"></script>
+    <!-- jquery vendor -->
+    <script src="/static/assets/js/lib/jquery.nanoscroller.min.js"></script>
+    <!-- nano scroller -->
+    <script src="/static/assets/js/lib/menubar/sidebar.js"></script>
+    <script src="/static/assets/js/lib/preloader/pace.min.js"></script>
+    <!-- sidebar -->
+    <script src="/static/assets/js/lib/bootstrap.min.js"></script>
+    <!-- bootstrap -->
+    <script src="/static/assets/js/lib/weather/jquery.simpleWeather.min.js"></script>
+    <script src="/static/assets/js/lib/weather/weather-init.js"></script>
+    <script src="/static/assets/js/lib/circle-progress/circle-progress.min.js"></script>
+    <script src="/static/assets/js/lib/circle-progress/circle-progress-init.js"></script>
+    <script src="/static/assets/js/lib/chartist/chartist.min.js"></script>
+    <script src="/static/assets/js/lib/chartist/chartist-init.js"></script>
+    <script src="/static/assets/js/lib/sparklinechart/jquery.sparkline.min.js"></script>
+    <script src="/static/assets/js/lib/sparklinechart/sparkline.init.js"></script>
+    <script src="/static/assets/js/lib/owl-carousel/owl.carousel.min.js"></script>
+    <script src="/static/assets/js/lib/owl-carousel/owl.carousel-init.js"></script>
+    <script src="/static/assets/js/scripts.js"></script>
+    <script src="/static/assets/js/echarts.js"></script>
+    <script src="/static/assets/js/china.js"></script>
+
+    <script>
+        var chartDom = document.getElementById('mainA');
+        var myChart = echarts.init(chartDom);
+        var option;
+
+        // 获取原始数据
+        var data = {{ mapRData | safe }};
+
+        // 对数据进行排序，获取前10名
+        var sortedData = data.sort(function(a, b) {
+            return b.value - a.value;
+        });
+        var top10Data = sortedData.slice(0, 10);
+
+        // 创建前10名地区的名称集合，用于高亮显示
+        var top10Names = top10Data.map(function(item) {
+            return item.name;
+        });
+
+        // 地理坐标映射
+        var geoCoordMap = {
+            // 这里保留主要城市的坐标，实际使用时可以保留完整列表
+            上海: [121.480237, 31.236305],
+            北京: [116.413554, 39.911013],
+            广州: [113.270793, 23.135308],
+            深圳: [114.066112, 22.548515],
+            杭州: [120.161693, 30.280059],
+            成都: [104.071216, 30.576279],
+            武汉: [114.311831, 30.598428],
+            南京: [118.802891, 32.064735],
+            重庆: [106.557165, 29.570997],
+            天津: [117.205914, 39.090908],
+            西安: [108.946306, 34.347436],
+            郑州: [113.631349, 34.753488],
+            长沙: [112.945333, 28.233971],
+            沈阳: [123.438973, 41.811339],
+            青岛: [120.389445, 36.072358],
+            // 省份坐标
+            安徽: [117.17, 31.52],
+            福建: [119.18, 26.05],
+            甘肃: [103.51, 36.04],
+            广东: [113.14, 23.08],
+            广西: [108.19, 22.48],
+            贵州: [106.42, 26.35],
+            海南: [110.20, 20.02],
+            河北: [114.30, 38.02],
+            河南: [113.40, 34.46],
+            黑龙江: [126.36, 45.44],
+            湖北: [114.17, 30.35],
+            湖南: [112.59, 28.12],
+            江苏: [118.46, 32.03],
+            江西: [115.55, 28.40],
+            辽宁: [123.25, 41.48],
+            内蒙古: [111.41, 40.48],
+            宁夏: [106.16, 38.27],
+            青海: [101.48, 36.38],
+            山东: [117.00, 36.40],
+            山西: [112.33, 37.54],
+            陕西: [108.57, 34.17],
+            四川: [104.04, 30.40],
+            西藏: [91.08, 29.39],
+            新疆: [87.36, 43.45],
+            云南: [102.42, 25.04],
+            浙江: [120.10, 30.16]
+        };
+
+        var convertData = function (data) {
+            var res = [];
+            for (var i = 0; i < data.length; i++) {
+                var geoCoord = geoCoordMap[data[i].name];
+                if (geoCoord) {
+                    res.push({
+                        name: data[i].name,
+                        value: geoCoord.concat(data[i].value),
+                    });
+                }
+            }
+            return res;
+        };
+
+        // 创建前10名地区的数据
+        var top10ConvertedData = convertData(top10Data);
+
+        // 创建所有地区的数据
+        var allConvertedData = convertData(data);
+
+        var option = {
+            backgroundColor: "#fff",
+            tooltip: {
+                trigger: 'item',
+                formatter: function (params) {
+                    if (params.componentType === 'series' && params.seriesType === 'effectScatter') {
+                        return '<div style="border-bottom: 1px solid rgba(255,255,255,.3); font-size: 18px;margin-bottom: 7px;padding-bottom: 7px">'
+                            + params.name + '</div>产地数量: ' + params.value[2] + ' (排名前10)';
+                    } else if (params.componentType === 'series' && params.seriesType === 'scatter') {
+                        return '<div style="border-bottom: 1px solid rgba(255,255,255,.3); font-size: 18px;margin-bottom: 7px;padding-bottom: 7px">'
+                            + params.name + '</div>产地数量: ' + params.value[2];
+                    } else {
+                        return params.name + ': ' + (params.value || 0);
+                    }
+                },
+                backgroundColor: 'rgba(0,0,0,0.7)',
+                borderColor: '#4CAF50',
+                textStyle: {
+                    color: '#fff',
+                    fontSize: 14
+                }
+            },
+            geo: {
+                show: true,
+                map: "china",
+                zoom: 1.2,
+                label: {
+                    normal: {
+                        show: true,
+                        color: "#333",
+                        fontSize: "10",
+                    },
+                    emphasis: {
+                        show: true,
+                        textStyle: {
+                            color: "#2e7d32",
+                            fontSize: "12px",
+                        },
+                    },
+                },
+                roam: true,
+                itemStyle: {
+                    normal: {
+                        areaColor: "#f5f5f5",
+                        borderColor: "#ddd",
+                        borderWidth: 0.5
+                    },
+                    emphasis: {
+                        areaColor: "#e8f5e9",
+                        borderColor: "#4CAF50",
+                        borderWidth: 1
+                    }
+                }
+            },
+            series: [
+                // 所有地区的基础数据点
+                {
+                    name: "产地数量",
+                    type: "scatter",
+                    coordinateSystem: "geo",
+                    data: allConvertedData,
+                    symbolSize: function (val) {
+                        return Math.min(val[2] / 15, 15); // 根据数量调整点的大小
+                    },
+                    label: {
+                        formatter: "{b}",
+                        position: "right",
+                        show: false,
+                    },
+                    itemStyle: {
+                        color: "#4CAF50"
+                    },
+                    emphasis: {
+                        label: {
+                            show: true,
+                        },
+                    },
+                    zlevel: 1
+                },
+                // 前10名地区的波纹效果
+                {
+                    name: "前10名产地",
+                    type: "effectScatter",
+                    coordinateSystem: "geo",
+                    data: top10ConvertedData,
+                    symbolSize: function (val) {
+                        return Math.min(val[2] / 12, 18); // 前10名点稍大
+                    },
+                    showEffectOn: "render",
+                    rippleEffect: {
+                        brushType: "stroke",
+                        scale: 2, // 缩小波纹大小
+                        period: 4 // 波纹速度
+                    },
+                    hoverAnimation: true,
+                    label: {
+                        formatter: "{b}",
+                        position: "right",
+                        show: false, // 关闭波纹效果自带的文字标签
+                    },
+                    itemStyle: {
+                        color: "#4CAF50",
+                        shadowBlur: 5,
+                        shadowColor: "#4CAF50"
+                    },
+                    emphasis: {
+                        label: {
+                            show: false, // 强调状态下也不显示标签
+                        },
+                        itemStyle: {
+                            borderColor: "#2e7d32",
+                            borderWidth: 1
+                        }
+                    },
+                    zlevel: 2
+                }
+            ]
+        };
+
+        option && myChart.setOption(option);
+
+        // 添加窗口大小变化时的自适应
+        window.addEventListener('resize', function() {
+            myChart.resize();
+        });
+    </script>
+
+    <script>
+        var chartDom = document.getElementById('mainB');
+        var myChart = echarts.init(chartDom);
+        var option;
+
+        let xAxisData = {{ x1Data1 | safe }};
+        let yAxisData1 = {{ y1Data1 }};
+        let yAxisData2 = {{ y1Data2 }};
+
+        const hexToRgba = (hex, opacity) => {
+            let rgbaColor = "";
+            let reg = /^#[\da-f]{6}$/i;
+            if (reg.test(hex)) {
+                rgbaColor = `rgba(${parseInt("0x" + hex.slice(1, 3))},${parseInt(
+                    "0x" + hex.slice(3, 5)
+                )},${parseInt("0x" + hex.slice(5, 7))},${opacity})`;
+            }
+            return rgbaColor;
+        }
+
+        option = {
+            backgroundColor: "#fff",
+            color: ["#4CAF50", "#2196F3"],
+            legend: {
+                right: 10,
+                top: 10
+            },
+            tooltip: {
+                trigger: "axis",
+                formatter: function(params) {
+                    let html = '';
+                    params.forEach(v => {
+                        html += `<div style="color: #666;font-size: 14px;line-height: 24px">
+                        <span style="display:inline-block;margin-right:5px;border-radius:10px;width:10px;height:10px;background-color:${v.color};"></span>
+                        ${v.seriesName}.${v.name}
+                        <span style="color:${v.color};font-weight:700;font-size: 18px">${v.value}</span>
+                        `;
+                    })
+                    return html
+                },
+                extraCssText: 'background: #fff; border-radius: 8px;box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);color: #333;',
+                axisPointer: {
+                    type: 'shadow',
+                    shadowStyle: {
+                        color: '#ffffff',
+                        shadowColor: 'rgba(0,0,0,0.1)',
+                        shadowBlur: 5
+                    }
+                }
+            },
+            grid: {
+                top: 100,
+                containLabel: true
+            },
+            xAxis: [{
+                type: "category",
+                boundaryGap: false,
+                axisLabel: {
+                    formatter: '{value}',
+                    textStyle: {
+                        color: "#333"
+                    }
+                },
+                axisLine: {
+                    lineStyle: {
+                        color: "#D9D9D9"
+                    }
+                },
+                data: xAxisData
+            }],
+            yAxis: [{
+                type: "value",
+                axisLabel: {
+                    textStyle: {
+                        color: "#666"
+                    }
+                },
+                nameTextStyle: {
+                    color: "#666",
+                    fontSize: 16,
+                    lineHeight: 40
+                },
+                splitLine: {
+                    lineStyle: {
+                        type: "dashed",
+                        color: "#E9E9E9"
+                    }
+                },
+                axisLine: {
+                    show: false
+                },
+                axisTick: {
+                    show: false
+                }
+            },
+            {
+                type: "value",
+                axisLabel: {
+                    textStyle: {
+                        color: "#666"
+                    }
+                },
+                nameTextStyle: {
+                    color: "#666",
+                    fontSize: 16,
+                    lineHeight: 40
+                },
+                splitLine: {
+                    lineStyle: {
+                        type: "dashed",
+                        color: "#E9E9E9"
+                    }
+                },
+                axisLine: {
+                    show: false
+                },
+                axisTick: {
+                    show: false
+                }
+            }
+            ],
+            series: [{
+                name: "平均值",
+                type: "line",
+                smooth: true,
+                symbolSize: 8,
+                zlevel: 3,
+                lineStyle: {
+                    normal: {
+                        color: "#4CAF50",
+                        shadowBlur: 3,
+                        shadowColor: hexToRgba("#4CAF50", 0.5),
+                        shadowOffsetY: 8
+                    }
+                },
+                areaStyle: {
+                    normal: {
+                        color: new echarts.graphic.LinearGradient(
+                            0,
+                            0,
+                            0,
+                            1,
+                            [{
+                                    offset: 0,
+                                    color: hexToRgba("#4CAF50", 0.3)
+                                },
+                                {
+                                    offset: 1,
+                                    color: hexToRgba("#4CAF50", 0.1)
+                                }
+                            ],
+                            false
+                        ),
+                        shadowColor: hexToRgba("#4CAF50", 0.1),
+                        shadowBlur: 10
+                    }
+                },
+                data: yAxisData1
+            }, {
+                yAxisIndex:1,
+                name: "最大",
+                type: "line",
+                smooth: true,
+                symbolSize: 8,
+                zlevel: 3,
+                lineStyle: {
+                    normal: {
+                        color: "#2196F3",
+                        shadowBlur: 3,
+                        shadowColor: hexToRgba("#2196F3", 0.5),
+                        shadowOffsetY: 8
+                    }
+                },
+                areaStyle: {
+                    normal: {
+                        color: new echarts.graphic.LinearGradient(
+                            0,
+                            0,
+                            0,
+                            1,
+                            [{
+                                    offset: 0,
+                                    color: hexToRgba("#2196F3", 0.3)
+                                },
+                                {
+                                    offset: 1,
+                                    color: hexToRgba("#2196F3", 0.1)
+                                }
+                            ],
+                            false
+                        ),
+                        shadowColor: hexToRgba("#2196F3", 0.1),
+                        shadowBlur: 10
+                    }
+                },
+                data: yAxisData2
+            }]
+        };
+
+        option && myChart.setOption(option);
+    </script>
+
+    <script>
+        var chartDom = document.getElementById('mainC');
+        var myChart = echarts.init(chartDom);
+        var option;
+
+        let colorList = [
+            ["#4D7CFE", "#51C0F8"],
+            ["#FFC078"]
+        ];
+        let lengthColor = [colorList[0][0], colorList[1][0]]
+
+        let yAxisOpt = [{
+                "name": "￥"
+            },
+            {
+                "name": "人次"
+            }
+        ]
+
+        let seriesData = [{
+                "name": "平均采购金额",
+                "type": "bar",
+                "data": {{ y2Data1 }}
+            },
+            {
+                "name": "平均人数",
+                "type": "line",
+                "data": {{ y2Data2 }}
+            }
+        ]
+
+        let yAxis = [];
+        let series = [];
+        let legend = [];
+        let yLeftMax = Math.ceil(Math.max.apply(null, seriesData[0].data));
+        let yRightMax2 = Math.ceil(Math.max.apply(null, seriesData[1].data));
+
+        yAxisOpt.forEach((opt, index) => {
+            let defaultyAxisOpt = {
+                "type": "value",
+                "name": "",
+                "min": 0,
+                max: index == 0 ? yLeftMax : yRightMax2,
+                "interval": null,
+                "nameTextStyle": {
+                    fontSize: 16,
+                    "color": "#999",
+                    "padding": [0, 0, 0, -38]
+                },
+                "axisTick": {
+                    "show": false
+                },
+                "axisLine": {
+                    "show": false
+                },
+                "axisLabel": {
+                    "show": true,
+                    color: '#8998AC',
+                    fontSize: 16,
+                },
+                "splitLine": {
+                    show: false,
+                    "lineStyle": {
+                        "color": ["rgba(197,208,222,0.3)"]
+                    }
+                },
+                "color": "#999999"
+            }
+            yAxis.push({
+                ...defaultyAxisOpt,
+                ...opt,
+            })
+        })
+        yAxis[1].nameTextStyle.padding = [0, 0, 0, 38]
+
+        let defaultLineSeriesOpt = {
+            "name": "",
+            "type": "line",
+            "yAxisIndex": 0,
+            "data": [],
+            "symbolSize": 0,
+            "itemStyle": {
+                "normal": {
+                    "color": colorList[1]
+                }
+            }
+        }
+
+        let defaultBarSeriesOpt = {
+            "name": "",
+            "type": "bar",
+            "data": [],
+            "barMaxWidth": 16,
+            "itemStyle": {
+                "normal": {
+                    "barBorderRadius": [2, 2, 0, 0],
+                    "color": function() {
+                        let itemColor = colorList[0] ? colorList[0] : '';
+                        if (itemColor.length > 1) {
+                            return new echarts.graphic.LinearGradient(0, 0, 0, 1, [{
+                                offset: 0,
+                                color: itemColor[0]
+                            }, {
+                                offset: 1,
+                                color: itemColor[1]
+                            }])
+                        } else {
+                            return itemColor[0];
+                        }
+                    }
+                }
+            }
+        }
+
+        seriesData.forEach((charts, index) => {
+            let opt;
+            let unit = yAxisOpt[index]['name'];
+            legend.push(charts.name)
+
+            if (charts.type == "line") {
+                opt = {
+                    ...defaultLineSeriesOpt,
+                    ...charts,
+                    unit,
+                    yAxisIndex:1
+                }
+            } else {
+                opt = {
+                    ...defaultBarSeriesOpt,
+                    ...charts,
+                    unit,
+                    yAxisIndex:0
+                }
+            }
+            series.push(opt)
+        });
+
+        option = {
+            color: lengthColor,
+            tooltip: {
+                trigger: 'axis',
+                axisPointer: {
+                    type: 'line'
+                },
+                backgroundColor: 'rgba(255, 255, 255, 0.9)',
+                borderColor: 'rgba(0, 0, 0, 0.1)',
+                textStyle: {
+                    color: '#333',
+                },
+            },
+            "legend": {
+                "show": true,
+                "align": "left",
+                "bottom": "0%",
+                "itemWidth": 12,
+                "itemHeight": 6,
+                "textStyle": {
+                    "fontSize": 16,
+                    "color": "#666"
+                },
+                "data": legend,
+                "formatter": function(name) {
+                    let seriy = series.find(sery => {
+                        return sery.name == name
+                    })
+                    let unit = ''
+                    if (seriy) {
+                        unit = seriy.unit.length > 2 ? `${seriy.unit}` : ''
+                    }
+                    return name + unit
+                }
+            },
+            "grid": {
+                "top": 30,
+                "left": "8%",
+                "right": "8%",
+                "bottom": "10%",
+                "containLabel": true
+            },
+            "xAxis": [{
+                "type": "category",
+                "axisTick": {
+                    "show": false
+                },
+                axisLine: {
+                    show: true,
+                    lineStyle: {
+                        color: '#D1D1D1',
+                        width: 1
+                    }
+                },
+                "axisLabel": {
+                    fontSize: 16,
+                    "color": "#999999"
+                },
+                "data": {{ x2Data1 | safe }}
+            }],
+            yAxis,
+            series,
+        };
+
+        option && myChart.setOption(option);
+    </script>
+
+</body>
+
+</html>

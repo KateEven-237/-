@@ -1,0 +1,15 @@
+.venv/
+.env
+.idea/
+.screenshots/
+__pycache__/
+*.py[cod]
+*.log
+db.sqlite3
+.DS_Store
+Thumbs.db
+spark/derby.log
+spark/metastore_db/
+spark/spark-warehouse/
+spark/vegetabletable/
+spark/vegetabletable_txt/

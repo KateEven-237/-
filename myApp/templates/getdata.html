@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+{% if messages %}
+
+    <script>
+        {% for message in messages %}
+            alert('{{ message }}')
+        {% endfor %}
+    </script>
+{% endif %}
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>知耘智能农业</title>
+    <!-- ================= Favicon ================== -->
+    <!-- Styles -->
+    <link href="/static/assets/css/lib/chartist/chartist.min.css" rel="stylesheet">
+    <link href="/static/assets/css/lib/font-awesome.min.css" rel="stylesheet">
+    <link href="/static/assets/css/lib/themify-icons.css" rel="stylesheet">
+    <link href="/static/assets/css/lib/owl.carousel.min.css" rel="stylesheet" />
+    <link href="/static/assets/css/lib/owl.theme.default.min.css" rel="stylesheet" />
+    <link href="/static/assets/css/lib/weather-icons.css" rel="stylesheet">
+    <link href="/static/assets/css/lib/menubar/sidebar.css" rel="stylesheet">
+    <link href="/static/assets/css/lib/bootstrap.min.css" rel="stylesheet">
+    <link href="/static/assets/css/lib/unix.css" rel="stylesheet">
+    <link href="/static/assets/css/style.css" rel="stylesheet">
+
+    <style>
+        /* 品牌文字样式 */
+        .brand-text {
+            font-weight: 800;
+            letter-spacing: 1.2px;
+            background: linear-gradient(135deg, #2ecc71 0%, #27ae60 50%, #1abc9c 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 6px 12px rgba(39, 174, 96, 0.25);
+            display: inline-block;
+            position: relative;
+            font-size: 1.1em;
+        }
+        .brand-logo {
+            height: 55px;
+            width: 55px;
+            margin-right: 10px;
+            vertical-align: middle;
+            object-fit: contain;
+        }
+        
+        /* 确保header高度不受logo影响 */
+        .header {
+            min-height: 60px;
+            max-height: 60px;
+            overflow: visible;
+        }
+        
+        .header .logo {
+            display: flex;
+            align-items: center;
+            height: 60px;
+        }
+        
+        /* Logo整体位置调整 */
+        .header .pull-left {
+            margin-left: 20px;
+        }
+        
+        .header .logo {
+            padding-left: 0;
+            margin-left: 0;
+        }
+        .brand-text::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #2ecc71, transparent);
+            opacity: 0.6;
+        }
+        /* 第二个白框（数据获取卡片）样式优化 */
+        .card.alert {
+            border: 1px solid rgba(0,0,0,0.1);
+            border-radius: 12px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.08);
+            transition: all 0.3s ease;
+            margin-bottom: 10px;
+            overflow: hidden;
+            background: white;
+            margin-top: 10px;
+        }
+
+        .card.alert:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px rgba(0,0,0,0.12);
+        }
+
+        .card.alert .card-header {
+            background: white;
+            border-bottom: 1px solid rgba(0,0,0,0.15);
+            padding: 20px 25px;
+            font-weight: 600;
+            font-size: 18px;
+            color: #263238;
+            position: relative;
+        }
+
+        .card.alert .card-header::after {
+            content: "";
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 50px;
+            height: 3px;
+            background: #2e7d32;
+            border-radius: 0 3px 3px 0;
+        }
+
+        .card-body {
+            padding: 25px;
+        }
+
+        /* 表单样式优化 */
+        .form-control {
+            border: 1px solid #e1e5e9;
+            border-radius: 8px;
+            padding: 12px 15px;
+            font-size: 15px;
+            transition: all 0.3s ease;
+            box-shadow: none;
+        }
+
+        .form-control:focus {
+            border-color: #4CAF50;
+            box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.15);
+        }
+
+        .control-label {
+            font-weight: 500;
+            color: #546e7a;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        /* 按钮样式 */
+        .btn-default {
+            background: #2e7d32;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 12px 25px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .btn-default:hover {
+            background: #1b5e20;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(46, 125, 50, 0.3);
+        }
+
+        /* 表单布局优化 */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .col-sm-10 {
+            width: 100%;
+            padding: 0;
+        }
+
+        .col-sm-2 {
+            width: 100%;
+            padding: 0;
+        }
+
+        /* 响应式调整 */
+        @media (max-width: 768px) {
+            .card.alert .card-header {
+                padding: 15px 20px;
+            }
+
+            .card-body {
+                padding: 20px;
+            }
+
+            .form-control {
+                padding: 10px 12px;
+            }
+        }
+
+        /* 拟态风格全局样式 */
+        body {
+            background: #ffffff;
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* 隐藏滚动条 */
+        ::-webkit-scrollbar {
+            display: none;
+            width: 0;
+        }
+
+        * {
+            scrollbar-width: none; /* Firefox */
+            -ms-overflow-style: none; /* IE and Edge */
+        }
+
+        /* 统一颜色风格 - 绿色系 */
+        .logo span {
+            color: #2e7d32;
+            font-weight: 600;
+            font-size: 18px;
+        }
+
+        .logo a {
+            color: #2e7d32;
+            text-decoration: none;
+        }
+
+        .logo a:hover {
+            color: #1b5e20;
+        }
+
+        /* 侧边栏统一颜色 - 使用!important覆盖原有样式 */
+        .sidebar {
+            background: #ffffff !important;
+            box-shadow: 
+                6px 0 16px rgba(0, 0, 0, 0.04),
+                inset -1px 0 2px rgba(0, 0, 0, 0.02),
+                inset 1px 0 2px rgba(255, 255, 255, 0.9) !important;
+        }
+
+        .sidebar .label {
+            color: #2e7d32 !important;
+            font-weight: 600 !important;
+            font-size: 12px !important;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* 覆盖所有侧边栏链接颜色 */
+        .sidebar ul li a,
+        .sidebar .nano-content ul li a,
+        .sidebar a,
+        .sidebar ul li a:link,
+        .sidebar ul li a:visited {
+            color: #2e7d32 !important;
+            transition: all 0.3s ease;
+        }
+
+        .sidebar ul li a:hover,
+        .sidebar .nano-content ul li a:hover,
+        .sidebar a:hover {
+            color: #1b5e20 !important;
+            background-color: rgba(76, 175, 80, 0.15) !important;
+        }
+
+        /* 选中状态：只显示绿色竖条，无背景 */
+        .sidebar .active > a,
+        .sidebar ul li.active > a,
+        .sidebar .nano-content ul li.active > a,
+        .sidebar ul li.active a {
+            color: #2e7d32 !important;
+            background-color: transparent !important;
+            background: transparent !important;
+        }
+
+        /* 覆盖外部CSS的竖条颜色为绿色 */
+        .sidebar .nano-content > ul li.active > a::before {
+            background: #4caf50 !important;
+            content: "";
+            height: 100%;
+            left: 0;
+            position: absolute;
+            top: 0;
+            width: 3px;
+        }
+
+        /* 移除选中时的背景色 */
+        .sidebar .nano-content > ul > li.active > a,
+        .sidebar .nano-content > ul > li.open > a,
+        .sidebar .nano-content > ul > li > ul {
+            background: transparent !important;
+        }
+
+        .sidebar ul li ul li a,
+        .sidebar ul li ul li a:link,
+        .sidebar ul li ul li a:visited {
+            color: #4caf50 !important;
+        }
+
+        .sidebar ul li ul li a:hover {
+            color: #2e7d32 !important;
+        }
+
+        /* 覆盖图标颜色 */
+        .sidebar .ti-home,
+        .sidebar .ti-pencil-alt,
+        .sidebar .ti-cup,
+        .sidebar .ti-calendar,
+        .sidebar .ti-stats-up,
+        .sidebar .ti-email,
+        .sidebar .ti-map,
+        .sidebar .ti-layout-grid2-alt,
+        .sidebar .ti-cloud-up,
+        .sidebar .ti-pie-chart,
+        .sidebar .ti-close,
+        .sidebar i {
+            color: #2e7d32 !important;
+        }
+
+        /* Header统一颜色 */
+        .header {
+            background: #ffffff;
+            box-shadow: 
+                0 4px 12px rgba(0, 0, 0, 0.04),
+                0 2px 4px rgba(0, 0, 0, 0.02),
+                inset 0 1px 0 rgba(255, 255, 255, 1);
+            border-bottom: 1px solid rgba(76, 175, 80, 0.08);
+        }
+
+        .user-avatar {
+            color: #2e7d32;
+        }
+
+        /* 面包屑统一颜色 */
+        .breadcrumb .active {
+            color: #2e7d32;
+            font-weight: 600;
+        }
+
+        /* 统一按钮和链接颜色 */
+        a {
+            color: #4caf50;
+        }
+
+        a:hover {
+            color: #2e7d32;
+        }
+
+        /* 页面标题优化 */
+        .page-title h1 {
+            color: #1b5e20;
+            font-weight: 700;
+            letter-spacing: 1.2px;
+            position: relative;
+            padding-left: 0;
+            text-shadow: 0 2px 4px rgba(255, 255, 255, 0.8);
+        }
+
+        /* 页面标题区域和面包屑，统一为右侧白框风格（同 predict） */
+        .page-header {
+            background: #ffffff;
+            border-radius: 14px;
+            padding: 16px 24px;
+            box-shadow: 
+                10px 10px 20px rgba(0, 0, 0, 0.06),
+                -10px -10px 20px rgba(255, 255, 255, 1),
+                0 0 0 1px rgba(255, 255, 255, 0.8);
+            border: none;
+            margin-bottom: 0;
+            height: 100%;
+        }
+
+        /* 面包屑导航 - 精致拟态（右侧白框样式） */
+        .breadcrumb {
+            background: #ffffff;
+            border-radius: 14px;
+            padding: 12px 22px;
+            box-shadow: 
+                10px 10px 20px rgba(0, 0, 0, 0.06),
+                -10px -10px 20px rgba(255, 255, 255, 1),
+                0 0 0 1px rgba(255, 255, 255, 0.8);
+            border: none;
+        }
+
+        .breadcrumb a {
+            color: #4caf50;
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+
+        .breadcrumb a:hover {
+            color: #2e7d32;
+            text-shadow: 0 1px 2px rgba(76, 175, 80, 0.2);
+        }
+
+        .breadcrumb li.active {
+            color: #2e7d32;
+            font-weight: 600;
+        }
+
+        .breadcrumb > li + li:before {
+            content: "/ ";
+            padding: 0 8px;
+            color: #4caf50;
+            font-weight: 600;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="sidebar sidebar-hide-to-small sidebar-shrink sidebar-gestures">
+        <div class="nano">
+             <div class="nano-content">
+                <ul>
+                    <li class="label">主页</li>
+                    <li><a href="/myApp/home/"><i class="ti-home"></i> 首页</a></li>
+
+                    <li class="label">数据浏览</li>
+                    <li><a href="/myApp/table/"><i class="ti-cup"></i> 蔬菜简览</a></li>
+
+                    <li class="label">数据分析</li>
+                    <li><a href="/myApp/wordCloud/"><i class="ti-cloud-up"></i> 蔬菜词云图</a></li>
+                    <li><a href="/myApp/predict/"><i class="ti-calendar"></i> 蔬菜销量预测</a></li>
+                    <li><a href="/myApp/marketAnalysis/"><i class="ti-stats-up"></i> 蔬菜行情分析</a></li>
+                    <li><a href="/myApp/dashboard/"><i class="ti-bar-chart"></i> 数据可视化大屏</a></li>
+
+                    <li class="label">ai助手</li>
+                    <li><a href="/myApp/chat/"><i class="ti-comments"></i> 知耘智能助手</a></li>
+
+                    <li class="label">个人信息</li>
+                    <li><a class="sidebar-sub-toggle"><i class="ti-pencil-alt"></i>修改个人信息 <span class="badge badge-primary"></span><span class="sidebar-collapse-icon ti-angle-down"></span></a>
+                        <ul>
+                            <li><a href="/myApp/editPassword/">修改密码</a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    <!-- /# sidebar -->
+
+
+    <div class="header">
+        <div class="pull-left">
+            <div class="logo"><a href="#"><img class="brand-logo" src="/static/assets/images/zhiyunlogo2.png" alt="知耘智能农业標識" /><span class="brand-text">知耘智能农业</span></a></div>
+        </div>
+        <div class="pull-right p-r-15">
+            <ul>
+                <li class="header-icon dib"><img class="avatar-img" src="/static/assets/images/tree.jpg" alt="" /> <span class="user-avatar">{{ userInfo.username }} <i class="ti-angle-down f-s-10"></i></span>
+                    <div class="drop-down dropdown-profile">
+                        <div class="dropdown-content-heading">
+                            <span class="text-left">{{ userInfo.username }}</span>
+                            <p class="trial-day">用户名</p>
+                        </div>
+                        <div class="dropdown-content-body">
+                            <ul>
+                                <li><a href="/myApp/editPassword/"><i class="ti-user"></i> <span>个人信息修改</span></a></li>
+                                <li><a href="/myApp/logOut/"><i class="ti-power-off"></i> <span>退出登录</span></a></li>
+                            </ul>
+                        </div>
+                    </div>
+                </li>
+            </ul>
+        </div>
+    </div>
+    <div class="content-wrap">
+        <div class="main">
+            <div class="container-fluid">
+                <div class="row">
+                    <div class="col-lg-8 p-r-0 title-margin-right">
+                        <div class="page-header">
+                            <div class="page-title">
+                                <h1>获取数据 </h1>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- /# column -->
+                    <div class="col-lg-4 p-l-0 title-margin-left">
+                        <div class="page-header">
+                            <div class="page-title">
+                                <ol class="breadcrumb text-right">
+                                    <li><a href="#">获取数据</a></li>
+                                    <li class="active">获取数据</li>
+                                </ol>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- /# column -->
+                </div>
+                <!-- /# row -->
+                <section id="main-content">
+                   <div class="row">
+                        <div class="col-lg-12">
+                            <div class="row">
+                                <div class="col-lg-12">
+
+                                    <div class="card alert">
+                                    <div class="card-header"><span style="font-size: 19px">获取链接列表</span></div>
+                                        <div class="card-body">
+                                            <form class="row" action="/myApp/getdata/" method="POST">
+                                                <div class="col-lg-3">
+                                                    <div class="form-group">
+                                                        <label class="control-label">起始页码</label>
+                                                        <div class="col-sm-10">
+                                                            <input name="defaultStart" class="form-control" type="number" placeholder="" step="0.1">
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                 <div class="col-lg-3">
+                                                    <div class="form-group">
+                                                        <label class="control-label">终止页码</label>
+                                                        <div class="col-sm-10">
+                                                            <input name="defaultEnd" class="form-control" type="number" placeholder="">
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                     <div class="col-lg-3">
+                                                    <div class="form-group">
+                                                        <label class="control-label">存储位置</label>
+                                                        <div class="col-sm-10">
+                                                            <input name="defaultPath" class="form-control" type="text" placeholder="相对路径:localData">
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                      <div class="col-lg-2">
+                                                        <div class="form-group">
+                                                            <label class="control-label" style="visibility: hidden;">提交按钮</label>
+                                                            <button type="submit" class="btn btn-default" style="width: 100%;">提交</button>
+                                                        </div>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-lg-12">
+                                    <div class="card alert">
+                                    <div class="card-header"><span style="font-size: 19px">获取详情数据</span></div>
+                                        <div class="card-body">
+                                            <form class="row" action="/myApp/getdata/" method="POST">
+                                                <div class="col-lg-4">
+                                                    <div class="form-group">
+                                                        <label class="control-label">文件路径</label>
+                                                        <div class="col-sm-9">
+                                                            <input name="defaultFile" class="form-control" type="text" placeholder="相对路径:localData/tempDetail.csv">
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <!-- 修改：在 col-lg-2 上添加内联样式 padding-left: 5px; -->
+                                               <div class="col-lg-2" style="padding-left: 5px;">
+                                        <div class="form-group">
+                                                <label class="control-label" style="visibility: hidden; padding-left: 20px;">提交按钮</label>
+                                               <button type="submit" class="btn btn-default" style="width: 100%; position: relative; left: -145px;">提交</button>
+                                        </div>
+                                               </div>
+
+                                                    </div>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- /# row -->
+                    <div class="row">
+                        <div class="col-lg-12">
+                            <div class="footer">
+                                <p>知耘智能农业<span id="date-time"></span> <a href="#" class="page-refresh"></a></p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+
+    <div id="search">
+        <button type="button" class="close">×</button>
+        <form>
+            <input type="search" value="" placeholder="type keyword(s) here" />
+            <button type="submit" class="btn btn-primary">Search</button>
+        </form>
+    </div>
+
+    <script src="/static/assets/js/lib/jquery.min.js"></script>
+    <!-- jquery vendor -->
+    <script src="/static/assets/js/lib/jquery.nanoscroller.min.js"></script>
+    <!-- nano scroller -->
+    <script src="/static/assets/js/lib/menubar/sidebar.js"></script>
+    <script src="/static/assets/js/lib/preloader/pace.min.js"></script>
+    <!-- sidebar -->
+    <script src="/static/assets/js/lib/bootstrap.min.js"></script>
+    <!-- bootstrap -->
+    <script src="/static/assets/js/lib/weather/jquery.simpleWeather.min.js"></script>
+    <script src="/static/assets/js/lib/weather/weather-init.js"></script>
+    <script src="/static/assets/js/lib/circle-progress/circle-progress.min.js"></script>
+    <script src="/static/assets/js/lib/circle-progress/circle-progress-init.js"></script>
+    <script src="/static/assets/js/lib/chartist/chartist.min.js"></script>
+    <script src="/static/assets/js/lib/chartist/chartist-init.js"></script>
+    <script src="/static/assets/js/lib/sparklinechart/jquery.sparkline.min.js"></script>
+    <script src="/static/assets/js/lib/sparklinechart/sparkline.init.js"></script>
+    <script src="/static/assets/js/lib/owl-carousel/owl.carousel.min.js"></script>
+    <script src="/static/assets/js/lib/owl-carousel/owl.carousel-init.js"></script>
+    <script src="/static/assets/js/echarts.js"></script>
+
+</body>
+
+</html>

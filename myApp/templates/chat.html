@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>知耘AI智能助手</title>
+  <!-- 引入扣子Chat SDK -->
+  <script src="https://lf-cdn.coze.cn/obj/unpkg/flow-platform/chat-app-sdk/1.2.0-beta.19/libs/cn/index.js"></script>
+  <style>
+    /* 确保AI助手占满整个页面 */
+    body, html {
+      margin: 0;
+      padding: 0;
+      height: 100vh;
+      overflow: hidden; /* 隐藏滚动条 */
+    }
+    #ai-container {
+      width: 100%;
+      height: 100vh;
+    }
+
+    /* 强制隐藏底部输入框中的“选择文件”相关文字区域 */
+    .coze-chat-input-upload-text,
+    .coze-chat-input-upload-status {
+      display: none !important;
+    }
+
+    /* 隐藏右上角关闭“X”按钮，只保留左上角返回入口 */
+    .coze-chat-header-close,
+    .coze-chat-close-btn,
+    .coze-chat-close,
+    [data-testid*="close"],
+    [aria-label*="关闭"] {
+      display: none !important;
+    }
+
+    /* 右上角 Logo，覆盖原来关闭按钮区域 */
+    .ai-logo-top-right {
+      position: fixed;
+      top: 10px;
+      right: 4px;
+      z-index: 9999;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      overflow: hidden;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+      background: #fff;
+    }
+
+    .ai-logo-top-right img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    /* 左上角返回首页按钮样式 */
+    .ai-back-home {
+      position: fixed;
+      top: 12px;
+      left: 16px;
+      z-index: 9999;
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: none;
+      background: rgba(0, 0, 0, 0.55);
+      color: #fff;
+      font-size: 14px;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      transition: all 0.2s ease;
+    }
+
+    .ai-back-home:hover {
+      background: rgba(0, 0, 0, 0.75);
+      transform: translateY(-1px);
+    }
+
+    .ai-back-home span {
+      margin-left: 4px;
+    }
+  </style>
+</head>
+<body>
+  <!-- 右上角 Logo，覆盖原关闭“X”位置 -->
+  <div class="ai-logo-top-right">
+    <img src="/static/assets/images/zhiyunlogo2.png" alt="知耘logo">
+  </div>
+
+  <!-- 左上角返回首页按钮 -->
+  <button class="ai-back-home" onclick="window.location.href='/myApp/home/';">
+    ←<span>返回首页</span>
+  </button>
+
+  <!-- AI助手容器 -->
+  <div id="ai-container"></div>
+
+  <script>
+    // 初始化扣子Chat SDK（独立页面专用配置）
+    const cozeSDK = new CozeWebSDK.WebChatClient({
+      config: {
+        type: "bot", // 或 "app"（根据你的项目类型选择）
+        bot_id: "7582411592680603682", // 替换为你的智能体ID
+        isIframe: false, // 非iframe模式，独立页面必须设为false
+      },
+      auth: {
+        type: "token",
+        token: "",
+        onRefreshToken: () => ""
+      },
+      ui: {
+        base: {
+          lang: "zh-CN", // 中文显示
+        },
+        chatBot: {
+          el: document.getElementById("ai-container"), // 绑定容器
+          width: "100%", // 占满宽度
+          height: "100%", // 占满高度
+          uploadable: true, // 启用文件上传按钮
+          // 仍然通过 CSS 隐藏多余的“选择文件/未选择文件”文字
+          // conversations: { isNeed: false } // 如需隐藏会话列表可开启
+        },
+        // 关闭右下角悬浮球，只保留主聊天窗口
+        asstBtn: {
+          isNeed: false
+        }
+      }
+    });
+
+    // 尝试立即展示聊天界面（独立全屏页更稳定）
+    try {
+      if (typeof cozeSDK.showChatBot === "function") {
+        cozeSDK.showChatBot();
+      }
+    } catch (e) {
+      console.error("自动展示聊天界面失败：", e);
+    }
+
+    // 仅用于调试：监听准备就绪和错误事件
+    cozeSDK.on("ready", () => {
+      console.log("AI助手已就绪");
+    });
+
+    cozeSDK.on("error", (err) => {
+      console.error("加载失败：", err);
+    });
+
+    // 监听聊天界面右上角关闭按钮，自动返回到上一个页面（点击“X”时触发）
+    document.addEventListener("click", function (e) {
+      // 适配多种可能的关闭按钮选择器 / 结构
+      const closeBtn = e.target.closest(
+        ".coze-chat-header-close, .coze-chat-close-btn, .coze-chat-close, [aria-label*=\"关闭\"], [data-testid*=\"close\"]"
+      );
+
+      // 只处理 AI 容器内部的关闭事件，避免误伤其他页面元素
+      if (closeBtn && document.getElementById("ai-container").contains(closeBtn)) {
+        e.preventDefault();
+        // 优先返回到历史中的上一个页面
+        if (window.history.length > 1) {
+          window.history.back();
+        } else {
+          // 如果没有历史记录，就回到首页
+          window.location.href = "/myApp/home/";
+        }
+      }
+    });
+
+    // 兜底方案：监听聊天容器 DOM 变化，如果聊天 UI 被关闭/移除，则自动返回上一页
+    (function () {
+      const container = document.getElementById("ai-container");
+      if (!container || typeof MutationObserver === "undefined") {
+        return;
+      }
+
+      let navigatedOnClose = false;
+
+      const observer = new MutationObserver(function () {
+        if (navigatedOnClose) return;
+
+        // 判断容器内是否还有 coze 的聊天主元素（iframe 或根节点）
+        const hasChat =
+          container.querySelector("iframe") ||
+          container.querySelector('[class*="coze-chat"], [data-testid*="chat"]');
+
+        // 如果已经没有聊天内容了，说明用户很可能点击了关闭
+        if (!hasChat) {
+          navigatedOnClose = true;
+          if (window.history.length > 1) {
+            window.history.back();
+          } else {
+            window.location.href = "/myApp/home/";
+          }
+        }
+      });
+
+      observer.observe(container, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+      });
+    })();
+  </script>
+</body>
+</html>

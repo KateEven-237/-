@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>知耘智能农业</title>
+
+    <!-- ================= Favicon ================== -->
+
+    <!-- Styles -->
+    <link href="/static/assets/css/lib/font-awesome.min.css" rel="stylesheet">
+    <link href="/static/assets/css/lib/themify-icons.css" rel="stylesheet">
+    <link href="/static/assets/css/lib/datatable/dataTables.bootstrap.min.css" rel="stylesheet" />
+    <link href="/static/assets/css/lib/datatable/buttons.bootstrap.min.css" rel="stylesheet" />
+    <link href="/static/assets/css/lib/menubar/sidebar.css" rel="stylesheet">
+    <link href="/static/assets/css/lib/bootstrap.min.css" rel="stylesheet">
+    <link href="/static/assets/css/lib/unix.css" rel="stylesheet">
+    <link href="/static/assets/css/style.css" rel="stylesheet">
+
+    <style>
+        /* 品牌文字样式 */
+        .brand-text {
+            font-weight: 800;
+            letter-spacing: 1.2px;
+            background: linear-gradient(135deg, #2ecc71 0%, #27ae60 50%, #1abc9c 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 6px 12px rgba(39, 174, 96, 0.25);
+            display: inline-block;
+            position: relative;
+            font-size: 1.1em;
+        }
+        .brand-logo {
+            height: 55px;
+            width: 55px;
+            margin-right: 10px;
+            vertical-align: middle;
+            object-fit: contain;
+        }
+        
+        /* 确保header高度不受logo影响 */
+        .header {
+            min-height: 60px;
+            max-height: 60px;
+            overflow: visible;
+        }
+        
+        .header .logo {
+            display: flex;
+            align-items: center;
+            height: 60px;
+        }
+        
+        /* Logo整体位置调整 */
+        .header .pull-left {
+            margin-left: 20px;
+        }
+        
+        .header .logo {
+            padding-left: 0;
+            margin-left: 0;
+        }
+        .brand-text::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #2ecc71, transparent);
+            opacity: 0.6;
+        }
+        /* 高级拟态风格 - 精致优雅版 */
+        body {
+            background: #f0f2f5;
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* 内容区域 */
+        .content-wrap {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* 精致拟态卡片 - 高级阴影系统 */
+        .card.alert {
+            border: none;
+            border-radius: 30px;
+            background: #ffffff;
+            box-shadow: none;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            margin-bottom: 30px;
+            overflow: hidden;
+            position: relative;
+            margin-top: 10px;
+        }
+
+        .card.alert:hover {
+            transform: none;
+            box-shadow: none;
+        }
+
+        .card.alert .card-header {
+            background: #ffffff;
+            border-bottom: none;
+            padding: 12px 32px 2px 32px;
+            font-weight: 700;
+            font-size: 20px;
+            color: #1b5e20;
+            position: relative;
+            letter-spacing: 0.6px;
+            text-shadow: none;
+            box-shadow: none;
+        }
+
+        .card.alert .card-header::after {
+            content: "";
+            position: absolute;
+            bottom: 0;
+            left: 32px;
+            width: 70px;
+            height: 4px;
+            background: linear-gradient(90deg, 
+                rgba(76, 175, 80, 0.9) 0%, 
+                rgba(129, 199, 132, 1) 50%,
+                rgba(76, 175, 80, 0.9) 100%);
+            border-radius: 0 4px 4px 0;
+            box-shadow: 0 2px 8px rgba(76, 175, 80, 0.35);
+        }
+
+        /* 表格标题居中 */
+        #bootstrap-data-table thead th {
+            text-align: center;
+            vertical-align: middle;
+        }
+
+        /* 表格内容样式优化 - 保持表格标题完全不变 */
+        #bootstrap-data-table tbody td {
+            padding: 15px 12px;
+            border-bottom: 1px solid #f0f0f0;
+            vertical-align: middle;
+            transition: all 0.3s ease;
+        }
+
+        #bootstrap-data-table tbody tr {
+            transition: all 0.3s ease;
+        }
+
+        #bootstrap-data-table tbody tr:hover {
+            background-color: #f8fff8;
+        }
+
+        #bootstrap-data-table tbody tr:nth-child(even) {
+            background-color: #fafafa;
+        }
+
+        #bootstrap-data-table tbody tr:nth-child(even):hover {
+            background-color: #f0f8f0;
+        }
+
+        /* 序号列居中 */
+        #bootstrap-data-table tbody td:first-child {
+            text-align: center;
+        }
+
+        /* 价格按钮样式 */
+        .btn-info {
+            background: #4CAF50 !important;
+            color: white !important;
+            border: none !important;
+            border-radius: 8px !important;
+            padding: 8px 16px !important;
+            font-weight: 500 !important;
+            transition: all 0.3s ease !important;
+            box-shadow: 0 2px 5px rgba(76, 175, 80, 0.3) !important;
+        }
+
+        .btn-info:hover {
+            background: #45a049 !important;
+            transform: translateY(-2px) !important;
+            box-shadow: 0 4px 8px rgba(76, 175, 80, 0.4) !important;
+        }
+
+        /* 详情按钮样式 - 确保文字显示 */
+        .btn-success {
+            background: #2e7d32;
+            color: white !important; /* 确保文字为白色 */
+            border: none;
+            border-radius: 8px;
+            padding: 8px 16px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            display: inline-block;
+            text-decoration: none !important;
+        }
+
+        .btn-success:hover {
+            background: #1b5e20;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(46, 125, 50, 0.3);
+            color: white !important; /* 悬停时也保持白色 */
+        }
+
+        /* 图片样式 - 统一大小 */
+        #bootstrap-data-table img {
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            width: 150px;
+            height: 150px;
+            object-fit: cover;
+            display: block;
+            margin: 0 auto;
+        }
+
+        #bootstrap-data-table img:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        /* 链接样式 */
+        #bootstrap-data-table a:not(.btn) {
+            color: #2e7d32;
+            text-decoration: none;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        #bootstrap-data-table a:not(.btn):hover {
+            color: #1b5e20;
+            text-decoration: underline;
+        }
+
+        /* 星星图标 */
+        .ti-star {
+            color: #FF9800;
+            margin-left: 5px;
+        }
+
+        /* 获取数据按钮样式 */
+        .btn-default {
+            background: #2e7d32;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 12px 25px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            box-shadow: 
+                4px 4px 8px rgba(0, 0, 0, 0.1),
+                -2px -2px 4px rgba(255, 255, 255, 0.5);
+        }
+
+        .btn-default:hover {
+            background: #1b5e20;
+            transform: translateY(-2px);
+            box-shadow: 
+                6px 6px 12px rgba(0, 0, 0, 0.15),
+                -3px -3px 6px rgba(255, 255, 255, 0.6);
+        }
+
+        /* 页面标题 - 精致样式 */
+        .page-title h1 {
+            color: #1b5e20;
+            font-weight: 700;
+            letter-spacing: 1.2px;
+            position: relative;
+            padding-left: 0;
+            text-shadow: 0 2px 4px rgba(255, 255, 255, 0.8);
+        }
+
+        /* 面包屑导航 - 精致拟态 */
+        .breadcrumb {
+            background: #ffffff;
+            border-radius: 14px;
+            padding: 12px 22px;
+            box-shadow: 
+                10px 10px 20px rgba(0, 0, 0, 0.06),
+                -10px -10px 20px rgba(255, 255, 255, 1),
+                0 0 0 1px rgba(255, 255, 255, 0.8);
+            border: none;
+        }
+
+        .breadcrumb a {
+            color: #4caf50;
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+
+        .breadcrumb a:hover {
+            color: #2e7d32;
+            text-shadow: 0 1px 2px rgba(76, 175, 80, 0.2);
+        }
+
+        /* 页脚 - 精致拟态 */
+        .footer {
+            background: #ffffff;
+            border-radius: 18px;
+            padding: 22px 32px;
+            box-shadow: 
+                10px 10px 20px rgba(0, 0, 0, 0.06),
+                -10px -10px 20px rgba(255, 255, 255, 1),
+                0 0 0 1px rgba(255, 255, 255, 0.8);
+            border: none;
+            margin-top: 30px;
+        }
+
+        .footer p {
+            color: #2e7d32;
+            font-weight: 500;
+            text-shadow: 0 1px 2px rgba(255, 255, 255, 0.8);
+        }
+
+        /* 隐藏滚动条 */
+        ::-webkit-scrollbar {
+            display: none;
+            width: 0;
+        }
+
+        * {
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+
+        /* 统一颜色风格 - 绿色系 */
+        .logo span {
+            color: #2e7d32;
+            font-weight: 600;
+            font-size: 18px;
+        }
+
+        .logo a {
+            color: #2e7d32;
+            text-decoration: none;
+        }
+
+        .logo a:hover {
+            color: #1b5e20;
+        }
+
+        /* 侧边栏精致拟态 */
+        .sidebar {
+            background: #ffffff !important;
+            box-shadow: 
+                6px 0 16px rgba(0, 0, 0, 0.04),
+                inset -1px 0 2px rgba(0, 0, 0, 0.02),
+                inset 1px 0 2px rgba(255, 255, 255, 0.9) !important;
+        }
+
+        .sidebar .label {
+            color: #2e7d32 !important;
+            font-weight: 600 !important;
+            font-size: 12px !important;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .sidebar ul li a,
+        .sidebar .nano-content ul li a,
+        .sidebar a,
+        .sidebar ul li a:link,
+        .sidebar ul li a:visited {
+            color: #2e7d32 !important;
+            transition: all 0.3s ease;
+        }
+
+        .sidebar ul li a:hover,
+        .sidebar .nano-content ul li a:hover,
+        .sidebar a:hover {
+            color: #1b5e20 !important;
+            background-color: rgba(76, 175, 80, 0.15) !important;
+        }
+
+        .sidebar .active > a,
+        .sidebar ul li.active > a,
+        .sidebar .nano-content ul li.active > a,
+        .sidebar ul li.active a {
+            color: #2e7d32 !important;
+            background-color: transparent !important;
+            background: transparent !important;
+        }
+
+        .sidebar .nano-content > ul li.active > a::before {
+            background: #4caf50 !important;
+            content: "";
+            height: 100%;
+            left: 0;
+            position: absolute;
+            top: 0;
+            width: 3px;
+        }
+
+        .sidebar .nano-content > ul > li.active > a,
+        .sidebar .nano-content > ul > li.open > a,
+        .sidebar .nano-content > ul > li > ul {
+            background: transparent !important;
+        }
+
+        .sidebar ul li ul li a,
+        .sidebar ul li ul li a:link,
+        .sidebar ul li ul li a:visited {
+            color: #4caf50 !important;
+        }
+
+        .sidebar ul li ul li a:hover {
+            color: #2e7d32 !important;
+        }
+
+        .sidebar .ti-home,
+        .sidebar .ti-pencil-alt,
+        .sidebar .ti-cup,
+        .sidebar .ti-calendar,
+        .sidebar .ti-stats-up,
+        .sidebar .ti-email,
+        .sidebar .ti-map,
+        .sidebar .ti-layout-grid2-alt,
+        .sidebar .ti-cloud-up,
+        .sidebar .ti-pie-chart,
+        .sidebar .ti-close,
+        .sidebar i {
+            color: #2e7d32 !important;
+        }
+
+        /* Header精致拟态 */
+        .header {
+            background: #ffffff;
+            box-shadow: 
+                0 4px 12px rgba(0, 0, 0, 0.04),
+                0 2px 4px rgba(0, 0, 0, 0.02),
+                inset 0 1px 0 rgba(255, 255, 255, 1);
+            border-bottom: 1px solid rgba(76, 175, 80, 0.08);
+        }
+
+        .user-avatar {
+            color: #2e7d32;
+        }
+
+        .breadcrumb .active {
+            color: #2e7d32;
+            font-weight: 600;
+        }
+
+        a {
+            color: #4caf50;
+        }
+
+        a:hover {
+            color: #2e7d32;
+        }
+
+        /* 月份切换按钮样式 */
+        .month-btn {
+            background: #ffffff !important;
+            color: #2e7d32 !important;
+            border: 2px solid #4caf50 !important;
+            box-shadow: 0 2px 5px rgba(76, 175, 80, 0.2) !important;
+        }
+
+        .month-btn:hover {
+            background: #4caf50 !important;
+            color: #ffffff !important;
+            transform: translateY(-2px) !important;
+            box-shadow: 0 4px 8px rgba(76, 175, 80, 0.3) !important;
+        }
+
+        .month-btn-active {
+            background: #2e7d32 !important;
+            color: #ffffff !important;
+            border: 2px solid #2e7d32 !important;
+            box-shadow: 0 4px 8px rgba(46, 125, 50, 0.4) !important;
+            font-weight: 700 !important;
+        }
+
+        .month-btn-active:hover {
+            background: #1b5e20 !important;
+            border: 2px solid #1b5e20 !important;
+        }
+
+        /* 年份月份选择器样式 */
+        #year-select:hover, #month-select:hover {
+            border-color: #2e7d32 !important;
+            box-shadow: 0 2px 5px rgba(46, 125, 50, 0.2) !important;
+        }
+
+        #year-select:focus, #month-select:focus, #category-select:focus {
+            outline: none;
+            border-color: #2e7d32 !important;
+            box-shadow: 0 0 0 3px rgba(46, 125, 50, 0.1) !important;
+        }
+
+        #category-select:hover {
+            border-color: #2e7d32 !important;
+            box-shadow: 0 2px 5px rgba(46, 125, 50, 0.2) !important;
+        }
+    </style>
+    <script>
+        // 统一的筛选跳转函数：根据选择的 年 / 月 / 品类 刷新列表页
+        // 注意：该函数在 <head> 中定义，不依赖 jQuery，直接由 select 的 onchange 调用
+        function updateFilter() {
+            var yearEl = document.getElementById('year-select');
+            var monthEl = document.getElementById('month-select');
+            var categoryEl = document.getElementById('category-select');
+
+            if (!yearEl || !monthEl || !categoryEl) {
+                console.error('筛选下拉框未找到');
+                return;
+            }
+
+            var year = yearEl.value;
+            var month = monthEl.value;
+            var category = categoryEl.value || '';
+
+            // 基础参数：年份 + 月份
+            var params = [];
+            if (year) {
+                params.push('year=' + encodeURIComponent(year));
+            }
+            if (month) {
+                params.push('month=' + encodeURIComponent(month));
+            }
+            if (category) {
+                params.push('category=' + encodeURIComponent(category));
+            }
+
+            var query = params.join('&');
+            // 显式跳转到 table 视图，避免当前路径不是 /myApp/table/ 时失效
+            var basePath = '/myApp/table/';
+            if (query) {
+                window.location.href = basePath + '?' + query;
+            } else {
+                window.location.href = basePath;
+            }
+        }
+    </script>
+</head>
+
+<body>
+
+    <div class="sidebar sidebar-hide-to-small sidebar-shrink sidebar-gestures">
+        <div class="nano">
+             <div class="nano-content">
+                <ul>
+                    <li class="label">主页</li>
+                    <li class=""><a href="/myApp/home/"><i class="ti-home"></i> 首页</a></li>
+                    <li class="label">数据浏览</li>
+                    <li class="active"><a href="/myApp/table/"><i class="ti-cup"></i> 蔬菜简览</a></li>
+
+                    <li class="label">数据分析</li>
+                    <li><a href="/myApp/wordCloud/"><i class="ti-cloud-up"></i> 蔬菜词云图</a></li>
+                    <li><a href="/myApp/predict/"><i class="ti-calendar"></i> 蔬菜销量预测</a></li>
+                    <li><a href="/myApp/marketAnalysis/"><i class="ti-stats-up"></i> 蔬菜行情分析</a></li>
+                    <li><a href="/myApp/dashboard/"><i class="ti-bar-chart"></i> 数据可视化大屏</a></li>
+
+                    <li class="label">ai助手</li>
+                    <li><a href="/myApp/chat/"><i class="ti-comments"></i> 知耘智能助手</a></li>
+                    <li class="label">个人信息</li>
+                    <li><a class="sidebar-sub-toggle"><i class="ti-pencil-alt"></i>修改个人信息 <span class="badge badge-primary"></span><span class="sidebar-collapse-icon ti-angle-down"></span></a>
+                        <ul>
+                            <li><a href="/myApp/editPassword/">修改密码</a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    <!-- /# sidebar -->
+
+        <div class="header">
+        <div class="pull-left">
+            <div class="logo"><a href="index.html"><img class="brand-logo" src="/static/assets/images/zhiyunlogo2.png" alt="知耘智能农业標識" /><span class="brand-text">知耘智能农业</span></a></div>
+        </div>
+        <div class="pull-right p-r-15">
+            <ul>
+
+                 <li class="header-icon dib"><img class="avatar-img" src="/static/assets/images/tree.jpg" alt="" /> <span class="user-avatar">{{ userInfo.username }} <i class="ti-angle-down f-s-10"></i></span>
+                    <div class="drop-down dropdown-profile">
+                        <div class="dropdown-content-heading">
+                            <span class="text-left">{{ userInfo.username }}</span>
+                            <p class="trial-day">用户名</p>
+                        </div>
+                        <div class="dropdown-content-body">
+                            <ul>
+                                <li><a href="/myApp/editPassword/"><i class="ti-user"></i> <span>个人信息修改</span></a></li>
+                                <li><a href="/myApp/logOut/"><i class="ti-power-off"></i> <span>退出登录</span></a></li>
+                            </ul>
+                        </div>
+                    </div>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+
+    <div class="content-wrap">
+        <div class="main">
+            <div class="container-fluid">
+                <div class="row">
+                    <div class="col-lg-8 p-r-0 title-margin-right">
+                        <div class="page-header">
+                            <div class="page-title">
+                                <h1>蔬菜简览</h1>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- /# column -->
+                    <div class="col-lg-4 p-l-0 title-margin-left">
+                        <div class="page-header">
+                            <div class="page-title">
+                                <ol class="breadcrumb text-right">
+                                    <li><a href="#">数据总览</a></li>
+                                    <li class="active">蔬菜简览</li>
+                                </ol>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- /# column -->
+                </div>
+                <!-- /# row -->
+                <section id="main-content">
+                    <div class="row">
+                        <div class="col-lg-12">
+                            <div class="card alert">
+                                <div class="card-header">
+                                    <h4>数据列表 <a href="/myApp/getdata/" class="btn btn-default">获取数据</a> </h4>
+                                </div>
+                                <div class="bootstrap-data-table-panel">
+                                    <!-- 年份和月份选择器 -->
+                                    <div style="padding: 0px 15px 0px 15px; margin-bottom: -30px;">
+                                        <div style="display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px;">
+                                            <span style="font-weight: 600; color: #2e7d32; margin-right: 3px; font-size: 13px;">选择年份：</span>
+                                            <select id="year-select" style="padding: 5px 12px; border-radius: 6px; border: 2px solid #4caf50; font-size: 12px; color: #2e7d32; background: #ffffff; cursor: pointer; min-width: 90px;" onchange="updateFilter()">
+                                                {% for year in available_years %}
+                                                <option value="{{ year }}" {% if selected_year == year %}selected{% endif %}>{{ year }}年</option>
+                                                {% endfor %}
+                                            </select>
+                                            
+                                            <span style="font-weight: 600; color: #2e7d32; margin-left: 8px; margin-right: 3px; font-size: 13px;">选择月份：</span>
+                                            <select id="month-select" style="padding: 5px 12px; border-radius: 6px; border: 2px solid #4caf50; font-size: 12px; color: #2e7d32; background: #ffffff; cursor: pointer; min-width: 90px;" onchange="updateFilter()">
+                                                {% for month in available_months %}
+                                                <option value="{{ month }}" {% if selected_month == month %}selected{% endif %}>{{ month }}月</option>
+                                                {% endfor %}
+                                            </select>
+                                            
+                                            <span style="font-weight: 600; color: #2e7d32; margin-left: 8px; margin-right: 3px; font-size: 13px;">选择品类：</span>
+                                            <select id="category-select" style="padding: 5px 12px; border-radius: 6px; border: 2px solid #4caf50; font-size: 12px; color: #2e7d32; background: #ffffff; cursor: pointer; min-width: 90px;" onchange="updateFilter()">
+                                                <option value="">全部品类</option>
+                                                {% for category in available_categories %}
+                                                <option value="{{ category }}" {% if selected_category == category %}selected{% endif %}>{{ category }}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="table-responsive">
+                                        <table id="bootstrap-data-table" class="table table-striped table-bordered">
+                                            <thead>
+                                                <tr>
+                                                    <th style="width: 80px">序号</th>
+                                                    <th style="width: 180px">图片</th>
+                                                    <th style="width: 140px">名称</th>
+                                                    <th style="width: 100px">最低价</th>
+                                                    <th style="width: 100px">最高价</th>
+                                                    <th style="width: 120px">采购量</th>
+                                                    <th style="width: 120px">订单量</th>
+                                                    <th style="width: 120px">热度</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {% for row in tableData %}
+                                                <tr>
+                                                    <td style="text-align: center;">{{ forloop.counter }}</td>
+                                                    <td style="text-align: center;">
+                                                        {% if row.img %}
+                                                        <img src="{{ row.img }}" alt="{{ row.name|default:'' }}" style="width: 150px; height: 150px; object-fit: cover; border-radius: 8px; display: block; margin: 0 auto;" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'150\' height=\'150\'%3E%3Crect fill=\'%23f0f0f0\' width=\'150\' height=\'150\'/%3E%3Ctext x=\'50%25\' y=\'50%25\' text-anchor=\'middle\' dy=\'.3em\' fill=\'%23999\' font-size=\'12\'%3E无图片%3C/text%3E%3C/svg%3E';">
+                                                        {% else %}
+                                                        <div style="width: 150px; height: 150px; background-color: #f0f0f0; border-radius: 8px; display: flex; align-items: center; justify-content: center; margin: 0 auto;">
+                                                            <span style="color: #999; font-size: 12px;">无图片</span>
+                                                        </div>
+                                                        {% endif %}
+                                                    </td>
+                                                    <td>
+                                                        {% if row.name %}
+                                                        <a class="btn btn-info btn-md m-b-10 m-l-5" style="line-height: 1.5; padding: 8px 12px;">{{ row.name }}</a>
+                                                        {% else %}
+                                                        <span style="color: #999;">-</span>
+                                                        {% endif %}
+                                                    </td>
+                                                    <td style="text-align: center;">
+                                                        {% if row.min_price %}
+                                                        <span style="color: #2e7d32; font-weight: 600;">{{ row.min_price }}￥</span>
+                                                        {% else %}
+                                                        <span style="color: #999;">-</span>
+                                                        {% endif %}
+                                                    </td>
+                                                    <td style="text-align: center;">
+                                                        {% if row.max_price %}
+                                                        <span style="color: #2e7d32; font-weight: 600;">{{ row.max_price }}￥</span>
+                                                        {% else %}
+                                                        <span style="color: #999;">-</span>
+                                                        {% endif %}
+                                                    </td>
+                                                    <td style="text-align: center;">
+                                                        {% if row.volume %}
+                                                        <span>{{ row.volume }}</span>
+                                                        {% else %}
+                                                        <span style="color: #999;">0</span>
+                                                        {% endif %}
+                                                    </td>
+                                                    <td style="text-align: center;">
+                                                        {% if row.orders %}
+                                                        <span>{{ row.orders }}</span>
+                                                        {% else %}
+                                                        <span style="color: #999;">0</span>
+                                                        {% endif %}
+                                                    </td>
+                                                    <td style="text-align: center;">
+                                                        {% if row.popularity %}
+                                                        <span>{{ row.popularity }}<i class="ti-star" style="color: #FF9800; margin-left: 5px;"></i></span>
+                                                        {% else %}
+                                                        <span style="color: #999;">0<i class="ti-star" style="color: #FF9800; margin-left: 5px;"></i></span>
+                                                        {% endif %}
+                                                    </td>
+                                                </tr>
+                                                {% endfor %}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- /# card -->
+                        </div>
+                        <!-- /# column -->
+                    </div>
+                    <!-- /# row -->
+                    <div class="row">
+                        <div class="col-lg-12">
+                            <div class="footer">
+                                <p>知耘智能农业<span id="date-time"></span> <a href="#" class="page-refresh"></a></p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+
+    <div id="">
+        <button type="button" class="close">×</button>
+        <form>
+            <input type="" value="" placeholder="请输入关键词" />
+            <button type="submit" class="btn btn-primary"></button>
+        </form>
+    </div>
+    <!-- jquery vendor -->
+    <script src="/static/assets/js/lib/jquery.min.js"></script>
+    <!-- bootstrap -->
+    <script src="/static/assets/js/lib/bootstrap.min.js"></script>
+    <script src="/static/assets/js/lib/jquery.nanoscroller.min.js"></script>
+    <!-- nano scroller -->
+    <script src="/static/assets/js/lib/menubar/sidebar.js"></script>
+    <script src="/static/assets/js/lib/preloader/pace.min.js"></script>
+    <!-- sidebar -->
+    <script src="/static/assets/js/lib/data-table/datatables.min.js"></script>
+    <script src="/static/assets/js/scripts.js"></script>
+    <!-- scripit init-->
+    <script>
+        // 确保DataTables使用中文配置
+        $(document).ready(function() {
+            // 如果表格已经初始化，先销毁
+            if ($.fn.DataTable.isDataTable('#bootstrap-data-table')) {
+                $('#bootstrap-data-table').DataTable().destroy();
+            }
+            
+            // 重新初始化，应用中文配置
+            $('#bootstrap-data-table').DataTable({
+                "lengthMenu": [[10, 20, 50, -1], [10, 20, 50, "全部"]],
+                "language": {
+                    "sProcessing": "处理中...",
+                    "sLengthMenu": "显示 _MENU_ 项结果",
+                    "sZeroRecords": "没有匹配结果",
+                    "sInfo": "显示第 _START_ 至 _END_ 项结果，共 _TOTAL_ 项",
+                    "sInfoEmpty": "显示第 0 至 0 项结果，共 0 项",
+                    "sInfoFiltered": "(由 _MAX_ 项结果过滤)",
+                    "sInfoPostFix": "",
+                    "sSearch": "搜索:",
+                    "sUrl": "",
+                    "sEmptyTable": "表中数据为空",
+                    "sLoadingRecords": "载入中...",
+                    "sInfoThousands": ",",
+                    "oPaginate": {
+                        "sFirst": "首页",
+                        "sPrevious": "上页",
+                        "sNext": "下页",
+                        "sLast": "末页"
+                    },
+                    "oAria": {
+                        "sSortAscending": ": 以升序排列此列",
+                        "sSortDescending": ": 以降序排列此列"
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+
+</html>

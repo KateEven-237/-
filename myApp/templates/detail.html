@@ -1,0 +1,1584 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>知耘智能农业</title>
+
+    <!-- ================= Favicon ================== -->
+
+    <!-- Styles -->
+    <link href="/static/assets/css/lib/font-awesome.min.css" rel="stylesheet">
+    <link href="/static/assets/css/lib/themify-icons.css" rel="stylesheet">
+    {#    <link href="/static/assets/css/lib/datatable/dataTables.bootstrap.min.css" rel="stylesheet" />#}
+    {#    <link href="/static/assets/css/lib/datatable/buttons.bootstrap.min.css" rel="stylesheet" />#}
+    <link href="/static/assets/css/lib/menubar/sidebar.css" rel="stylesheet">
+    <link href="/static/assets/css/lib/bootstrap.min.css" rel="stylesheet">
+    <link href="/static/assets/css/lib/unix.css" rel="stylesheet">
+    <link href="/static/assets/css/style.css" rel="stylesheet">
+
+    <style>
+        /* 品牌文字样式 */
+        .brand-text {
+            font-weight: 800;
+            letter-spacing: 1.2px;
+            background: linear-gradient(135deg, #2ecc71 0%, #27ae60 50%, #1abc9c 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 6px 12px rgba(39, 174, 96, 0.25);
+            display: inline-block;
+            position: relative;
+            font-size: 1.1em;
+        }
+        .brand-logo {
+            height: 55px;
+            width: 55px;
+            margin-right: 10px;
+            vertical-align: middle;
+            object-fit: contain;
+        }
+        
+        /* 确保header高度不受logo影响 */
+        .header {
+            min-height: 60px;
+            max-height: 60px;
+            overflow: visible;
+        }
+        
+        .header .logo {
+            display: flex;
+            align-items: center;
+            height: 60px;
+        }
+        
+        /* Logo整体位置调整 */
+        .header .pull-left {
+            margin-left: 20px;
+        }
+        
+        .header .logo {
+            padding-left: 0;
+            margin-left: 0;
+        }
+        .brand-text::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #2ecc71, transparent);
+            opacity: 0.6;
+        }
+        /* 现代化卡片样式 */
+        .card {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.08);
+            transition: all 0.3s ease;
+            margin-bottom: 25px;
+            overflow: hidden;
+            background: white;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px rgba(0,0,0,0.12);
+        }
+
+        .card-header {
+            background: white;
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+            padding: 20px 25px;
+            font-weight: 600;
+            font-size: 18px;
+            color: #263238;
+            position: relative;
+        }
+
+        .card-header::after {
+            content: "";
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 50px;
+            height: 3px;
+            background: #2e7d32;
+            border-radius: 0 3px 3px 0;
+        }
+
+        /* AI助手部分样式 */
+        .ai-assistant-section {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.08);
+            padding: 25px;
+            margin-bottom: 25px;
+            transition: all 0.3s ease;
+        }
+
+        .ai-assistant-section:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px rgba(0,0,0,0.12);
+        }
+
+        .ai-title {
+            color: #263238;
+            font-weight: 600;
+            font-size: 22px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+        }
+
+        .ai-title span {
+            background: linear-gradient(135deg, #2e7d32, #4CAF50);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+            margin-left: 10px;
+            font-weight: 500;
+        }
+
+        .ai-description {
+            color: #546e7a;
+            line-height: 1.6;
+            margin-bottom: 20px;
+            font-size: 15px;
+        }
+
+        /* 输入框样式 */
+        .form-control {
+            border: 1px solid #e1e5e9;
+            border-radius: 8px;
+            padding: 12px 15px;
+            font-size: 15px;
+            transition: all 0.3s ease;
+            box-shadow: none;
+            margin-bottom: 15px; /* 添加底部间距防止重叠 */
+        }
+
+        .form-control:focus {
+            border-color: #4CAF50;
+            box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.15);
+        }
+
+        /* 按钮样式 */
+        .btn {
+            border-radius: 8px;
+            padding: 10px 20px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            border: none;
+            display: block; /* 确保按钮单独一行 */
+            width: 100%; /* 全宽按钮 */
+        }
+
+        .btn-primary {
+            background: #2e7d32;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #1b5e20;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(46, 125, 50, 0.3);
+        }
+
+        .btn-info {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 8px 16px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 5px rgba(76, 175, 80, 0.3);
+            display: inline-block; /* 保持内联显示 */
+            width: auto; /* 不设全宽 */
+        }
+
+        .btn-info:hover {
+            background: #45a049;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(76, 175, 80, 0.4);
+        }
+
+        /* 回答部分样式 */
+        .ai-answer-section {
+            background: linear-gradient(135deg, #f8fff8, #f0f8f0);
+            border-radius: 12px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.08);
+            padding: 25px;
+            margin-bottom: 25px;
+            transition: all 0.3s ease;
+            border-left: 4px solid #4CAF50;
+        }
+
+        .ai-answer-section:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 35px rgba(0,0,0,0.1);
+        }
+
+        .answer-title {
+            color: #263238;
+            font-weight: 600;
+            font-size: 20px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .answer-header {
+            display: flex;
+            align-items: center;
+        }
+
+        .answer-avatar {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            margin-right: 15px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        /* 语音控制区域 */
+        .voice-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .voice-btn {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .voice-btn:hover {
+            background: #45a049;
+            transform: scale(1.05);
+        }
+
+        .voice-btn.playing {
+            background: #f44336;
+        }
+
+        .voice-btn.playing:hover {
+            background: #d32f2f;
+        }
+
+        .voice-btn:disabled {
+            background: #cccccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .voice-controls .dropdown {
+            position: relative;
+        }
+
+        .voice-settings-btn {
+            background: #78909c;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            padding: 8px 15px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 13px;
+            transition: all 0.3s ease;
+        }
+
+        .voice-settings-btn:hover {
+            background: #546e7a;
+        }
+
+        .voice-dropdown {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            padding: 15px;
+            width: 250px;
+            z-index: 100;
+            margin-top: 5px;
+            display: none;
+        }
+
+        .voice-dropdown.show {
+            display: block;
+        }
+
+        .voice-setting {
+            margin-bottom: 10px;
+        }
+
+        .voice-setting label {
+            display: block;
+            font-size: 13px;
+            color: #546e7a;
+            margin-bottom: 5px;
+        }
+
+        .voice-setting input[type="range"] {
+            width: 100%;
+        }
+
+        .voice-setting select {
+            width: 100%;
+            padding: 5px;
+            border-radius: 4px;
+            border: 1px solid #e1e5e9;
+        }
+
+        .voice-status {
+            font-size: 13px;
+            color: #78909c;
+            margin-top: 5px;
+            min-height: 18px;
+        }
+
+        .voice-status.recording {
+            color: #f44336;
+            font-weight: 500;
+        }
+
+        /* 自动朗读开关样式 */
+        .auto-read-toggle {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid #e1e5e9;
+        }
+
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 24px;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 24px;
+        }
+
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .toggle-slider {
+            background-color: #4CAF50;
+        }
+
+        input:checked + .toggle-slider:before {
+            transform: translateX(26px);
+        }
+
+        /* 回答内容格式化样式 */
+        .answer-content {
+            color: #37474f;
+            line-height: 1.7;
+            font-size: 15px;
+            white-space: pre-line; /* 保留换行符 */
+            word-wrap: break-word;
+        }
+
+        /* 代码块样式 */
+        .answer-content pre {
+            background-color: #f5f5f5;
+            border-left: 4px solid #4CAF50;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 4px;
+            overflow-x: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+        }
+
+        /* 列表样式 */
+        .answer-content ul,
+        .answer-content ol {
+            padding-left: 20px;
+            margin: 10px 0;
+        }
+
+        .answer-content li {
+            margin-bottom: 5px;
+        }
+
+        /* 标题样式 */
+        .answer-content h1,
+        .answer-content h2,
+        .answer-content h3,
+        .answer-content h4 {
+            color: #2e7d32;
+            margin-top: 20px;
+            margin-bottom: 10px;
+        }
+
+        .answer-content h1 { font-size: 20px; }
+        .answer-content h2 { font-size: 18px; }
+        .answer-content h3 { font-size: 16px; }
+
+        /* 段落和强调文本 */
+        .answer-content p {
+            margin-bottom: 15px;
+        }
+
+        .answer-content strong {
+            color: #2e7d32;
+            font-weight: 600;
+        }
+
+        /* 表格样式 */
+        .answer-content table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+        }
+
+        .answer-content th,
+        .answer-content td {
+            padding: 10px;
+            border: 1px solid #e0e0e0;
+            text-align: left;
+        }
+
+        .answer-content th {
+            background-color: #f5f5f5;
+            font-weight: 600;
+        }
+
+        /* 引用样式 */
+        .answer-content blockquote {
+            border-left: 4px solid #4CAF50;
+            padding-left: 15px;
+            margin: 15px 0;
+            color: #666;
+            font-style: italic;
+        }
+
+        .answer-meta {
+            color: #78909c;
+            font-size: 13px;
+            margin-top: 15px;
+        }
+
+        /* 作物信息网格布局 */
+        .crops-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .crop-item {
+            background: #f8fff8;
+            padding: 12px 15px;
+            border-radius: 8px;
+            border-left: 3px solid #4CAF50;
+            transition: all 0.3s ease;
+        }
+
+        .crop-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        .crop-label {
+            font-weight: 600;
+            color: #2e7d32;
+            font-size: 14px;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .crop-value {
+            font-size: 16px;
+            font-weight: 500;
+            color: #263238;
+        }
+
+        /* 图片和内容对齐样式 */
+        .crops-container {
+            display: flex;
+            align-items: flex-start; /* 顶部对齐 */
+            margin-top: 20px;
+        }
+
+        .crops-image {
+            flex-shrink: 0;
+            margin-right: 25px;
+        }
+
+        .crops-image img {
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+        }
+
+        .crops-image img:hover {
+            transform: scale(1.02);
+            box-shadow: 0 6px 16px rgba(0,0,0,0.15);
+        }
+
+        .crops-content {
+            flex: 1;
+        }
+
+        /* 语音输入相关样式 */
+        .voice-input-container {
+            position: relative;
+            margin-bottom: 15px;
+        }
+
+        .voice-input-btn {
+            position: absolute;
+            right: 10px;
+            top: 10px;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            z-index: 10;
+        }
+
+        .voice-input-btn:hover {
+            background: #45a049;
+            transform: scale(1.05);
+        }
+
+        .voice-input-btn.listening {
+            background: #f44336;
+            animation: pulse 1.5s infinite;
+        }
+
+        .voice-input-btn.listening:hover {
+            background: #d32f2f;
+        }
+
+        @keyframes pulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(244, 67, 54, 0.7);
+            }
+            70% {
+                box-shadow: 0 0 0 10px rgba(244, 67, 54, 0);
+            }
+            100% {
+                box-shadow: 0 0 0 0 rgba(244, 67, 54, 0);
+            }
+        }
+
+        /* 响应式调整 */
+        @media (max-width: 768px) {
+            .ai-title, .answer-title {
+                font-size: 18px;
+            }
+
+            .answer-content, .answer-meta {
+                padding-left: 0;
+            }
+
+            .answer-avatar {
+                margin-right: 10px;
+            }
+
+            .crops-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .btn {
+                width: 100%;
+            }
+
+            .crops-container {
+                flex-direction: column;
+            }
+
+            .crops-image {
+                margin-right: 0;
+                margin-bottom: 20px;
+                text-align: center;
+            }
+
+            .crops-image img {
+                max-width: 100%;
+                height: auto;
+            }
+
+            .answer-content pre {
+                padding: 10px;
+                font-size: 13px;
+            }
+
+            .voice-input-btn {
+                right: 5px;
+                top: 5px;
+                width: 35px;
+                height: 35px;
+            }
+
+            .voice-controls {
+                flex-wrap: wrap;
+                justify-content: flex-end;
+            }
+
+            .voice-btn {
+                width: 35px;
+                height: 35px;
+            }
+
+            .voice-dropdown {
+                width: 220px;
+                right: -50px;
+            }
+        }
+
+        @media (min-width: 992px) {
+            .btn {
+                width: auto;
+                display: inline-block;
+            }
+        }
+
+        /* 拟态风格全局样式 */
+        body {
+            background: #ffffff;
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* 隐藏滚动条 */
+        ::-webkit-scrollbar {
+            display: none;
+            width: 0;
+        }
+
+        * {
+            scrollbar-width: none; /* Firefox */
+            -ms-overflow-style: none; /* IE and Edge */
+        }
+
+        /* 统一颜色风格 - 绿色系 */
+        .logo span {
+            color: #2e7d32;
+            font-weight: 600;
+            font-size: 18px;
+        }
+
+        .logo a {
+            color: #2e7d32;
+            text-decoration: none;
+        }
+
+        .logo a:hover {
+            color: #1b5e20;
+        }
+
+        /* 侧边栏统一颜色 - 使用!important覆盖原有样式 */
+        .sidebar {
+            background: #ffffff !important;
+            box-shadow: 
+                6px 0 16px rgba(0, 0, 0, 0.04),
+                inset -1px 0 2px rgba(0, 0, 0, 0.02),
+                inset 1px 0 2px rgba(255, 255, 255, 0.9) !important;
+        }
+
+        .sidebar .label {
+            color: #2e7d32 !important;
+            font-weight: 600 !important;
+            font-size: 12px !important;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* 覆盖所有侧边栏链接颜色 */
+        .sidebar ul li a,
+        .sidebar .nano-content ul li a,
+        .sidebar a,
+        .sidebar ul li a:link,
+        .sidebar ul li a:visited {
+            color: #2e7d32 !important;
+            transition: all 0.3s ease;
+        }
+
+        .sidebar ul li a:hover,
+        .sidebar .nano-content ul li a:hover,
+        .sidebar a:hover {
+            color: #1b5e20 !important;
+            background-color: rgba(76, 175, 80, 0.15) !important;
+        }
+
+        /* 选中状态：只显示绿色竖条，无背景 */
+        .sidebar .active > a,
+        .sidebar ul li.active > a,
+        .sidebar .nano-content ul li.active > a,
+        .sidebar ul li.active a {
+            color: #2e7d32 !important;
+            background-color: transparent !important;
+            background: transparent !important;
+        }
+
+        /* 覆盖外部CSS的竖条颜色为绿色 */
+        .sidebar .nano-content > ul li.active > a::before {
+            background: #4caf50 !important;
+            content: "";
+            height: 100%;
+            left: 0;
+            position: absolute;
+            top: 0;
+            width: 3px;
+        }
+
+        /* 移除选中时的背景色 */
+        .sidebar .nano-content > ul > li.active > a,
+        .sidebar .nano-content > ul > li.open > a,
+        .sidebar .nano-content > ul > li > ul {
+            background: transparent !important;
+        }
+
+        .sidebar ul li ul li a,
+        .sidebar ul li ul li a:link,
+        .sidebar ul li ul li a:visited {
+            color: #4caf50 !important;
+        }
+
+        .sidebar ul li ul li a:hover {
+            color: #2e7d32 !important;
+        }
+
+        /* 覆盖图标颜色 */
+        .sidebar .ti-home,
+        .sidebar .ti-pencil-alt,
+        .sidebar .ti-cup,
+        .sidebar .ti-calendar,
+        .sidebar .ti-stats-up,
+        .sidebar .ti-email,
+        .sidebar .ti-map,
+        .sidebar .ti-layout-grid2-alt,
+        .sidebar .ti-cloud-up,
+        .sidebar .ti-pie-chart,
+        .sidebar .ti-close,
+        .sidebar i {
+            color: #2e7d32 !important;
+        }
+
+        /* Header统一颜色 */
+        .header {
+            background: #ffffff;
+            box-shadow: 
+                0 4px 12px rgba(0, 0, 0, 0.04),
+                0 2px 4px rgba(0, 0, 0, 0.02),
+                inset 0 1px 0 rgba(255, 255, 255, 1);
+            border-bottom: 1px solid rgba(76, 175, 80, 0.08);
+        }
+
+        .user-avatar {
+            color: #2e7d32;
+        }
+
+        /* 面包屑统一颜色 */
+        .breadcrumb .active {
+            color: #2e7d32;
+            font-weight: 600;
+        }
+
+        /* 统一按钮和链接颜色 */
+        a {
+            color: #4caf50;
+        }
+
+        a:hover {
+            color: #2e7d32;
+        }
+
+        /* 页面标题优化 */
+        .page-title h1 {
+            color: #1b5e20;
+            font-weight: 700;
+            letter-spacing: 1.2px;
+            position: relative;
+            padding-left: 0;
+            text-shadow: 0 2px 4px rgba(255, 255, 255, 0.8);
+        }
+
+        /* 面包屑导航 - 精致拟态 */
+        .breadcrumb {
+            background: #ffffff;
+            border-radius: 14px;
+            padding: 12px 22px;
+            box-shadow: 
+                10px 10px 20px rgba(0, 0, 0, 0.06),
+                -10px -10px 20px rgba(255, 255, 255, 1),
+                0 0 0 1px rgba(255, 255, 255, 0.8);
+            border: none;
+        }
+
+        .breadcrumb a {
+            color: #4caf50;
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+
+        .breadcrumb a:hover {
+            color: #2e7d32;
+            text-shadow: 0 1px 2px rgba(76, 175, 80, 0.2);
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="sidebar sidebar-hide-to-small sidebar-shrink sidebar-gestures">
+    <div class="nano">
+        <div class="nano-content">
+                <ul>
+                    <li class="label">主页</li>
+                    <li class=""><a href="/myApp/home/"><i class="ti-home"></i> 首页</a></li>
+                    <li class="label">数据浏览</li>
+                    <li><a href="/myApp/table/"><i class="ti-cup"></i> 蔬菜简览</a></li>
+
+                    <li class="label">数据分析</li>
+
+                    <li><a href="/myApp/dashboard/"><i class="ti-bar-chart"></i> 数据可视化大屏</a></li>
+                    <li class="label">词云图</li>
+                    <li class=""><a href="/myApp/wordCloud/"><i class="ti-cloud-up"></i> 蔬菜词云图</a></li>
+
+                             <li class="label">预测</li>
+                    <li><a href="/myApp/predict/"><i class="ti-calendar"></i> 销量预测</a></li>
+                    <li><a href="/myApp/marketAnalysis/"><i class="ti-stats-up"></i> 行情分析</a></li>
+                    <li class="label">ai助手</li>
+                        <li><a href="/myApp/chat/"><i class="ti-comments"></i> 知耘ai智能助手</a></li>
+                    <li class="label">个人信息</li>
+                    <li class="active"><a class="sidebar-sub-toggle"><i class="ti-pencil-alt"></i>修改个人信息 <span class="badge badge-primary"></span><span class="sidebar-collapse-icon ti-angle-down"></span></a>
+                        <ul>
+                            <li><a href="/myApp/editPassword/">修改密码</a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+    </div>
+</div>
+<!-- /# sidebar -->
+
+<div class="header">
+    <div class="pull-left">
+        <div class="logo"><a href="#"><img class="brand-logo" src="/static/assets/images/zhiyunlogo2.png" alt="知耘智能农业標識" /><span class="brand-text">知耘智能农业</span></a></div>
+    </div>
+    <div class="pull-right p-r-15">
+        <ul>
+            <li class="header-icon dib"><img class="avatar-img" src="/static/assets/images/tree.jpg" alt=""/> <span
+                    class="user-avatar">{{ userInfo.username }} <i class="ti-angle-down f-s-10"></i></span>
+                <div class="drop-down dropdown-profile">
+                    <div class="dropdown-content-heading">
+                        <span class="text-left">{{ userInfo.username }}</span>
+                        <p class="trial-day">用户名</p>
+                    </div>
+                    <div class="dropdown-content-body">
+                        <ul>
+                            <li><a href="/myApp/editPassword/"><i class="ti-user"></i> <span>个人信息修改</span></a></li>
+                            <li><a href="/myApp/logOut/"><i class="ti-power-off"></i> <span>退出登录</span></a></li>
+                        </ul>
+                    </div>
+                </div>
+            </li>
+        </ul>
+    </div>
+</div>
+
+
+<div class="content-wrap">
+    <div class="main">
+        <div class="container-fluid">
+            <div class="row">
+                <div class="col-lg-8 p-r-0 title-margin-right">
+                    <div class="page-header">
+                        <div class="page-title">
+                            <h1>蔬菜简览</h1>
+                        </div>
+                    </div>
+                </div>
+                <!-- /# column -->
+                <div class="col-lg-4 p-l-0 title-margin-left">
+                    <div class="page-header">
+                        <div class="page-title">
+                            <ol class="breadcrumb text-right">
+                                <li><a href="#">数据浏览</a></li>
+                                <li class="active">蔬菜简览</li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+                <!-- /# column -->
+            </div>
+            <!-- /# row -->
+            <section id="main-content">
+                <div class="row">
+                    <div class="col-lg-12">
+                        <!-- 第一个白框保持不变 -->
+                        <div class="card ">
+                            <div class="card-body">
+                                <h1 class="header-title" style="font-size: 23px">{{ cropsInfo.2 }}</h1>
+
+                                <!-- 重新设计的图片和内容布局 -->
+                                <div class="crops-container">
+                                    <div class="crops-image">
+                                        <img src="{{ cropsInfo.1 }}" alt="{{ cropsInfo.2 }}" style="height: 250px">
+                                    </div>
+                                    <div class="crops-content">
+                                        <div><span style="font-size: 19px">公司:
+                                           <span class="btn btn-info" style="font-size: 19px">{{ cropsInfo.0 }}</span>
+                                           </span></div>
+                                        <div style="margin-top: 15px">
+                                               <span style="font-size: 19px">价格:
+                                                     <span class="btn btn-info"
+                                                           style="font-size: 19px">{{ cropsInfo.3 }}-{{ cropsInfo.4 }}￥</span>
+                                               </span>
+                                        </div>
+
+                                        <!-- 重新设计的简介部分 - 使用网格布局 -->
+                                        <div class="crops-grid">
+                                            <div class="crop-item">
+                                                <span class="crop-label">起批量</span>
+                                                <span class="crop-value">{{ cropsInfo.5 }}斤</span>
+                                            </div>
+                                            <div class="crop-item">
+                                                <span class="crop-label">询价人数</span>
+                                                <span class="crop-value">{{ cropsInfo.9 }}</span>
+                                            </div>
+                                            <div class="crop-item">
+                                                <span class="crop-label">成交量</span>
+                                                <span class="crop-value">{{ cropsInfo.10 }}</span>
+                                            </div>
+                                            <div class="crop-item">
+                                                <span class="crop-label">复购率</span>
+                                                <span class="crop-value">{{ cropsInfo.12 }}%</span>
+                                            </div>
+                                            <div class="crop-item">
+                                                <span class="crop-label">人均采购价格</span>
+                                                <span class="crop-value">{{ cropsInfo.13 }}￥</span>
+                                            </div>
+                                            <div class="crop-item">
+                                                <span class="crop-label">购买人数</span>
+                                                <span class="crop-value">{{ cropsInfo.14 }}人次</span>
+                                            </div>
+                                        </div>
+
+                                        <div style="margin-top: 15px">
+                                            <span style="font-size: 19px">
+                                                地址:
+                                                <span class="btn btn-info">{{ cropsInfo.7 }}</span>
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- /# card -->
+                    </div>
+                    <!-- /# column -->
+                </div>
+
+                <!-- AI助手部分 - 重新设计 -->
+                <div class="row">
+                    <div class="col-xl-12">
+                        <div class="ai-assistant-section">
+                            <div class="ai-title">
+                                AI智能助手 <span>DeepSeek-R1引擎</span>
+                            </div>
+                            <p class="ai-description">
+                                基于深度学习和农业大数据分析，AI助手可为您提供全面的农作物种植指导、市场趋势分析和产量预测。
+                                从土壤条件到气候影响，从种植技术到市场供需，全方位解答您的农业相关问题。
+                            </p>
+                            <form action="/myApp/detail/{{ cropsInfo.15 }}" method="POST">
+                                <div class="voice-input-container">
+                                    <textarea class="form-control input-focus" name="content" id="commentInput"
+                                              rows="4" placeholder="请输入您关于此农作物的疑问或需要分析的内容...">{% if query %}{{ query }}{% endif %}</textarea>
+                                    <button type="button" class="voice-input-btn" id="voiceBtn" title="语音输入">
+                                        <i class="fa fa-microphone"></i>
+                                    </button>
+                                </div>
+                                <div class="voice-status" id="voiceStatus"></div>
+                                <button type="submit" class="btn btn-primary">提交问题</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 回答部分 - 重新设计 -->
+                {% if aiAnswer %}
+                    <div class="row">
+                        <div class="col-xl-12">
+                            <div class="ai-answer-section">
+                                <div class="answer-title">
+                                    <div class="answer-header">
+                                        <img src="/static/assets/images/logo.png" alt="AI助手" class="answer-avatar">
+                                        AI小助手回答
+                                    </div>
+                                    <div class="voice-controls">
+                                        <button class="voice-btn" id="playBtn" title="播放回答">
+                                            <i class="fa fa-play"></i>
+                                        </button>
+                                        <button class="voice-btn" id="pauseBtn" title="暂停播放" disabled>
+                                            <i class="fa fa-pause"></i>
+                                        </button>
+                                        <button class="voice-btn" id="stopBtn" title="停止播放" disabled>
+                                            <i class="fa fa-stop"></i>
+                                        </button>
+                                        <div class="dropdown">
+                                            <button class="voice-settings-btn" id="settingsBtn" title="语音设置">
+                                                <i class="fa fa-cog"></i> 设置
+                                            </button>
+                                            <div class="voice-dropdown" id="voiceDropdown">
+                                                <div class="auto-read-toggle">
+                                                    <span>自动朗读回答</span>
+                                                    <label class="toggle-switch">
+                                                        <input type="checkbox" id="autoReadToggle" checked>
+                                                        <span class="toggle-slider"></span>
+                                                    </label>
+                                                </div>
+                                                <div class="voice-setting">
+                                                    <label for="voiceSelect">语音选择:</label>
+                                                    <select id="voiceSelect" class="form-control">
+                                                        <option value="">默认语音</option>
+                                                    </select>
+                                                </div>
+                                                <div class="voice-setting">
+                                                    <label for="rateSlider">语速: <span id="rateValue">1.0</span></label>
+                                                    <input type="range" id="rateSlider" min="0.5" max="2" step="0.1" value="1">
+                                                </div>
+                                                <div class="voice-setting">
+                                                    <label for="pitchSlider">音调: <span id="pitchValue">1.0</span></label>
+                                                    <input type="range" id="pitchSlider" min="0.5" max="2" step="0.1" value="1">
+                                                </div>
+                                                <div class="voice-setting">
+                                                    <label for="volumeSlider">音量: <span id="volumeValue">1.0</span></label>
+                                                    <input type="range" id="volumeSlider" min="0" max="1" step="0.1" value="1">
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="answer-content" id="answerContent">
+                                    {{ aiAnswer|safe }}
+                                </div>
+                                <div class="voice-status" id="ttsStatus"></div>
+                                <div class="answer-meta">
+                                    {{ now }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endif %}
+
+                <!-- /# row -->
+                <div class="row">
+                    <div class="col-lg-12">
+                        <div class="footer">
+                            <p>知耘智能农业<span id="date-time"></span> <a href="#" class="page-refresh"></a>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
+
+
+<div id="search">
+    <button type="button" class="close">×</button>
+    <form>
+        <input type="search" value="" placeholder="type keyword(s) here"/>
+        <button type="submit" class="btn btn-primary">Search</button>
+    </form>
+</div>
+<!-- jquery vendor -->
+<script src="/static/assets/js/lib/jquery.min.js"></script>
+<!-- bootstrap -->
+<script src="/static/assets/js/lib/bootstrap.min.js"></script>
+<script src="/static/assets/js/lib/jquery.nanoscroller.min.js"></script>
+<!-- nano scroller -->
+<script src="/static/assets/js/lib/menubar/sidebar.js"></script>
+<script src="/static/assets/js/lib/preloader/pace.min.js"></script>
+<!-- sidebar -->
+<script src="/static/assets/js/scripts.js"></script>
+<!-- scripit init-->
+
+<script>
+    // 语音转文字功能实现
+    document.addEventListener('DOMContentLoaded', function() {
+        const voiceBtn = document.getElementById('voiceBtn');
+        const voiceStatus = document.getElementById('voiceStatus');
+        const commentInput = document.getElementById('commentInput');
+
+        // 检查浏览器是否支持语音识别
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+        if (!SpeechRecognition) {
+            voiceBtn.disabled = true;
+            voiceBtn.title = "您的浏览器不支持语音识别功能";
+            voiceStatus.textContent = "您的浏览器不支持语音识别功能，请使用Chrome或Edge浏览器";
+            return;
+        }
+
+        const recognition = new SpeechRecognition();
+        recognition.continuous = false;
+        recognition.interimResults = true;
+        recognition.lang = 'zh-CN'; // 设置为中文
+
+        let isListening = false;
+
+        voiceBtn.addEventListener('click', function() {
+            if (isListening) {
+                recognition.stop();
+                isListening = false;
+                voiceBtn.classList.remove('listening');
+                voiceStatus.textContent = "语音识别已停止";
+            } else {
+                try {
+                    recognition.start();
+                    isListening = true;
+                    voiceBtn.classList.add('listening');
+                    voiceStatus.textContent = "正在聆听...请说话";
+                } catch (error) {
+                    console.error("语音识别启动失败:", error);
+                    voiceStatus.textContent = "语音识别启动失败，请重试";
+                }
+            }
+        });
+
+        recognition.onresult = function(event) {
+            let finalTranscript = '';
+            let interimTranscript = '';
+
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+                const transcript = event.results[i][0].transcript;
+                if (event.results[i].isFinal) {
+                    finalTranscript += transcript;
+                } else {
+                    interimTranscript += transcript;
+                }
+            }
+
+            // 更新输入框内容
+            if (finalTranscript) {
+                commentInput.value += finalTranscript;
+                voiceStatus.textContent = "识别完成";
+            } else if (interimTranscript) {
+                voiceStatus.textContent = "识别中: " + interimTranscript;
+            }
+        };
+
+        recognition.onend = function() {
+            isListening = false;
+            voiceBtn.classList.remove('listening');
+            if (!voiceStatus.textContent.includes("识别完成")) {
+                voiceStatus.textContent = "语音识别已结束";
+            }
+        };
+
+        recognition.onerror = function(event) {
+            console.error("语音识别错误:", event.error);
+            isListening = false;
+            voiceBtn.classList.remove('listening');
+
+            switch(event.error) {
+                case 'not-allowed':
+                    voiceStatus.textContent = "请允许浏览器使用麦克风权限";
+                    break;
+                case 'audio-capture':
+                    voiceStatus.textContent = "未检测到麦克风设备";
+                    break;
+                case 'network':
+                    voiceStatus.textContent = "网络连接错误，请检查网络";
+                    break;
+                default:
+                    voiceStatus.textContent = "语音识别出错，请重试";
+            }
+        };
+
+        // 添加点击其他地方停止录音的功能
+        document.addEventListener('click', function(event) {
+            if (isListening && event.target !== voiceBtn && !voiceBtn.contains(event.target)) {
+                recognition.stop();
+            }
+        });
+
+        // 文本转语音功能实现
+        const playBtn = document.getElementById('playBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const settingsBtn = document.getElementById('settingsBtn');
+        const voiceDropdown = document.getElementById('voiceDropdown');
+        const ttsStatus = document.getElementById('ttsStatus');
+        const answerContent = document.getElementById('answerContent');
+        const voiceSelect = document.getElementById('voiceSelect');
+        const autoReadToggle = document.getElementById('autoReadToggle');
+
+        // 检查浏览器是否支持语音合成
+        if (!('speechSynthesis' in window)) {
+            if (playBtn) playBtn.disabled = true;
+            if (pauseBtn) pauseBtn.disabled = true;
+            if (stopBtn) stopBtn.disabled = true;
+            if (settingsBtn) settingsBtn.disabled = true;
+            if (ttsStatus) ttsStatus.textContent = "您的浏览器不支持文本转语音功能";
+            if (autoReadToggle) autoReadToggle.disabled = true;
+            return;
+        }
+
+        const synth = window.speechSynthesis;
+        let utterance = null;
+        let isPlaying = false;
+        let voices = [];
+        let autoReadEnabled = true;
+
+        // 加载可用的语音
+        function loadVoices() {
+            voices = synth.getVoices();
+            if (voiceSelect) {
+                voiceSelect.innerHTML = '<option value="">默认语音</option>';
+
+                // 过滤中文语音
+                const chineseVoices = voices.filter(voice =>
+                    voice.lang.includes('zh') || voice.lang.includes('CN')
+                );
+
+                chineseVoices.forEach(voice => {
+                    const option = document.createElement('option');
+                    option.value = voice.name;
+                    option.textContent = `${voice.name} (${voice.lang})`;
+                    voiceSelect.appendChild(option);
+                });
+
+                // 如果没有中文语音，显示所有可用语音
+                if (chineseVoices.length === 0) {
+                    voices.forEach(voice => {
+                        const option = document.createElement('option');
+                        option.value = voice.name;
+                        option.textContent = `${voice.name} (${voice.lang})`;
+                        voiceSelect.appendChild(option);
+                    });
+                }
+
+                // 尝试选择倒数第三个中文语音作为默认
+                if (chineseVoices.length >= 3) {
+                    // 选择倒数第三个语音
+                    const thirdLastVoice = chineseVoices[chineseVoices.length - 3];
+                    voiceSelect.value = thirdLastVoice.name;
+                } else if (chineseVoices.length > 0) {
+                    // 如果不足三个，选择第一个
+                    voiceSelect.value = chineseVoices[0].name;
+                }
+            }
+        }
+
+        // 初始加载语音
+        loadVoices();
+
+        // 当语音列表改变时重新加载
+        if (speechSynthesis.onvoiceschanged !== undefined) {
+            speechSynthesis.onvoiceschanged = loadVoices;
+        }
+
+        // 语音设置
+        const rateSlider = document.getElementById('rateSlider');
+        const pitchSlider = document.getElementById('pitchSlider');
+        const volumeSlider = document.getElementById('volumeSlider');
+        const rateValue = document.getElementById('rateValue');
+        const pitchValue = document.getElementById('pitchValue');
+        const volumeValue = document.getElementById('volumeValue');
+
+        // 更新设置显示
+        if (rateSlider && rateValue) {
+            rateSlider.addEventListener('input', function() {
+                rateValue.textContent = rateSlider.value;
+            });
+        }
+
+        if (pitchSlider && pitchValue) {
+            pitchSlider.addEventListener('input', function() {
+                pitchValue.textContent = pitchSlider.value;
+            });
+        }
+
+        if (volumeSlider && volumeValue) {
+            volumeSlider.addEventListener('input', function() {
+                volumeValue.textContent = volumeSlider.value;
+            });
+        }
+
+   // 文本预处理函数，提高朗读质量并过滤特殊字符
+function preprocessText(text) {
+    // 移除HTML标签
+    text = text.replace(/<[^>]*>/g, '');
+
+    // 先处理摄氏度符号，然后再过滤其他特殊字符
+    // 处理摄氏度符号 - 放在过滤之前
+    text = text.replace(/(\d+)\s*°\s*C/g, '$1摄氏度');  // 处理 "23 °C"
+    text = text.replace(/(\d+)\s*℃/g, '$1摄氏度');     // 处理 "23℃"
+    text = text.replace(/°\s*C/g, '摄氏度');           // 处理单独的 "°C"
+    text = text.replace(/℃/g, '摄氏度');               // 处理单独的 "℃"
+
+    // 现在过滤特殊字符，但要保留中文字符
+    text = text.replace(/[^\u4e00-\u9fa5\u0030-\u0039\u0041-\u005a\u0061-\u007a\u3000-\u303f\uff00-\uffef\s，。！？；：]/g, '');
+
+    // 处理数字和单位
+    text = text.replace(/(\d+)%/g, '$1%');  // 保留百分号
+    text = text.replace(/(\d+)元/g, '$1元');
+    text = text.replace(/(\d+)斤/g, '$1斤');
+    text = text.replace(/(\d+)\.(\d+)/g, '$1点$2'); // 处理小数
+
+    // 处理常见农业术语
+    text = text.replace(/复购率/g, '复购率');
+    text = text.replace(/成交量/g, '成交量');
+    text = text.replace(/询价/g, '询价');
+    text = text.replace(/起批量/g, '起批量');
+    text = text.replace(/采购/g, '采购');
+
+    // 添加适当的停顿
+    text = text.replace(/。/g, '。 ');
+    text = text.replace(/！/g, '！ ');
+    text = text.replace(/？/g, '？ ');
+    text = text.replace(/；/g, '； ');
+    text = text.replace(/，/g, '， ');
+
+    // 移除多余的空白字符
+    text = text.replace(/\s+/g, ' ').trim();
+
+    console.log("预处理后的文本:", text); // 调试用
+    return text;
+}
+        // 开始朗读函数
+        function startReading() {
+            if (!answerContent) return;
+
+            // 获取回答内容并预处理
+            let text = answerContent.textContent || answerContent.innerText;
+
+            if (!text || text.trim() === '') {
+                if (ttsStatus) ttsStatus.textContent = "没有可朗读的内容";
+                return;
+            }
+
+            // 停止当前正在进行的朗读
+            synth.cancel();
+
+            // 预处理文本，提高朗读质量
+            text = preprocessText(text);
+
+            // 创建新的语音合成实例
+            utterance = new SpeechSynthesisUtterance(text);
+
+            // 设置语音参数
+            utterance.rate = parseFloat(rateSlider ? rateSlider.value : 1);
+            utterance.pitch = parseFloat(pitchSlider ? pitchSlider.value : 1);
+            utterance.volume = parseFloat(volumeSlider ? volumeSlider.value : 1);
+            utterance.lang = 'zh-CN';
+
+            // 设置选中的语音
+            const selectedVoiceName = voiceSelect ? voiceSelect.value : '';
+            if (selectedVoiceName) {
+                const selectedVoice = voices.find(voice => voice.name === selectedVoiceName);
+                if (selectedVoice) {
+                    utterance.voice = selectedVoice;
+                }
+            }
+
+            // 事件监听
+            utterance.onstart = function() {
+                isPlaying = true;
+                if (playBtn) {
+                    playBtn.disabled = true;
+                    playBtn.classList.add('playing');
+                }
+                if (pauseBtn) pauseBtn.disabled = false;
+                if (stopBtn) stopBtn.disabled = false;
+                if (ttsStatus) ttsStatus.textContent = "正在朗读回答...";
+            };
+
+            utterance.onend = function() {
+                isPlaying = false;
+                if (playBtn) {
+                    playBtn.disabled = false;
+                    playBtn.classList.remove('playing');
+                }
+                if (pauseBtn) pauseBtn.disabled = true;
+                if (stopBtn) stopBtn.disabled = true;
+                if (ttsStatus) ttsStatus.textContent = "朗读完成";
+            };
+
+            utterance.onerror = function(event) {
+                console.error("语音合成错误:", event);
+                isPlaying = false;
+                if (playBtn) {
+                    playBtn.disabled = false;
+                    playBtn.classList.remove('playing');
+                }
+                if (pauseBtn) pauseBtn.disabled = true;
+                if (stopBtn) stopBtn.disabled = true;
+                if (ttsStatus) ttsStatus.textContent = "朗读出错: " + event.error;
+            };
+
+            utterance.onpause = function() {
+                if (playBtn) playBtn.disabled = false;
+                if (pauseBtn) pauseBtn.disabled = true;
+                if (ttsStatus) ttsStatus.textContent = "朗读已暂停";
+            };
+
+            // 开始朗读
+            synth.speak(utterance);
+        }
+
+        // 播放按钮点击事件
+        if (playBtn) {
+            playBtn.addEventListener('click', function() {
+                if (isPlaying) {
+                    synth.resume();
+                    playBtn.disabled = true;
+                    pauseBtn.disabled = false;
+                    stopBtn.disabled = false;
+                    if (ttsStatus) ttsStatus.textContent = "继续播放中...";
+                } else {
+                    startReading();
+                }
+            });
+        }
+
+        // 暂停按钮点击事件
+        if (pauseBtn) {
+            pauseBtn.addEventListener('click', function() {
+                if (isPlaying) {
+                    synth.pause();
+                    playBtn.disabled = false;
+                    pauseBtn.disabled = true;
+                    if (ttsStatus) ttsStatus.textContent = "朗读已暂停";
+                }
+            });
+        }
+
+        // 停止按钮点击事件
+        if (stopBtn) {
+            stopBtn.addEventListener('click', function() {
+                synth.cancel();
+                isPlaying = false;
+                if (playBtn) {
+                    playBtn.disabled = false;
+                    playBtn.classList.remove('playing');
+                }
+                if (pauseBtn) pauseBtn.disabled = true;
+                if (stopBtn) stopBtn.disabled = true;
+                if (ttsStatus) ttsStatus.textContent = "朗读已停止";
+            });
+        }
+
+        // 语音设置下拉菜单
+        if (settingsBtn) {
+            settingsBtn.addEventListener('click', function() {
+                voiceDropdown.classList.toggle('show');
+            });
+        }
+
+        // 自动朗读开关
+        if (autoReadToggle) {
+            autoReadToggle.addEventListener('change', function() {
+                autoReadEnabled = this.checked;
+                // 保存用户偏好到localStorage
+                localStorage.setItem('autoReadEnabled', autoReadEnabled);
+            });
+        }
+
+        // 点击其他地方关闭下拉菜单
+        document.addEventListener('click', function(event) {
+            if (settingsBtn && voiceDropdown &&
+                !settingsBtn.contains(event.target) &&
+                !voiceDropdown.contains(event.target)) {
+                voiceDropdown.classList.remove('show');
+            }
+        });
+
+        // 页面加载时检查是否有AI回答并自动朗读
+        function checkAndAutoRead() {
+            // 检查是否有AI回答内容
+            const hasAIAnswer = {% if aiAnswer %}true{% else %}false{% endif %};
+
+            if (hasAIAnswer && autoReadEnabled) {
+                // 延迟一小段时间确保页面完全加载
+                setTimeout(function() {
+                    if (ttsStatus) ttsStatus.textContent = "自动朗读中...";
+                    startReading();
+                }, 1000);
+            }
+        }
+
+        // 从localStorage加载自动朗读设置
+        function loadAutoReadSetting() {
+            const savedSetting = localStorage.getItem('autoReadEnabled');
+            if (savedSetting !== null) {
+                autoReadEnabled = savedSetting === 'true';
+                if (autoReadToggle) {
+                    autoReadToggle.checked = autoReadEnabled;
+                }
+            }
+        }
+
+        // 初始化
+        loadAutoReadSetting();
+        checkAndAutoRead();
+    });
+</script>
+
+</body>
+
+</html>
