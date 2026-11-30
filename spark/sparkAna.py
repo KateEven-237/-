@@ -2,7 +2,6 @@
 
 
 # 导包
-import os
 from pyspark.sql import SparkSession
 from pyspark.sql.functions import monotonically_increasing_id
 from pyspark.sql.types import StructField, StructType, StringType, IntegerType, FloatType
@@ -28,8 +27,8 @@ if __name__ == '__main__':
         format("jdbc"). \
         option("url", "jdbc:mysql://node1:3306/bigdata?useSSL=false&useUnicode=true&charset=utf8"). \
         option("dbtable", "vegetableDealTop"). \
-        option("user", os.environ.get("SPARK_MYSQL_USER", "root")). \
-        option("password", os.environ.get("SPARK_MYSQL_PASSWORD", "")). \
+        option("user", "root"). \
+        option("password", "root"). \
         option("encoding", "utf-8"). \
         option("driver", "com.mysql.cj.jdbc.Driver"). \
         save()
@@ -44,8 +43,8 @@ if __name__ == '__main__':
         format("jdbc"). \
         option("url", "jdbc:mysql://node1:3306/bigdata?useSSL=false&useUnicode=true&charset=utf8"). \
         option("dbtable", "vegetableCAsk"). \
-        option("user", os.environ.get("SPARK_MYSQL_USER", "root")). \
-        option("password", os.environ.get("SPARK_MYSQL_PASSWORD", "")). \
+        option("user", "root"). \
+        option("password", "root"). \
         option("encoding", "utf-8"). \
         option("driver", "com.mysql.cj.jdbc.Driver"). \
         save()
@@ -61,8 +60,8 @@ if __name__ == '__main__':
         format("jdbc"). \
         option("url", "jdbc:mysql://node1:3306/bigdata?useSSL=false&useUnicode=true&charset=utf8"). \
         option("dbtable", "vegetableAddressTop"). \
-        option("user", os.environ.get("SPARK_MYSQL_USER", "root")). \
-        option("password", os.environ.get("SPARK_MYSQL_PASSWORD", "")). \
+        option("user", "root"). \
+        option("password", "root"). \
         option("encoding", "utf-8"). \
         option("driver", "com.mysql.cj.jdbc.Driver"). \
         save()
@@ -77,8 +76,8 @@ if __name__ == '__main__':
         format("jdbc"). \
         option("url", "jdbc:mysql://node1:3306/bigdata?useSSL=false&useUnicode=true&charset=utf8"). \
         option("dbtable", "vegetableHotCount"). \
-        option("user", os.environ.get("SPARK_MYSQL_USER", "root")). \
-        option("password", os.environ.get("SPARK_MYSQL_PASSWORD", "")). \
+        option("user", "root"). \
+        option("password", "root"). \
         option("encoding", "utf-8"). \
         option("driver", "com.mysql.cj.jdbc.Driver"). \
         save()
@@ -96,8 +95,8 @@ if __name__ == '__main__':
         format("jdbc"). \
         option("url", "jdbc:mysql://node1:3306/bigdata?useSSL=false&useUnicode=true&charset=utf8"). \
         option("dbtable", "vegetablePDeal"). \
-        option("user", os.environ.get("SPARK_MYSQL_USER", "root")). \
-        option("password", os.environ.get("SPARK_MYSQL_PASSWORD", "")). \
+        option("user", "root"). \
+        option("password", "root"). \
         option("encoding", "utf-8"). \
         option("driver", "com.mysql.cj.jdbc.Driver"). \
         save()
@@ -124,8 +123,8 @@ if __name__ == '__main__':
         format("jdbc"). \
         option("url", "jdbc:mysql://node1:3306/bigdata?useSSL=false&useUnicode=true&charset=utf8"). \
         option("dbtable", "vegetablePRange"). \
-        option("user", os.environ.get("SPARK_MYSQL_USER", "root")). \
-        option("password", os.environ.get("SPARK_MYSQL_PASSWORD", "")). \
+        option("user", "root"). \
+        option("password", "root"). \
         option("encoding", "utf-8"). \
         option("driver", "com.mysql.cj.jdbc.Driver"). \
         save()
@@ -140,8 +139,8 @@ if __name__ == '__main__':
         format("jdbc"). \
         option("url", "jdbc:mysql://node1:3306/bigdata?useSSL=false&useUnicode=true&charset=utf8"). \
         option("dbtable", "vegetablePeopleTop"). \
-        option("user", os.environ.get("SPARK_MYSQL_USER", "root")). \
-        option("password", os.environ.get("SPARK_MYSQL_PASSWORD", "")). \
+        option("user", "root"). \
+        option("password", "root"). \
         option("encoding", "utf-8"). \
         option("driver", "com.mysql.cj.jdbc.Driver"). \
         save()
@@ -158,8 +157,8 @@ if __name__ == '__main__':
         format("jdbc"). \
         option("url", "jdbc:mysql://node1:3306/bigdata?useSSL=false&useUnicode=true&charset=utf8"). \
         option("dbtable", "vegetableCCount"). \
-        option("user", os.environ.get("SPARK_MYSQL_USER", "root")). \
-        option("password", os.environ.get("SPARK_MYSQL_PASSWORD", "")). \
+        option("user", "root"). \
+        option("password", "root"). \
         option("encoding", "utf-8"). \
         option("driver", "com.mysql.cj.jdbc.Driver"). \
         save()
@@ -176,8 +175,8 @@ if __name__ == '__main__':
         format("jdbc"). \
         option("url", "jdbc:mysql://node1:3306/bigdata?useSSL=false&useUnicode=true&charset=utf8"). \
         option("dbtable", "buyPeopleCPeople"). \
-        option("user", os.environ.get("SPARK_MYSQL_USER", "root")). \
-        option("password", os.environ.get("SPARK_MYSQL_PASSWORD", "")). \
+        option("user", "root"). \
+        option("password", "root"). \
         option("encoding", "utf-8"). \
         option("driver", "com.mysql.cj.jdbc.Driver"). \
         save()
@@ -192,8 +191,8 @@ if __name__ == '__main__':
         format("jdbc"). \
         option("url", "jdbc:mysql://node1:3306/bigdata?useSSL=false&useUnicode=true&charset=utf8"). \
         option("dbtable", "vegetableProvinceC"). \
-        option("user", os.environ.get("SPARK_MYSQL_USER", "root")). \
-        option("password", os.environ.get("SPARK_MYSQL_PASSWORD", "")). \
+        option("user", "root"). \
+        option("password", "root"). \
         option("encoding", "utf-8"). \
         option("driver", "com.mysql.cj.jdbc.Driver"). \
         save()
@@ -211,8 +210,8 @@ if __name__ == '__main__':
         format("jdbc"). \
         option("url", "jdbc:mysql://node1:3306/bigdata?useSSL=false&useUnicode=true&charset=utf8"). \
         option("dbtable", "vegetablePAvgSum"). \
-        option("user", os.environ.get("SPARK_MYSQL_USER", "root")). \
-        option("password", os.environ.get("SPARK_MYSQL_PASSWORD", "")). \
+        option("user", "root"). \
+        option("password", "root"). \
         option("encoding", "utf-8"). \
         option("driver", "com.mysql.cj.jdbc.Driver"). \
         save()
@@ -230,8 +229,8 @@ if __name__ == '__main__':
         format("jdbc"). \
         option("url", "jdbc:mysql://node1:3306/bigdata?useSSL=false&useUnicode=true&charset=utf8"). \
         option("dbtable", "vegetablePAvgPeole"). \
-        option("user", os.environ.get("SPARK_MYSQL_USER", "root")). \
-        option("password", os.environ.get("SPARK_MYSQL_PASSWORD", "")). \
+        option("user", "root"). \
+        option("password", "root"). \
         option("encoding", "utf-8"). \
         option("driver", "com.mysql.cj.jdbc.Driver"). \
         save()
@@ -252,8 +251,8 @@ if __name__ == '__main__':
         format("jdbc"). \
         option("url", "jdbc:mysql://node1:3306/bigdata?useSSL=false&useUnicode=true&charset=utf8"). \
         option("dbtable", "vegetableRatio"). \
-        option("user", os.environ.get("SPARK_MYSQL_USER", "root")). \
-        option("password", os.environ.get("SPARK_MYSQL_PASSWORD", "")). \
+        option("user", "root"). \
+        option("password", "root"). \
         option("encoding", "utf-8"). \
         option("driver", "com.mysql.cj.jdbc.Driver"). \
         save()
@@ -269,8 +268,8 @@ if __name__ == '__main__':
         format("jdbc"). \
         option("url", "jdbc:mysql://node1:3306/bigdata?useSSL=false&useUnicode=true&charset=utf8"). \
         option("dbtable", "vegetablerepurchNum"). \
-        option("user", os.environ.get("SPARK_MYSQL_USER", "root")). \
-        option("password", os.environ.get("SPARK_MYSQL_PASSWORD", "")). \
+        option("user", "root"). \
+        option("password", "root"). \
         option("encoding", "utf-8"). \
         option("driver", "com.mysql.cj.jdbc.Driver"). \
         save()

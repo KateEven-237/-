@@ -497,6 +497,20 @@
             border-color: #2e7d32 !important;
             box-shadow: 0 2px 5px rgba(46, 125, 50, 0.2) !important;
         }
+
+        /* 修复：筛选下拉框被 DataTables 的搜索容器 / .col-sm-6 覆盖，点击落到遮罩上
+           把 select 提升为定位元素并给足层级，保证可点击 */
+        #year-select, #month-select, #category-select {
+            position: relative;
+            z-index: 60;
+        }
+
+        /* 给筛选行留出高度，避免和表格右上角的搜索框/分页控件重叠 */
+        .filter-row-wrapper {
+            position: relative;
+            z-index: 60;
+            margin-bottom: 6px;
+        }
     </style>
     <script>
         // 统一的筛选跳转函数：根据选择的 年 / 月 / 品类 刷新列表页
@@ -555,6 +569,7 @@
                     <li><a href="/myApp/predict/"><i class="ti-calendar"></i> 蔬菜销量预测</a></li>
                     <li><a href="/myApp/marketAnalysis/"><i class="ti-stats-up"></i> 蔬菜行情分析</a></li>
                     <li><a href="/myApp/dashboard/"><i class="ti-bar-chart"></i> 数据可视化大屏</a></li>
+                    <li><a href="/myApp/realtime/"><i class="ti-pulse"></i> 实时采集行情</a></li>
 
                     <li class="label">ai助手</li>
                     <li><a href="/myApp/chat/"><i class="ti-comments"></i> 知耘智能助手</a></li>
@@ -630,7 +645,7 @@
                                 </div>
                                 <div class="bootstrap-data-table-panel">
                                     <!-- 年份和月份选择器 -->
-                                    <div style="padding: 0px 15px 0px 15px; margin-bottom: -30px;">
+                                    <div class="filter-row-wrapper" style="padding: 0px 15px 0px 15px; margin-bottom: 8px;">
                                         <div style="display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px;">
                                             <span style="font-weight: 600; color: #2e7d32; margin-right: 3px; font-size: 13px;">选择年份：</span>
                                             <select id="year-select" style="padding: 5px 12px; border-radius: 6px; border: 2px solid #4caf50; font-size: 12px; color: #2e7d32; background: #ffffff; cursor: pointer; min-width: 90px;" onchange="updateFilter()">

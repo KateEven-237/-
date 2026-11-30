@@ -1,6 +1,7 @@
 from django.contrib import admin
 from django.urls import path,include
 from myApp import views
+from myApp import realtime_views
 
 
 urlpatterns = [
@@ -13,6 +14,9 @@ urlpatterns = [
     path("mapChart/", views.mapChart, name='mapChart'),
     path("actChart/", views.actChart, name='actChart'),
     path("dashboard/", views.dashboard, name='dashboard'),
+    path("realtime/", realtime_views.realtime_page, name='realtime'),
+    path("api/realtime/", realtime_views.realtime_api, name='realtime_api'),
+    path("api/live/summary/", realtime_views.live_summary_api, name='live_summary_api'),
     path("predict/", views.predict, name='predict'),
     path("wordCloud/", views.wordCloud, name='wordCloud'),
     path("wordCloud/api/", views.wordcloud_api, name='wordcloud_api'),

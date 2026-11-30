@@ -279,6 +279,8 @@ def home(request):
             'decision_advice': None
         })
     except Exception as e:
+        import traceback
+        traceback.print_exc()  # 首页异常不再静默，便于排查（数据仍降级为空）
         empty_data = json.dumps({}, ensure_ascii=False)
         return render(request,'index.html',{
             'userInfo':userInfo,
@@ -296,7 +298,60 @@ def table(request):
     userInfo = _get_user(request)
     if not userInfo:
         return redirect('/myApp/login/')
-    
+
+    # ===== 优先使用实时采集数据 =====
+    scope = request.GET.get('scope', 'cq')
+    selected_date = request.GET.get('date', '')
+    selected_category = request.GET.get('category', '')
+    selected_price = request.GET.get('price', '')
+    try:
+        from utils import liveData
+        # 指定日期时按日期查（历史数据也能翻到），否则取最近 700 条
+        live_rows = liveData.load_quotes(700, scope, selected_date or None)
+    except Exception:
+        live_rows = []
+
+    if len(live_rows) >= (5 if scope == 'cq' else 20):
+
+        def price_match(price):
+            if price is None:
+                return False
+            if selected_price == '0-5':
+                return price < 5
+            if selected_price == '5-10':
+                return 5 <= price < 10
+            if selected_price == '10-20':
+                return 10 <= price < 20
+            if selected_price == '20-50':
+                return 20 <= price < 50
+            if selected_price == '50+':
+                return price >= 50
+            return True
+
+        rows = [
+            r for r in live_rows
+            if (not selected_date or r['date'] == selected_date)
+            and price_match(r['price'])
+        ]
+        dates = liveData.dates(scope, 2000) or sorted({r['date'] for r in live_rows}, reverse=True)
+        categories = sorted({r['category'] for r in live_rows})
+        summary = liveData.summary(scope)
+
+        return render(request, 'table_live.html', {
+            'userInfo': userInfo.username,
+            'rows': rows,
+            'scope': scope,
+            'dates': dates,
+            'categories': categories,
+            'selected_date': selected_date,
+            'selected_category': selected_category,
+            'selected_price': selected_price,
+            'last_collected': summary.get('last_collected') or '-',
+            'total_count': summary.get('total') or 0,
+            'avg_price': ('%.2f' % summary['avg_price_jin']) if summary.get('avg_price_jin') else '-',
+            'cycles': summary.get('cycles') or 0,
+        })
+
     csv_file_path = os.path.join(os.path.dirname(os.path.dirname(__file__)),
                                  'Visualization/Chongqing Vegetable data2023-2025.csv')
     tableData = []
