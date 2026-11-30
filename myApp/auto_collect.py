@@ -1,0 +1,171 @@
+# -*- coding: utf-8 -*-
+"""项目运行期自动采集（不依赖 Windows 计划任务）。
+
+行为：
+  1. 服务启动后 AUTO_COLLECT_FIRST_DELAY 秒，先跑一轮采集（补上停机期间缺的日报）；
+  2. 之后每 AUTO_COLLECT_INTERVAL 秒检查一次源站（重庆双福日报列表页）最新日期；
+     比库里新才再跑一轮，避免无谓请求；
+  3. 采集器以子进程方式调用（同一个解释器），日志写 logs/auto_collect.log；
+  4. 页面直读 MySQL，采集入库后全站数据自动同步，无需刷新缓存。
+
+开关：环境变量 AUTO_COLLECT=1（启动系统.bat 已默认打开）。
+"""
+import os
+import re
+import subprocess
+import sys
+import threading
+import time
+from datetime import datetime, timedelta
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+LOG_PATH = BASE_DIR / "logs" / "auto_collect.log"
+
+# 重庆双福国际农贸城日报列表页（与 spider/cqnync_archive.py 同一个源）
+LIST_URL = "http://www.cqnync.cn/zt/snhbs/List.aspx?psi=117&ci=4098&pageIndex=0"
+
+FIRST_DELAY = int(os.environ.get("AUTO_COLLECT_FIRST_DELAY", "25"))
+CHECK_INTERVAL = int(os.environ.get("AUTO_COLLECT_INTERVAL", "600"))
+
+_started = False
+_lock = threading.Lock()
+
+
+def _log(msg):
+    line = "[%s] %s" % (datetime.now().strftime("%Y-%m-%d %H:%M:%S"), msg)
+    try:
+        LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
+        with open(LOG_PATH, "a", encoding="utf-8") as f:
+            f.write(line + "\n")
+    except Exception:
+        pass
+    try:
+        print(line, flush=True)
+    except Exception:
+        pass
+
+
+def _db_max_date(source=None):
+    """库里最新行情日期（可按来源过滤；没有数据返回 None）。"""
+    from django.db import connection
+    sql = "SELECT MAX(quote_date) FROM market_quote"
+    params = []
+    if source:
+        sql += " WHERE source=%s"
+        params.append(source)
+    try:
+        with connection.cursor() as cur:
+            cur.execute(sql, params)
+            row = cur.fetchone()
+            return row[0] if row and row[0] else None
+    except Exception as exc:
+        _log("读取库最新日期失败: %s" % exc)
+        return None
+
+
+def _source_latest_date():
+    """源站列表页里出现的最新日期。"""
+    import requests
+    r = requests.get(LIST_URL, timeout=20,
+                     headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"})
+    r.encoding = r.apparent_encoding or "utf-8"
+    found = []
+    for m in re.findall(r"(20\d{2}-\d{2}-\d{2})", r.text):
+        try:
+            found.append(datetime.strptime(m, "%Y-%m-%d").date())
+        except ValueError:
+            continue
+    return max(found) if found else None
+
+
+def _run(cmd, timeout):
+    _log("执行: %s" % " ".join(str(c) for c in cmd[1:]))
+    try:
+        p = subprocess.run(cmd, cwd=str(BASE_DIR), capture_output=True, text=True,
+                           encoding="utf-8", errors="replace", timeout=timeout)
+        tail = [ln for ln in (p.stdout or "").strip().splitlines() if ln.strip()][-3:]
+        _log("退出码 %s | %s" % (p.returncode, " / ".join(tail)))
+        return p.returncode == 0
+    except subprocess.TimeoutExpired:
+        _log("采集超时（%ss），已跳过本轮" % timeout)
+        return False
+    except Exception as exc:
+        _log("采集异常: %s" % exc)
+        return False
+
+
+def collect_cqnync(reason):
+    """双福日报归档补采（重庆本地行情）。"""
+    last = _db_max_date("cqnync")
+    stop = (last - timedelta(days=5)).strftime("%Y-%m-%d") if last else "2000-01-01"
+    _log("开始采集双福日报（%s），库里最新 %s，补采起点 %s" % (reason, last, stop))
+    _run([sys.executable, "-u", "spider/cqnync_archive.py",
+          "--start-page", "0", "--pages", "2", "--stop-date", stop], 300)
+    new = _db_max_date("cqnync")
+    _log("双福日报完成，最新日期 %s -> %s" % (last, new))
+    return new
+
+
+def collect_pfsc(reason):
+    """农业农村部每日均价（全国口径，补价格趋势）。"""
+    last = _db_max_date("pfsc")
+    _log("开始采集全国每日均价（%s），库里最新 %s" % (reason, last))
+    _run([sys.executable, "-u", "spider/pfsc_collector.py", "--days", "4"], 300)
+    new = _db_max_date("pfsc")
+    _log("全国每日均价完成，最新日期 %s -> %s" % (last, new))
+    return new
+
+
+def collect_round(reason):
+    """跑一轮：两个来源都采一次。"""
+    collect_cqnync(reason)
+    collect_pfsc(reason)
+    return _db_max_date()
+
+
+def _loop():
+    time.sleep(FIRST_DELAY)
+    try:
+        collect_round("启动首轮")
+    except Exception as exc:
+        _log("首轮采集异常: %s" % exc)
+
+    while True:
+        time.sleep(CHECK_INTERVAL)
+        # 双福日报：源站出现比库里更新的日期才采
+        try:
+            src = _source_latest_date()
+            db_cq = _db_max_date("cqnync")
+            if src and (db_cq is None or src > db_cq):
+                collect_cqnync("双福日报源站已更新到 %s" % src)
+            else:
+                _log("双福日报源站最新 %s，库里 %s，无更新" % (src, db_cq))
+        except Exception as exc:
+            _log("检查双福日报异常: %s" % exc)
+        # 全国均价：库里落后昨天就补（该源每天都有）
+        try:
+            db_pfsc = _db_max_date("pfsc")
+            if db_pfsc is None or db_pfsc < (_today() - timedelta(days=1)):
+                collect_pfsc("全国均价落后（库里 %s）" % db_pfsc)
+            else:
+                _log("全国均价库里 %s，已是最新" % db_pfsc)
+        except Exception as exc:
+            _log("检查全国均价异常: %s" % exc)
+
+
+def _today():
+    return datetime.now().date()
+
+
+
+def start():
+    """幂等启动后台采集线程。"""
+    global _started
+    with _lock:
+        if _started:
+            return
+        _started = True
+    t = threading.Thread(target=_loop, name="auto-collect", daemon=True)
+    t.start()
+    _log("自动采集线程已启动：首轮 %ss 后，之后每 %ss 检查源站" % (FIRST_DELAY, CHECK_INTERVAL))

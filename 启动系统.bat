@@ -3,6 +3,8 @@ setlocal
 title ZhiYun Smart Agriculture System
 chcp 65001 >nul
 set "PYTHONIOENCODING=utf-8"
+rem 启动后自动采集一轮，并在运行期间自动检测源站更新（0/未设置 = 关闭）
+set "AUTO_COLLECT=1"
 cd /d "%~dp0"
 
 if not exist "manage.py" (

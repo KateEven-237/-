@@ -15,6 +15,49 @@
     <link href="/static/assets/css/style.css" rel="stylesheet">
 
     <style>
+        /* ===== 绿色主题（与「蔬菜简览」等页面保持一致） ===== */
+        .sidebar {
+            background: #ffffff !important;
+            box-shadow: 6px 0 16px rgba(0, 0, 0, 0.04),
+                        inset -1px 0 2px rgba(0, 0, 0, 0.02),
+                        inset 1px 0 2px rgba(255, 255, 255, 0.9) !important;
+        }
+        .sidebar .label {
+            color: #2e7d32 !important; font-weight: 600 !important;
+            font-size: 12px !important; letter-spacing: 1px;
+        }
+        .sidebar ul li a, .sidebar .nano-content ul li a, .sidebar a,
+        .sidebar ul li a:link, .sidebar ul li a:visited {
+            color: #2e7d32 !important; transition: all 0.3s ease;
+        }
+        .sidebar ul li a:hover, .sidebar .nano-content ul li a:hover, .sidebar a:hover {
+            color: #1b5e20 !important; background-color: rgba(76, 175, 80, 0.15) !important;
+        }
+        .sidebar .active > a, .sidebar ul li.active > a,
+        .sidebar .nano-content ul li.active > a, .sidebar ul li.active a {
+            color: #2e7d32 !important; background: transparent !important;
+        }
+        .sidebar .nano-content > ul li.active > a::before {
+            background: #4caf50 !important; content: ""; height: 100%;
+            left: 0; position: absolute; top: 0; width: 3px;
+        }
+        .sidebar ul li ul li a, .sidebar ul li ul li a:link, .sidebar ul li ul li a:visited {
+            color: #4caf50 !important;
+        }
+        .sidebar ul li ul li a:hover { color: #2e7d32 !important; }
+        .sidebar i { color: #2e7d32 !important; }
+        .header {
+            background: #ffffff;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04),
+                        0 2px 4px rgba(0, 0, 0, 0.02),
+                        inset 0 1px 0 rgba(255, 255, 255, 1);
+            border-bottom: 1px solid rgba(76, 175, 80, 0.08);
+        }
+        .user-avatar { color: #2e7d32; }
+        a { color: #4caf50; }
+        a:hover { color: #2e7d32; }
+        .page-title h1 { color: #1b5e20; }
+
         .brand-text {
             font-weight: 800; letter-spacing: 1.2px;
             background: linear-gradient(135deg, #2ecc71 0%, #27ae60 50%, #1abc9c 100%);
@@ -183,7 +226,9 @@
                 <div class="panel">
                     <h2>重庆实时报价明细 <small>按行情日期倒序</small></h2>
                     <div class="toolbar">
-                        <input id="kw" type="text" placeholder="搜索品种 / 市场，如：番茄、莲藕、双福">
+                        <input id="kw" type="text" list="prodList" autocomplete="off"
+                               placeholder="搜索品种 / 市场，输入即提示，如：番茄、莲藕、双福">
+                        <datalist id="prodList"></datalist>
                         <select id="cat">
                             <option value="">全部品类</option>
                         </select>
@@ -279,13 +324,24 @@
             if (cats.indexOf(cur) >= 0) sel.value = cur;
         }
 
-        function renderRows() {
+        function fillProducts(names) {
+            var dl = document.getElementById('prodList');
+            dl.innerHTML = '';
+            (names || []).forEach(function (n) {
+                var o = document.createElement('option');
+                o.value = n;
+                dl.appendChild(o);
+            });
+        }
+
+        function renderRows(emptyText) {
             var cat = document.getElementById('cat').value;
             var rows = allRows.filter(function (r) { return !cat || r.category === cat; });
             document.getElementById('rowCount').textContent = rows.length + ' 条';
             var tbody = document.getElementById('tbody');
             if (!rows.length) {
-                tbody.innerHTML = '<tr><td colspan="6" class="empty">没有匹配的数据</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="6" class="empty">' +
+                    (emptyText || '没有匹配的数据，换个说法试试（如「西红柿」会自动匹配「番茄」）') + '</td></tr>';
                 return;
             }
             var html = '';
@@ -323,8 +379,9 @@
                     allRows = d.rows || [];
                     renderCards(d);
                     renderTrend(d);
+                    fillProducts(d.product_names);
                     fillCategories();
-                    renderRows();
+                    renderRows(d.hint);
                 })
                 .catch(function () {
                     document.getElementById('banner').textContent = '接口请求失败，请检查服务是否运行';

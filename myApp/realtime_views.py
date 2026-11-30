@@ -20,6 +20,39 @@ from utils.liveData import classify
 _CQ_WHERE = "(source=%s OR place LIKE %s)"
 _CQ_PARAMS = ["cnhnb_cq", "重庆%"]
 
+# 用户口语 -> 库里官方品种名（双向映射，避免「西红柿」搜不到「番茄」）
+SYNONYMS = {
+    "西红柿": ["番茄"], "洋柿子": ["番茄"], "番茄": ["西红柿"],
+    "土豆": ["马铃薯"], "马铃薯": ["土豆"],
+    "藕": ["莲藕"], "莲藕": ["藕"],
+    "姜": ["老姜", "生姜", "大黄姜"], "老姜": ["生姜", "姜"], "生姜": ["老姜", "姜"],
+    "蒜": ["大蒜", "蒜苗", "蒜薹"], "大蒜": ["蒜"], "蒜苗": ["蒜"],
+    "葱": ["洗葱", "大葱", "小葱"], "洗葱": ["葱", "大葱"], "大葱": ["葱", "洗葱"],
+    "白菜": ["大白菜", "小白菜", "娃娃菜"], "大白菜": ["白菜"], "娃娃菜": ["白菜"],
+    "青椒": ["辣椒", "尖椒", "螺丝椒"], "辣椒": ["青椒", "尖椒", "小米辣", "红小米辣"],
+    "小米椒": ["红小米辣", "小米辣"], "尖椒": ["辣椒", "青椒"],
+    "空心菜": ["藤藤菜"], "藤藤菜": ["空心菜"],
+    "红薯": ["红苕"], "红苕": ["红薯"], "甘蓝": ["莲花白", "包菜"], "莲花白": ["甘蓝"],
+    "花菜": ["西兰花"], "西兰花": ["花菜"],
+    "豇豆": ["豆角", "四季豆"], "豆角": ["豇豆", "四季豆"], "四季豆": ["豆角", "豇豆"],
+    "玉米": ["菜玉米", "鲜玉米"], "萝卜": ["白萝卜", "胡萝卜"],
+    "香菇": ["菇"], "平菇": ["菇"], "金针菇": ["菇"],
+    "笋": ["竹笋", "春笋", "冬笋", "莴笋"], "竹笋": ["笋"],
+}
+
+
+def _expand(keyword):
+    """把口语关键词扩成若干个库内检索项（含同义词/别名）。"""
+    keyword = (keyword or "").strip()
+    if not keyword:
+        return []
+    terms = [keyword] + [t for t in SYNONYMS.get(keyword, []) if t != keyword]
+    out = []
+    for t in terms:
+        if t and t not in out:
+            out.append(t)
+    return out[:4]
+
 
 def _conn():
     db = settings.DATABASES["default"]
@@ -89,12 +122,18 @@ def realtime_api(request):
         "avg_price": None, "min_price": None, "max_price": None,
         "trend": {"labels": [], "count": [], "avg": []},
         "rows": [], "matched": 0, "hint": "",
+        "keywords": [], "product_names": [],
     }
 
+    terms = _expand(keyword)
+    payload["keywords"] = terms
+
     where, params = _CQ_WHERE, list(_CQ_PARAMS)
-    if keyword:
-        where += " AND (product LIKE %s OR place LIKE %s)"
-        params += ["%" + keyword + "%"] * 2
+    if terms:
+        clause = " OR ".join(["product LIKE %s OR place LIKE %s"] * len(terms))
+        where += " AND (" + clause + ")"
+        for t in terms:
+            params += ["%" + t + "%"] * 2
 
     try:
         conn = _conn()
@@ -118,6 +157,16 @@ def realtime_api(request):
                 payload["last_date"] = head["d"].strftime("%Y-%m-%d")
             if head.get("ls"):
                 payload["last_collected"] = head["ls"].strftime("%Y-%m-%d %H:%M:%S")
+
+            # 全部品种名，供前端下拉提示（输入框 datalist）
+            cur.execute(
+                "SELECT DISTINCT product FROM market_quote WHERE " + _CQ_WHERE +
+                " ORDER BY product", list(_CQ_PARAMS)
+            )
+            payload["product_names"] = [
+                r["product"] for r in (cur.fetchall() or [])
+                if r["product"] and len(str(r["product"]).strip()) >= 2
+            ]
 
             # 均价只取「元/斤」口径，避免公斤/斤混算。
             # 另：2021-2022 年有 707 条「土豆」价格被采成 100~738（源页解析错位，
@@ -169,8 +218,15 @@ def realtime_api(request):
 
         payload["matched"] = len(payload["rows"])
         if not payload["total"]:
-            payload["hint"] = ("重庆专区暂无数据，可运行 spider/cqnync_collector.py 补采"
-                               if not keyword else "没有匹配「%s」的重庆行情" % keyword)
+            if keyword:
+                payload["hint"] = "重庆专区没有匹配「%s」的行情" % keyword
+                if len(payload["keywords"]) > 1:
+                    payload["hint"] += "（已按别名尝试：%s）" % "、".join(payload["keywords"][1:])
+                names = payload["product_names"][:12]
+                if names:
+                    payload["hint"] += "。可试试这些品种：" + "、".join(names)
+            else:
+                payload["hint"] = "重庆专区暂无数据，可运行 spider/cqnync_collector.py 补采"
     except Exception as exc:
         payload["success"] = False
         payload["hint"] = "查询失败：%s" % exc
