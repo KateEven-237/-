@@ -15,14 +15,21 @@ from collections import defaultdict
 import json
 import os as _os
 
-# 品种 -> 商品图片（仅用于列表展示；图片为惠农网 CDN 链接）
+# 品种 -> 商品图片（本地自托管，static/product_img；缺失时回退外链）
 _IMG_MAP = {}
 try:
     with open(_os.path.join(_os.path.dirname(_os.path.dirname(__file__)),
-                            "utils", "product_images.json"), encoding="utf-8") as _f:
+                            "utils", "product_images_local.json"), encoding="utf-8") as _f:
         _IMG_MAP = json.load(_f)
 except Exception:
     _IMG_MAP = {}
+try:
+    with open(_os.path.join(_os.path.dirname(_os.path.dirname(__file__)),
+                            "utils", "product_images.json"), encoding="utf-8") as _f:
+        for _k, _v in json.load(_f).items():
+            _IMG_MAP.setdefault(_k, _v)
+except Exception:
+    pass
 
 
 def _qs_prefix(request):
