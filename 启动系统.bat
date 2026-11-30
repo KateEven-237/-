@@ -13,6 +13,8 @@ if not exist "manage.py" (
 set "PY_EXE=C:\Users\23729\AppData\Local\Programs\Python\Python38\python.exe"
 if not exist "%PY_EXE%" set "PY_EXE=python"
 
+if not defined MYSQL_PASSWORD set "MYSQL_PASSWORD=zxcvbnm157"
+
 echo ========================================================
 echo   ZhiYun Smart Agriculture Analysis System
 echo ========================================================

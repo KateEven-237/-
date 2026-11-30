@@ -14,10 +14,10 @@
     <link href="/static/assets/css/lib/owl.carousel.min.css" rel="stylesheet" />
     <link href="/static/assets/css/lib/owl.theme.default.min.css" rel="stylesheet" />
     <link href="/static/assets/css/lib/weather-icons.css" rel="stylesheet" />
-    <link href="/static/assets/css/lib/menubar/sidebar.css" rel="stylesheet">
+    <link href="/static/assets/css/lib/menubar/sidebar.css?v=9" rel="stylesheet">
     <link href="/static/assets/css/lib/bootstrap.min.css" rel="stylesheet">
     <link href="/static/assets/css/lib/unix.css" rel="stylesheet">
-    <link href="/static/assets/css/style.css" rel="stylesheet">
+    <link href="/static/assets/css/style.css?v=9" rel="stylesheet">
 
     <style>
         /* 数据大屏风格：与feature_intro页面一致的背景 */
@@ -537,81 +537,11 @@
 
 <body class="dashboard-full">
 
-    <div class="sidebar sidebar-hide-to-small sidebar-shrink sidebar-gestures">
-        <div class="nano">
-            <div class="nano-content">
-                <ul>
-                    <li class="label">主页</li>
-                    <li class=""><a class="sidebar-sub-toggle"><i class="ti-home"></i> 首页 <span class="sidebar-collapse-icon ti-angle-down"></span></a>
-                        <ul>
-                            <li><a href="/myApp/home/">数据页面</a></li>
-                        </ul>
-                    </li>
-                    <li class="label">个人信息</li>
-                    <li><a class="sidebar-sub-toggle"><i class="ti-pencil-alt"></i>修改个人信息 <span class="badge badge-primary"></span><span class="sidebar-collapse-icon ti-angle-down"></span></a>
-                        <ul>
-                            <li><a href="/myApp/editPassword/">修改密码</a></li>
-                        </ul>
-                    </li>
-                    <li class="label">数据浏览</li>
-                    <li><a class="sidebar-sub-toggle"><i class="ti-cup"></i> 数据浏览<span class="badge badge-primary"></span> <span class="sidebar-collapse-icon ti-angle-down"></span></a>
-                        <ul>
-                            <li><a href="/myApp/table/">农作物简览</a></li>
-                        </ul>
-                    </li>
-                    <li class="label">数据分析</li>
-                    <li class="active"><a href="/myApp/dashboard/"><i class="ti-bar-chart"></i> 数据可视化大屏</a></li>
-                    <li class="label">词云图</li>
-                    <li class=""><a class="sidebar-sub-toggle"><i class="ti-cloud-up"></i> 数据词云图 <span class="sidebar-collapse-icon ti-angle-down"></span></a>
-                        <ul>
-                            <li><a href="/myApp/wordCloud/">作物词云图</a></li>
-                        </ul>
-                    </li>
-                    <li class="label">预测</li>
-                    <li><a class="sidebar-sub-toggle"><i class="ti-calendar"></i> 数据预测 <span class="sidebar-collapse-icon ti-angle-down"></span></a>
-                        <ul>
-                            <li><a href="/myApp/predict/">数据预测</a></li>
-                            <li><a href="/myApp/marketAnalysis/">行情分析</a></li>
-                        </ul>
-                    </li>
-                    <li class="label">天机系统</li>
-                    <li><a href="/myApp/tianji/"><i class="ti-pie-chart"></i> 天机农业</a></li>
-                    <li><a href="/myApp/logOut/"><i class="ti-close"></i> 退出登录</a></li>
-                </ul>
-                </div>
-            </div>
-                </div>
+    {% include "agri_sidebar.html" %}
 
-    <div class="header">
-        <div class="pull-left">
-            <div class="logo"><a href="#"><span>农作物智慧数据分析系统</span></a></div>
-            <div class="hamburger sidebar-toggle">
-                <span class="line"></span>
-                <span class="line"></span>
-                <span class="line"></span>
-                    </div>
-                    </div>
-        <div class="pull-right p-r-15">
-            <ul>
-                <li class="header-icon dib"><img class="avatar-img" src="/static/assets/images/tree.jpg" alt="" /> <span class="user-avatar">{{ userInfo.username }} <i class="ti-angle-down f-s-10"></i></span>
-                    <div class="drop-down dropdown-profile">
-                        <div class="dropdown-content-heading">
-                            <span class="text-left">{{ userInfo.username }}</span>
-                            <p class="trial-day">用户名</p>
-                </div>
-                        <div class="dropdown-content-body">
-                            <ul>
-                                <li><a href="/myApp/editPassword/"><i class="ti-user"></i> <span>个人信息修改</span></a></li>
-                                <li><a href="/myApp/logOut/"><i class="ti-power-off"></i> <span>退出登录</span></a></li>
-                            </ul>
-                    </div>
-                    </div>
-                </li>
-            </ul>
-                    </div>
-                    </div>
+{% include "agri_header.html" %}
 
-    <div class="content-wrap">
+<div class="content-wrap">
         <div class="main">
             <div class="container-fluid">
                 <div class="row align-items-center" style="margin-bottom:10px;">
@@ -642,10 +572,10 @@
                             <div class="card-body" style="display: flex; align-items: center; justify-content: center; position: relative;">
                                 <div style="display: flex; align-items: center; gap: 12px;">
                                     <div class="hero-logo-container">
-                                        <!-- 使用新版知耘智能农业 Logo -->
-                                        <img src="/static/assets/images/zhiyunlogo2.png" alt="知耘智能农业 Logo">
+                                        <!-- 使用新版知耘智农 Logo -->
+                                        <img src="/static/assets/images/zhiyunlogo2.png" alt="知耘智农 Logo">
                                     </div>
-                                    <div class="title-main" style="margin:0;">知耘智能农业 · 数据可视化大屏</div>
+                                    <div class="title-main" style="margin:0;">知耘智农 · 数据可视化大屏</div>
                                 </div>
                                 <a class="btn btn-outline-info hero-exit-btn" href="/myApp/home/" style="position: absolute; right: 18px;">
                                     退出

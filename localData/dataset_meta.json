@@ -1,0 +1,14 @@
+{
+  "generatedAt": "2026-11-30 16:37:17",
+  "realSource": "maichine_lstm/Chongqing Vegetable data2023-2025.csv",
+  "range": [
+    "2021-01",
+    "2026-12"
+  ],
+  "vegetables": 152,
+  "rows": 10944,
+  "realRows": 5472,
+  "syntheticRows": 5472,
+  "method": "保留2023-2025真实值；按品种月度季节因子+线性趋势+对数正态噪声外推2021-2022与2026",
+  "seed": 20261130
+}

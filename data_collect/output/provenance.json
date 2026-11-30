@@ -1,0 +1,50 @@
+{
+  "generatedAt": "2026-11-30 16:00:42",
+  "sources": [
+    {
+      "name": "重庆双福农产品批发市场·每日行情",
+      "url": "https://www.sfgjnm.com/information/mrhq/sc/",
+      "robots": "robots.txt 未禁止 /information/ 路径",
+      "policy": "0.6s/请求，保留原始快照"
+    },
+    {
+      "name": "重庆市农业农村委员会·市场监测",
+      "url": "https://nyncw.cq.gov.cn/wsdw/nyjstg/jcxx/scjce/",
+      "robots": "站点无 robots.txt，低频采集",
+      "policy": "0.6s/请求，保留原始快照"
+    },
+    {
+      "name": "重庆市农业农村委员会·农产品及农资价格周报",
+      "url": "https://nyncw.cq.gov.cn/xxgk_161/sczx/",
+      "robots": "站点无 robots.txt，低频采集",
+      "policy": "0.6s/请求，保留原始快照"
+    }
+  ],
+  "shuangfu": {
+    "valid": 114,
+    "duplicates": 0,
+    "invalid": 0,
+    "pages": 9,
+    "dates": [
+      "2024-12-19",
+      "2026-03-27",
+      "2026-11-27"
+    ]
+  },
+  "nyncw": {
+    "reports": 63,
+    "withPrices": 30,
+    "coverage": [
+      "20241129",
+      "20261103"
+    ]
+  },
+  "weekly": {
+    "reports": 119,
+    "filled": 114,
+    "coverage": [
+      "20240820",
+      "20261125"
+    ]
+  }
+}

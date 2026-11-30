@@ -1,0 +1,31 @@
+<div class="sidebar sidebar-hide-to-small sidebar-shrink sidebar-gestures">
+    <div class="nano">
+        <div class="nano-content">
+            <ul>
+                <li class="label">主页</li>
+                <li class="{% if request.path == '/myApp/home/' %}active{% endif %}"><a href="/myApp/home/"><i class="ti-home"></i> 首页</a></li>
+
+                <li class="label">数据浏览</li>
+                <li class="{% if request.path == '/myApp/table/' %}active{% endif %}"><a href="/myApp/table/"><i class="ti-cup"></i> 蔬菜简览</a></li>
+
+                <li class="label">数据分析</li>
+                <li class="{% if request.path == '/myApp/wordCloud/' %}active{% endif %}"><a href="/myApp/wordCloud/"><i class="ti-cloud-up"></i> 蔬菜词云图</a></li>
+                <li class="{% if request.path == '/myApp/predict/' %}active{% endif %}"><a href="/myApp/predict/"><i class="ti-calendar"></i> 蔬菜销量预测</a></li>
+                <li class="{% if request.path == '/myApp/marketAnalysis/' %}active{% endif %}"><a href="/myApp/marketAnalysis/"><i class="ti-stats-up"></i> 蔬菜行情分析</a></li>
+                <li class="{% if request.path == '/myApp/dashboard/' %}active{% endif %}"><a href="/myApp/dashboard/"><i class="ti-bar-chart"></i> 数据可视化大屏</a></li>
+
+                <li class="label">AI助手</li>
+                <li class="{% if request.path == '/myApp/chat/' %}active{% endif %}"><a href="/myApp/chat/"><i class="ti-comments"></i> 知耘智能助手</a></li>
+
+                <li class="label">个人信息</li>
+                <li>
+                    <a class="sidebar-sub-toggle"><i class="ti-pencil-alt"></i> 修改个人信息 <span class="sidebar-collapse-icon ti-angle-down"></span></a>
+                    <ul>
+                        <li class="{% if request.path == '/myApp/editPassword/' %}active{% endif %}"><a href="/myApp/editPassword/"><i class="ti-pencil"></i> 修改密码</a></li>
+                        <li><a href="/myApp/logOut/"><i class="ti-close"></i> 退出登录</a></li>
+                    </ul>
+                </li>
+            </ul>
+        </div>
+    </div>
+</div>

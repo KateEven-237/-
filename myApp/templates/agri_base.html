@@ -1,0 +1,188 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}知耘智农{% endblock %}</title>
+    <link href="/static/assets/css/lib/font-awesome.min.css" rel="stylesheet">
+    <link href="/static/assets/css/lib/themify-icons.css" rel="stylesheet">
+    <link href="/static/assets/css/lib/menubar/sidebar.css?v=9" rel="stylesheet">
+    <link href="/static/assets/css/lib/bootstrap.min.css" rel="stylesheet">
+    <link href="/static/assets/css/lib/unix.css" rel="stylesheet">
+    <link href="/static/assets/css/style.css?v=9" rel="stylesheet">
+    <style>
+        /* 与蔬菜简览(table)页保持同一设计语言：背景/字体继承全局，卡片30px白底无阴影 */
+        .content-wrap { padding-bottom: 30px; }
+        .zy-page-sub { color: #8a8f99; font-size: 12px; margin: -2px 0 14px 15px; }
+        .zy-card { background: #fff; border: none; border-radius: 30px; padding: 22px 30px; margin: 15px 0; box-shadow: none; }
+        .zy-card-title { font-size: 20px; font-weight: 700; margin: 0 0 16px; color: #1b5e20; letter-spacing: .6px; display: flex; align-items: center; justify-content: space-between; }
+        .zy-card-title small { font-weight: 400; color: #9099aa; font-size: 12px; letter-spacing: 0; }
+        .zy-kpi { background: #fff; border: none; border-radius: 30px; padding: 20px 28px; margin: 15px 0; height: 100%; box-shadow: none; }
+        .zy-kpi .label { font-size: 13px; color: #8a94a6; margin-bottom: 8px; }
+        .zy-kpi .value { font-size: 26px; font-weight: 700; color: #1b5e20; line-height: 1.2; }
+        .zy-kpi .unit { font-size: 13px; color: #8a94a6; margin-left: 4px; font-weight: 400; }
+        .zy-kpi .delta { font-size: 12px; margin-top: 6px; color: #8a94a6; }
+        .zy-kpi .delta .up { color: #e57373; }
+        .zy-kpi .delta .down { color: #2e7d32; }
+        .zy-tag { display: inline-block; padding: 2px 9px; border-radius: 3px; font-size: 12px; }
+        .zy-tag.good { background: #e8f5e9; color: #1b5e20; }
+        .zy-tag.mid { background: #e3f2fd; color: #1976d2; }
+        .zy-tag.warn { background: #fff3e0; color: #ef6c00; }
+        .zy-btn { background: #2e7d32; color: #fff; border: none; border-radius: 8px; padding: 8px 16px; font-size: 14px; font-weight: 500; display: inline-block; box-shadow: 0 2px 5px rgba(76,175,80,.3); transition: all .3s ease; }
+        .zy-btn:hover { background: #1b5e20; color: #fff; text-decoration: none; }
+        .zy-select { height: 38px; border: 1px solid #d9dee5; border-radius: 8px; padding: 0 10px; font-size: 13px; background: #fff; color: #343a40; }
+        .zy-table { width: 100%; font-size: 13px; border: 1px solid #eceff3; border-radius: 12px; border-collapse: separate; overflow: hidden; }
+        .zy-table th { background: #f7f9fc; color: #5f6b7d; font-weight: 600; padding: 10px 12px; border-bottom: 1px solid #eceff3; }
+        .zy-table td { padding: 10px 12px; border-bottom: 1px solid #f3f5f8; color: #4a5568; }
+        .zy-table tr:last-child td { border-bottom: none; }
+        .zy-advice { background: #f1f8e9; border-left: 4px solid #2e7d32; border-radius: 0 12px 12px 0; padding: 16px 20px; font-size: 14px; color: #33691e; line-height: 1.7; }
+        .zy-rank { display: flex; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid #f3f5f8; }
+        .zy-rank:last-child { border-bottom: none; }
+        .zy-rank .no { width: 24px; height: 24px; border-radius: 3px; background: #e8f5e9; color: #1b5e20; font-size: 12px; line-height: 24px; text-align: center; margin-right: 10px; flex: none; }
+        .zy-rank .name { font-weight: 600; font-size: 14px; color: #1b5e20; }
+        .zy-rank .meta { font-size: 12px; color: #8a94a6; margin-top: 3px; line-height: 1.6; }
+        /* 左右卡片等高等宽对齐 */
+        .zy-row-eq { display: flex; flex-wrap: wrap; align-items: stretch; }
+        .zy-row-eq > [class*="col-"] { display: flex; width: 100%; }
+        @media (min-width: 1200px) {
+            .zy-row-eq > .col-lg-7 { width: 58.33333333%; }
+            .zy-row-eq > .col-lg-5 { width: 41.66666667%; }
+        }
+        .zy-row-eq .zy-card { width: 100%; display: flex; flex-direction: column; }
+        .zy-row-eq .zy-card > .zy-fill { flex: 1 1 auto; }
+        .zy-advice { flex: 1 1 auto; }
+        .zy-advice { display: flex; flex-direction: column; }
+        .zy-advice-level { font-size: 15px; font-weight: 700; color: #1b5e20; margin-bottom: 10px; }
+        .zy-advice-list { list-style: none; margin: 0 0 12px; padding: 0; }
+        .zy-advice-list li { position: relative; padding: 0 0 8px 14px; line-height: 1.65; }
+        .zy-advice-list li::before { content: ""; position: absolute; left: 0; top: 9px; width: 6px; height: 6px; border-radius: 50%; background: #66bb6a; }
+        .zy-advice-list .k { color: #1b5e20; font-weight: 700; margin-right: 4px; }
+        .zy-advice-conclusion { margin-top: auto; padding-top: 10px; border-top: 1px dashed #d8e8dc; color: #2e5b3a; }
+        /* 品种选择器（名称 + 右侧图片） */
+        .zy-veg-picker { position: relative; display: inline-block; min-width: 260px; vertical-align: middle; }
+        .zy-veg-trigger { width: 100%; height: 38px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 10px; border: 1px solid #d9dee5; border-radius: 8px; background: #fff; font-size: 13px; color: #343a40; cursor: pointer; }
+        .zy-veg-trigger:hover { border-color: #2e7d32; }
+        .zy-veg-current { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .zy-veg-current-img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; display: none; flex: none; }
+        .zy-veg-panel { display: none; position: absolute; top: calc(100% + 6px); left: 0; width: 340px; background: #fff; border: 1px solid #e3e9e4; border-radius: 12px; box-shadow: 0 12px 30px rgba(20,50,30,.14); z-index: 1200; padding: 10px; }
+        .zy-veg-picker.open .zy-veg-panel { display: block; }
+        .zy-veg-search { width: 100%; height: 32px; border: 1px solid #d9dee5; border-radius: 8px; padding: 0 10px; font-size: 13px; margin-bottom: 8px; outline: none; }
+        .zy-veg-search:focus { border-color: #2e7d32; }
+        .zy-veg-list { max-height: 320px; overflow: auto; }
+        .zy-veg-group-name { font-size: 14px; font-weight: 700; color: #1b5e20; padding: 9px 6px 5px; background: #fff; position: sticky; top: 0; z-index: 1; }
+        .zy-veg-item { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 0; background: transparent; padding: 6px 8px; border-radius: 8px; font-size: 13px; color: #343a40; cursor: pointer; text-align: left; }
+        .zy-veg-item:hover, .zy-veg-item.active { background: #e8f5e9; color: #1b5e20; }
+        .zy-veg-item-img { width: 36px; height: 36px; border-radius: 8px; object-fit: cover; flex: none; border: 1px solid #eef2ef; background: #f5f7f6; }
+    </style>
+    {% block head %}{% endblock %}
+</head>
+<body>
+{% include "agri_sidebar.html" %}
+
+{% include "agri_header.html" %}
+
+<div class="content-wrap">
+    <div class="main">
+        <div class="container-fluid">
+            {% block content %}{% endblock %}
+        </div>
+    </div>
+</div>
+
+<script src="/static/assets/js/lib/jquery.min.js"></script>
+<script src="/static/assets/js/lib/jquery.nanoscroller.min.js"></script>
+<script src="/static/assets/js/lib/menubar/sidebar.js"></script>
+<script src="/static/assets/js/lib/bootstrap.min.js"></script>
+<script src="/static/assets/js/echarts.js"></script>
+<script>
+function renderZyAdvice(data) {
+    var levelEl = document.getElementById('adviceLevel');
+    if (levelEl) { levelEl.textContent = data.adviceLevel ? '· ' + data.adviceLevel : ''; }
+    var box = document.getElementById('advice');
+    if (!box) { return; }
+    var pts = (data.advicePoints || []).map(function (p) {
+        return '<li><span class="k">' + p.label + '</span>' + p.text + '</li>';
+    }).join('');
+    var html = pts ? '<ul class="zy-advice-list">' + pts + '</ul>' : '';
+    if (data.advice) {
+        html += '<div class="zy-advice-conclusion">' + data.advice + '</div>';
+    }
+    box.innerHTML = html;
+}
+
+function zyVegPicker(rootId, onChange) {
+    var root = document.getElementById(rootId);
+    if (!root) { return { value: function () { return ''; }, setValue: function () {} }; }
+    var trigger = root.querySelector('.zy-veg-trigger');
+    var curName = root.querySelector('.zy-veg-current');
+    var curImg = root.querySelector('.zy-veg-current-img');
+    var search = root.querySelector('.zy-veg-search');
+    var items = Array.prototype.slice.call(root.querySelectorAll('.zy-veg-item'));
+    var groups = Array.prototype.slice.call(root.querySelectorAll('.zy-veg-group'));
+    var current = '';
+
+    function apply(name) {
+        current = name;
+        curName.textContent = name || '请选择品种';
+        var hit = null;
+        items.forEach(function (it) {
+            var on = it.getAttribute('data-name') === name;
+            it.classList.toggle('active', on);
+            if (on) { hit = it; }
+        });
+        var img = hit ? hit.querySelector('.zy-veg-item-img') : null;
+        if (img) {
+            curImg.src = img.getAttribute('src');
+            curImg.style.display = 'inline-block';
+        } else {
+            curImg.style.display = 'none';
+        }
+    }
+
+    function filter(q) {
+        groups.forEach(function (g) {
+            var gname = g.querySelector('.zy-veg-group-name').textContent.toLowerCase();
+            var shown = 0;
+            g.querySelectorAll('.zy-veg-item').forEach(function (it) {
+                var text = it.querySelector('.zy-veg-item-name').textContent.toLowerCase();
+                var ok = !q || text.indexOf(q) >= 0 || gname.indexOf(q) >= 0;
+                it.style.display = ok ? '' : 'none';
+                if (ok) { shown++; }
+            });
+            g.style.display = shown ? '' : 'none';
+        });
+    }
+
+    trigger.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var willOpen = !root.classList.contains('open');
+        root.classList.toggle('open', willOpen);
+        if (willOpen) {
+            search.value = '';
+            filter('');
+            search.focus();
+        }
+    });
+    document.addEventListener('click', function (e) {
+        if (!root.contains(e.target)) { root.classList.remove('open'); }
+    });
+    search.addEventListener('input', function () { filter(search.value.trim().toLowerCase()); });
+    items.forEach(function (it) {
+        it.addEventListener('click', function () {
+            apply(it.getAttribute('data-name'));
+            root.classList.remove('open');
+            if (onChange) { onChange(current); }
+        });
+    });
+
+    return {
+        value: function () { return current; },
+        setValue: function (name) { apply(name); }
+    };
+}
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

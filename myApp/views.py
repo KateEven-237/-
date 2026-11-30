@@ -13,72 +13,33 @@ except ImportError:
     pass
 from collections import defaultdict
 
-# LSTM 预测模块
-import sys
+# 旧版 LSTM / 随机森林已移除，保留占位以兼容未迁移的旧视图
 import os
-sys.path.append(os.path.join(os.path.dirname(os.path.dirname(__file__)), 'maichine_lstm'))
-try:
-    # 避免与下方视图函数 predict 同名导致覆盖，使用别名
-    from predict_lstm import predict as lstm_predict, get_available_categories, get_available_vegetables
-    LSTM_AVAILABLE = True
-    
-    def predict_future(veg_name, months):
-        """预测成交量的包装函数"""
-        result, error = lstm_predict("全部", veg_name, "trend" if months > 1 else "single", "volume", months)
-        if error:
-            return None, error
-        if result and result.volume is not None:
-            return {
-                'predictions': result.volume.tolist(),
-                'labels': result.labels,
-                'veg_name': result.veg_name,
-                'category': result.category
-            }, None
-        return None, "预测失败"
-    
-    def predict_price_future(veg_name, months):
-        """预测价格的包装函数"""
-        result, error = lstm_predict("全部", veg_name, "trend" if months > 1 else "single", "price", months)
-        if error:
-            return None, error
-        if result and result.price is not None:
-            return {
-                'predictions': result.price.tolist(),
-                'labels': result.labels,
-                'veg_name': result.veg_name,
-                'category': result.category
-            }, None
-        return None, "预测失败"
-    
-    def get_all_vegetables():
-        """获取所有蔬菜的包装函数"""
-        return get_available_vegetables("全部")
-    
-    def get_historical_data(veg_name, target_year=None, target_month=None):
-        """获取历史数据的包装函数（暂时返回空数据）"""
-        return None, "历史数据功能暂未实现"
-        
-except Exception as e:
-    print(f"LSTM 模块导入失败: {e}")
-    LSTM_AVAILABLE = False
-    
-    def predict_future(veg_name, months):
-        return None, "LSTM模块未加载"
-    
-    def predict_price_future(veg_name, months):
-        return None, "LSTM模块未加载"
-    
-    def get_available_categories():
-        return ["全部"]
-    
-    def get_available_vegetables(category="全部"):
-        return []
-    
-    def get_all_vegetables():
-        return []
-    
-    def get_historical_data(veg_name, target_year=None, target_month=None):
-        return None, "LSTM模块未加载"
+LSTM_AVAILABLE = False
+
+
+def predict_future(veg_name, months):
+    return None, "旧预测模块已移除，请使用销量预测页面"
+
+
+def predict_price_future(veg_name, months):
+    return None, "旧预测模块已移除，请使用行情分析页面"
+
+
+def get_available_categories():
+    return ["全部"]
+
+
+def get_available_vegetables(category="全部"):
+    return []
+
+
+def get_all_vegetables():
+    return []
+
+
+def get_historical_data(veg_name, target_year=None, target_month=None):
+    return None, "历史数据功能暂未实现"
 
 import json
 import csv
@@ -298,7 +259,7 @@ def table(request):
         return redirect('/myApp/login/')
     
     csv_file_path = os.path.join(os.path.dirname(os.path.dirname(__file__)),
-                                 'Visualization/Chongqing Vegetable data2023-2025.csv')
+                                 'localData/vegetable_monthly.csv')
     tableData = []
     available_years = []
     available_categories = []
@@ -307,7 +268,7 @@ def table(request):
     selected_category = request.GET.get('category', '')
 
     try:
-        encodings = ['utf-8', 'utf-8-sig', 'gbk', 'gb2312', 'gb18030']
+        encodings = ['utf-8-sig', 'utf-8', 'gbk', 'gb2312', 'gb18030']
         csv_data = None
 
         for encoding in encodings:
@@ -365,8 +326,8 @@ def table(request):
                                     'name': row.get('name', ''),
                                     'year': row.get('year', ''),
                                     'month': row.get('month', ''),
-                                    'min_price': row.get('min_price', ''),
-                                    'max_price': row.get('max_price', ''),
+                                    'min_price': row.get('minPrice', ''),
+                                    'max_price': row.get('maxPrice', ''),
                                     'volume': row.get('volume', ''),
                                     'orders': row.get('orders', ''),
                                     'hot_score': row.get('hot_score', ''),
@@ -396,33 +357,6 @@ def table(request):
         'available_years': available_years,
         'available_months': available_months,
         'available_categories': available_categories
-    })
-
-
-def getdata(request):
-    userInfo = _get_user(request)
-    if not userInfo:
-        return redirect('/myApp/login/')
-    
-    if request.method == 'POST':
-        if request.POST.get('defaultPath') != '':
-            defaultStart = request.POST.get('defaultStart')
-            defaultEnd = request.POST.get('defaultEnd')
-            defaultPath = request.POST.get('defaultPath')
-            print(defaultStart, defaultEnd, defaultPath)
-            spideeObj = spider()
-            spideeObj.page_get_data(int(defaultStart), int(defaultEnd), defaultPath)
-            messages.success(request,'爬取链接成功')
-            return HttpResponseRedirect('/myApp/getdata/')
-        else:
-            spideeObj = spider2()
-            print(request.POST.get('defaultFile'))
-            spideeObj.page_get_detail(request.POST.get('defaultFile'))
-            messages.success(request, '爬取详情成功')
-            return HttpResponseRedirect('/myApp/getdata/')
-
-    return render(request,'getdata.html',{
-        'userInfo':userInfo,
     })
 
 
@@ -958,18 +892,6 @@ def get_tianji_data(request):
         }
     }
     return JsonResponse(data)
-
-
-def feature_intro(request):
-    """功能介绍页面"""
-    username = request.session.get('username')
-    userInfo = None
-    if username:
-        try:
-            userInfo = User.objects.get(username=username)
-        except User.DoesNotExist:
-            pass
-    return render(request, 'feature_intro.html', {'userInfo': userInfo})
 
 
 def detail(request, id):

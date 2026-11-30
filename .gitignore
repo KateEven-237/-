@@ -13,3 +13,7 @@ spark/metastore_db/
 spark/spark-warehouse/
 spark/vegetabletable/
 spark/vegetabletable_txt/
+
+# 工具缓存与临时截图
+.trae-html-share-packages/
+/屏幕截图*.png
