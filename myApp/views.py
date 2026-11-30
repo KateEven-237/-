@@ -12,6 +12,25 @@ try:
 except ImportError:
     pass
 from collections import defaultdict
+import json
+import os as _os
+
+# 品种 -> 商品图片（仅用于列表展示；图片为惠农网 CDN 链接）
+_IMG_MAP = {}
+try:
+    with open(_os.path.join(_os.path.dirname(_os.path.dirname(__file__)),
+                            "utils", "product_images.json"), encoding="utf-8") as _f:
+        _IMG_MAP = json.load(_f)
+except Exception:
+    _IMG_MAP = {}
+
+
+def _qs_prefix(request):
+    """当前查询串（去掉 page），用于分页链接。"""
+    params = request.GET.copy()
+    params.pop("page", None)
+    return params.urlencode()
+
 
 # LSTM 预测模块
 import sys
@@ -306,8 +325,8 @@ def table(request):
     selected_price = request.GET.get('price', '')
     try:
         from utils import liveData
-        # 指定日期时按日期查（历史数据也能翻到），否则取最近 700 条
-        live_rows = liveData.load_quotes(700, scope, selected_date or None)
+        # 指定日期时按日期查（历史数据也能翻到），否则取最近 3000 条（可翻页浏览全部）
+        live_rows = liveData.load_quotes(3000, scope, selected_date or None)
     except Exception:
         live_rows = []
 
@@ -335,17 +354,51 @@ def table(request):
         ]
         dates = liveData.dates(scope, 2000) or sorted({r['date'] for r in live_rows}, reverse=True)
         categories = sorted({r['category'] for r in live_rows})
+
+        # 服务端筛选：品类 / 品种（避免只过滤当前页）
+        selected_category = request.GET.get('category', '') or ''
+        selected_product = request.GET.get('product', '') or ''
+        if selected_category:
+            rows = [r for r in rows if r['category'] == selected_category]
+        if selected_product:
+            rows = [r for r in rows if r['name'] == selected_product]
+        products = sorted({r['name'] for r in rows}) if rows else sorted(
+            {r['name'] for r in live_rows})
+
+        # 服务端分页（避免一次渲染几千行导致页面过大）
+        page_size = 50
+        try:
+            page = max(1, int(request.GET.get('page') or 1))
+        except (TypeError, ValueError):
+            page = 1
+        total = len(rows)
+        pages = max(1, (total + page_size - 1) // page_size)
+        page = min(page, pages)
+        rows_page = rows[(page - 1) * page_size: page * page_size]
+
         summary = liveData.summary(scope)
+
+        # 给每行补上商品图片（展示用）
+        for r in rows_page:
+            r['img'] = _IMG_MAP.get(r.get('name') or '') or ''
 
         return render(request, 'table_live.html', {
             'userInfo': userInfo.username,
-            'rows': rows,
+            'rows': rows_page,
             'scope': scope,
             'dates': dates,
+            'dates_json': json.dumps(dates, ensure_ascii=False),
             'categories': categories,
+            'products': products,
             'selected_date': selected_date,
             'selected_category': selected_category,
+            'selected_product': selected_product,
             'selected_price': selected_price,
+            'page': page,
+            'pages': pages,
+            'total': total,
+            'page_size': page_size,
+            'qs_prefix': _qs_prefix(request),
             'last_collected': summary.get('last_collected') or '-',
             'total_count': summary.get('total') or 0,
             'avg_price': ('%.2f' % summary['avg_price_jin']) if summary.get('avg_price_jin') else '-',
