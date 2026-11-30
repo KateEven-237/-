@@ -149,27 +149,40 @@ def changePwd(userInfo,passwordInfo):
 
 
 def getChartOneData():
-    vegetableHotCountList=list(getvegetableHotCount())
-    vegetablePRangeList = list(getvegetablePRange())
-    vegetablePeopleTopList = list(getvegetablePeopleTop())
-
+    """作物产品分析：数据来自 Spark 输出的 market_category / market_band / market_top。"""
+    # 1) 品类分布（各品类的品种数）
     pieData = []
-    for i in vegetableHotCountList:
-        if i[0]!=None and i[0]<=5:
-         pieData.append({
-             'name':i[0],
-             'value':i[1]
-         })
+    try:
+        rows = querys("SELECT category, products FROM market_category ORDER BY cnt DESC",
+                      [], 'select') or []
+        pieData = [{'name': r[0], 'value': int(r[1] or 0)} for r in rows if r[0]]
+    except Exception:
+        pieData = []
 
+    # 2) 价格区间分布
+    bands = ["0-5 元", "5-10 元", "10-20 元", "20-50 元", "50 元以上"]
+    m = {}
+    try:
+        rows = querys("SELECT band, cnt FROM market_band", [], 'select') or []
+        m = {r[0]: int(r[1] or 0) for r in rows}
+    except Exception:
+        m = {}
+    x1Data1 = bands
+    y1Data2 = [m.get(b, 0) for b in bands]
 
-    x1Data1 = [x[0] for x in vegetablePRangeList]
-    y1Data2 = [x[1] for x in vegetablePRangeList]
+    # 3) 覆盖天数最多的品种 + 其均价
+    x2Data1, y2Data1, y2Data2 = [], [], []
+    try:
+        rows = querys("SELECT product, days, avg_price FROM market_top "
+                      "ORDER BY days DESC LIMIT 10", [], 'select') or []
+        for name, days, price in rows:
+            x2Data1.append(name)
+            y2Data1.append(int(days or 0))
+            y2Data2.append(float(price or 0))
+    except Exception:
+        pass
 
-    x2Data1 = [x[2] for x in vegetablePeopleTopList]
-    y2Data1 = [x[14] for x in vegetablePeopleTopList]
-    y2Data2 = [x[12] for x in vegetablePeopleTopList]
-
-    return pieData,x1Data1,y1Data2,x2Data1,y2Data1,y2Data2
+    return pieData, x1Data1, y1Data2, x2Data1, y2Data1, y2Data2
 
 
 def getChartTwoData():
