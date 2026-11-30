@@ -8,8 +8,9 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml.ns import qn
 from docx.shared import Pt, RGBColor
 
-SRC = r"D:\浏览器\知耘智农_数据上云教程.md"
-OUT = r"D:\浏览器\知耘智农_数据上云教程.docx"
+import sys
+SRC = sys.argv[1]
+OUT = sys.argv[2]
 
 doc = Document()
 # 正文中文用微软雅黑
