@@ -1,11 +1,11 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 """校验生成的 workbook：结构、类型、取值、与原表一致性。"""
 import re
 import sys
 
 from openpyxl import load_workbook
 
-OUT = r"D:\下载\数据需求_已填写_20261130.xlsx"
+OUT = sys.argv[1] if len(sys.argv) > 1 else r"D:\下载\数据需求_已填写_20261130.xlsx"
 wb = load_workbook(OUT, data_only=False)
 print("工作表:", wb.sheetnames)
 
@@ -53,3 +53,4 @@ print("原需求页 A1:C3:", [spec.cell(row=i, column=1).value for i in (1, 2, 3
 from collections import Counter
 print("品类分布:", dict(Counter(r[1] for r in rows).most_common()))
 print("\n内容与结构检查通过")
+

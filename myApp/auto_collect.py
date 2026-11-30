@@ -139,10 +139,28 @@ def collect_volume(reason):
           "--pages", "10", "--detail", "5"], 420)
 
 
+def collect_orders(reason):
+    """惠农网「在线成交」逐笔记录（真实成交量，12 小时内不重复采）。"""
+    from django.db import connection
+    try:
+        with connection.cursor() as cur:
+            cur.execute("SELECT MAX(collected_at) FROM item_order")
+            last = (cur.fetchone() or [None])[0]
+    except Exception:
+        last = None
+    if last and (datetime.now() - last).total_seconds() < 12 * 3600:
+        _log("逐笔成交 %s 采过（12 小时内），跳过" % last)
+        return
+    _log("开始采集逐笔成交（%s）" % reason)
+    _run([sys.executable, "-u", "spider/order_collector.py",
+          "--pages", "10", "--max-items", "200"], 900)
+
+
 def collect_round(reason):
-    """跑一轮：两个价格来源 + 成交量。"""
+    """跑一轮：两个价格来源 + 逐笔真实成交 + 成交额汇总。"""
     collect_cqnync(reason)
     collect_pfsc(reason)
+    collect_orders(reason)
     collect_volume(reason)
     return _db_max_date()
 
@@ -180,6 +198,11 @@ def _loop():
             collect_volume("定时检查")
         except Exception as exc:
             _log("检查成交量异常: %s" % exc)
+        # 逐笔成交：12 小时一次
+        try:
+            collect_orders("定时检查")
+        except Exception as exc:
+            _log("检查逐笔成交异常: %s" % exc)
 
 
 def _today():

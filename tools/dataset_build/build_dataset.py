@@ -108,6 +108,27 @@ try:
 except Exception as exc:
     print("market_volume 不可用（跳过）:", exc)
 
+# ---------- 1c. 逐笔真实成交（item_order：惠农网「在线成交」记录）----------
+real_orders = {}
+try:
+    with connection.cursor() as cur:
+        cur.execute("""
+            SELECT product, YEAR(complete_date), MONTH(complete_date),
+                   SUM(CASE WHEN unit='斤' THEN qty
+                            WHEN unit IN ('公斤','千克','kg','KG') THEN qty*2
+                            ELSE 0 END) AS jin,
+                   COUNT(*) AS n
+            FROM item_order
+            WHERE complete_date IS NOT NULL
+            GROUP BY product, YEAR(complete_date), MONTH(complete_date)
+        """)
+        for name, y, m, jin, n in cur.fetchall():
+            real_orders[(name, int(y), int(m))] = (float(jin or 0), int(n))
+    print("逐笔真实成交月度分组:", len(real_orders), "| 品种:", len({k[0] for k in real_orders}))
+except Exception as exc:
+    print("item_order 不可用（跳过）:", exc)
+
+
 
 # ---------- 2. 自带 CSV（含 volume/orders）----------
 csv = pd.read_csv(CSV_PATH, encoding="utf-8-sig")
@@ -158,10 +179,10 @@ for key, (mn, mx, av, n) in db.items():
         cat = c[5]
         source_flag[key] = "价格=实时库, 销量=CSV(重庆)"
     else:
-        v = lookup(vol, name, y, m)
-        if v and v[0] > 0:
-            volume, orders = round(v[0], 2), v[1]
-            source_flag[key] = "价格=实时库, 销量=成交额估算(全国)"
+        r = lookup(real_orders, name, y, m)
+        if r and r[0] > 0:
+            volume, orders = round(r[0], 2), r[1]
+            source_flag[key] = "价格=实时库, 销量=逐笔成交(真实)"
         else:
             volume, orders = None, None
             source_flag[key] = "价格=实时库"

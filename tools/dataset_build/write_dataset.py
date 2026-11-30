@@ -10,7 +10,7 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
 SRC = r"D:\下载\数据需求.xlsx"
-OUT = r"D:\下载\数据需求_已填写_20261130.xlsx"
+OUT = sys.argv[1] if len(sys.argv) > 1 else r"D:\下载\数据需求_已填写_20261130.xlsx"
 
 df = pd.read_pickle("_rows.pkl")
 print("待写入行数:", len(df))
@@ -89,9 +89,9 @@ lines = [
     ("", ""),
     ("价格字段", "minPrice / maxPrice / avgPrice 优先取项目实时采集库（market_quote，每行可回溯原网页 url）；"
                 "该品种当月无采集记录时，用项目自带 CSV 的价格补齐。"),
-    ("volume / orders", "两段来源：① 2023-2025 用项目自带 CSV（152 品种 × 36 个月）的月度成交量与订单数；"
-                        "② 2026 年起用 market_volume 表（惠农网供应页「成交额」+ 详情页「成交笔数」，"
-                        "每日自动采集，全国口径），成交量 = Σ(成交额 / 单价) 估算斤数。匹配不到的留空（不编造）。"),
+    ("volume / orders", "只采用两类**真实**来源：① 2023-2025 项目自带 CSV 的月度成交量/订单数；"
+                        "② 2026 年起惠农网「在线成交」逐笔记录（item_order：每笔含 qty+unit+成交时间，"
+                        "按品种汇总到月，单位换算成斤）。查不到的一律留空，**不做任何估算填充**。"),
     ("同义品种归并", "仅允许「一对一」映射：番茄←西红柿、黑木耳←木耳、青椒←辣椒、豇豆←豆角、藤藤菜←空心菜、"
                      "红苕←红薯、蒜薹←蒜苔、瓢儿白←小白菜、莲花白←包菜、青花菜←西兰花、小瓜←西葫芦、"
                      "芋儿←芋头、鱼腥草根←折耳根、玉米←鲜玉米。若多个品种指向同一来源（如老姜/仔姜/姜种都指向生姜），"
