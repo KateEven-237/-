@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>销量预测 · 知耘智能农业</title>
+    <link href="/static/assets/css/lib/font-awesome.min.css" rel="stylesheet">
+    <link href="/static/assets/css/lib/themify-icons.css" rel="stylesheet">
+    <link href="/static/assets/css/lib/menubar/sidebar.css" rel="stylesheet">
+    <link href="/static/assets/css/lib/bootstrap.min.css" rel="stylesheet">
+    <link href="/static/assets/css/lib/unix.css" rel="stylesheet">
+    <link href="/static/assets/css/style.css" rel="stylesheet">
+    <style>
+        .brand-text { font-weight: 800; letter-spacing: 1.2px;
+            background: linear-gradient(135deg,#2ecc71 0%,#27ae60 50%,#1abc9c 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            background-clip: text; display: inline-block; font-size: 1.1em; }
+        .brand-logo { height: 55px; width: 55px; margin-right: 10px; vertical-align: middle; object-fit: contain; }
+        .header { min-height: 60px; max-height: 60px; overflow: visible; }
+        .header .logo { display: flex; align-items: center; height: 60px; padding-left: 0; margin-left: 0; }
+        .header .pull-left { margin-left: 20px; }
+        body { background: #f0f2f5; }
+        .sidebar { background: #fff !important; }
+        .sidebar .label { color: #2e7d32 !important; font-weight: 600 !important; font-size: 12px !important; }
+        .sidebar ul li a, .sidebar a, .sidebar ul li a:link, .sidebar ul li a:visited { color: #2e7d32 !important; }
+        .sidebar ul li a:hover, .sidebar a:hover { color: #1b5e20 !important; background: rgba(76,175,80,.15) !important; }
+        .sidebar .active > a { color: #2e7d32 !important; background: transparent !important; }
+        .sidebar .nano-content > ul li.active > a::before { background: #4caf50 !important; content: ""; height: 100%; left: 0; position: absolute; top: 0; width: 3px; }
+        .sidebar i { color: #2e7d32 !important; }
+        a { color: #4caf50; } a:hover { color: #2e7d32; }
+
+        .panel { background:#fff; border-radius:14px; padding:18px 20px; margin-bottom:18px;
+                 box-shadow:0 2px 8px rgba(20,60,40,.06); }
+        .panel h2 { font-size:16px; margin:0 0 12px; color:#24402f; font-weight:700; }
+        .panel h2 small { font-size:12px; color:#8aa294; font-weight:400; margin-left:8px; }
+        .kpi-row { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:18px; }
+        .kpi { background:#fff; border-radius:14px; padding:16px 18px; box-shadow:0 2px 8px rgba(20,60,40,.06); }
+        .kpi .label { font-size:13px; color:#6b7f73; margin-bottom:8px; }
+        .kpi .value { font-size:24px; font-weight:700; color:#1f7a4d; }
+        .kpi .value small { font-size:12px; color:#7b8f83; font-weight:400; margin-left:4px; }
+        .kpi .sub { font-size:12px; color:#93a79a; margin-top:6px; }
+        .toolbar { display:flex; gap:10px; align-items:center; margin-bottom:12px; flex-wrap:wrap; }
+        .toolbar select, .toolbar input { padding:8px 12px; border:1px solid #d8e3dc; border-radius:8px; font-size:13px; }
+        .toolbar button { padding:8px 16px; border:0; border-radius:8px; background:#1f7a4d; color:#fff; cursor:pointer; }
+        #chart { width:100%; height:340px; }
+        table.ft { width:100%; border-collapse:collapse; font-size:13px; }
+        table.ft th { background:#f2f7f4; color:#4b5f53; text-align:left; padding:9px; }
+        table.ft td { padding:9px; border-top:1px solid #eef3f0; }
+        .muted { color:#93a79a; }
+        .note { background:#f7fbf8; border:1px solid #dfeae3; border-radius:10px; padding:12px 14px; font-size:12.5px; color:#4b5f53; line-height:1.7; }
+    </style>
+</head>
+
+<body>
+
+<div class="sidebar sidebar-hide-to-small sidebar-shrink sidebar-gestures">
+    <div class="nano"><div class="nano-content">
+        <ul>
+            <li class="label">主页</li>
+            <li><a href="/myApp/home/"><i class="ti-home"></i> 首页</a></li>
+            <li class="label">数据浏览</li>
+            <li><a href="/myApp/table/"><i class="ti-cup"></i> 蔬菜简览</a></li>
+            <li class="label">数据分析</li>
+            <li><a href="/myApp/wordCloud/"><i class="ti-cloud-up"></i> 蔬菜词云图</a></li>
+            <li><a href="/myApp/predict/"><i class="ti-calendar"></i> 蔬菜销量预测</a></li>
+            <li class="active"><a href="/myApp/volumeForecast/"><i class="ti-bar-chart-alt"></i> 真实销量预测</a></li>
+            <li><a href="/myApp/marketAnalysis/"><i class="ti-stats-up"></i> 蔬菜行情分析</a></li>
+            <li><a href="/myApp/dashboard/"><i class="ti-bar-chart"></i> 数据可视化大屏</a></li>
+            <li><a href="/myApp/realtime/"><i class="ti-pulse"></i> 实时采集行情</a></li>
+            <li class="label">ai助手</li>
+            <li><a href="/myApp/chat/"><i class="ti-comments"></i> 知耘智能助手</a></li>
+        </ul>
+    </div></div>
+</div>
+
+<div class="header">
+    <div class="pull-left">
+        <div class="logo"><a href="/myApp/home/"><img class="brand-logo" src="/static/assets/images/zhiyunlogo2.png" alt="" /><span class="brand-text">知耘智能农业</span></a></div>
+    </div>
+</div>
+
+<div class="content-wrap">
+    <div class="main"><div class="container-fluid">
+        <div class="row"><div class="col-lg-12">
+            <div class="page-header"><div class="page-title">
+                <h1>真实销量预测
+                    <small style="font-size:12px;color:#7b8f83;font-weight:400;">
+                        模型训练数据：重庆双福日报真实批发量（吨）</small></h1>
+            </div></div>
+        </div></div>
+
+        <div class="panel">
+            <div class="toolbar">
+                <select id="prod">
+                    {% for p in products %}
+                    <option value="{{ p }}" {% if p == selected %}selected{% endif %}>{{ p }}</option>
+                    {% endfor %}
+                </select>
+                <select id="days">
+                    <option value="7" selected>未来 7 天</option>
+                    <option value="14">未来 14 天</option>
+                    <option value="30">未来 30 天</option>
+                </select>
+                <button id="run">开始预测</button>
+                <span class="muted" id="tip"></span>
+            </div>
+
+            <div class="kpi-row">
+                <div class="kpi"><div class="label">最近 30 天日均</div>
+                    <div class="value" id="kAvg">-</div><div class="sub">真实吨位</div></div>
+                <div class="kpi"><div class="label">未来 7 天合计</div>
+                    <div class="value" id="kSum">-</div><div class="sub">模型预测</div></div>
+                <div class="kpi"><div class="label">模型验证误差</div>
+                    <div class="value" id="kMae">-</div><div class="sub">MAPE 约 15%</div></div>
+            </div>
+
+            <div id="chart"></div>
+        </div>
+
+        <div class="panel">
+            <h2>预测明细 <small>单位：吨</small></h2>
+            <table class="ft">
+                <thead><tr><th>日期</th><th>预测批发量（吨）</th><th>说明</th></tr></thead>
+                <tbody id="tbody"><tr><td colspan="3" class="muted" style="text-align:center;padding:26px;">加载中…</td></tr></tbody>
+            </table>
+        </div>
+
+        <div class="panel">
+            <h2>这个模型是怎么来的</h2>
+            <div class="note">
+                训练数据：<b>2017-06 ~ 2021-12 重庆双福国际农贸城日报里公布的「批发量前十（吨）」</b>，
+                共 13,926 条真实记录、42 个品种、1,247 天。<br>
+                模型：LSTM（7 天滑窗 + 品种嵌入 + 注意力），输入为价格、星期、月份、前一日吨位、近 7 日均量。<br>
+                效果：验证集 <b>MAE 59.8 吨</b>，比「直接用上月同日数值」的朴素基线（66.3 吨）<b>好约 10%</b>，MAPE 15.1%。<br>
+                <span class="muted">说明：早期日报只公布「量前十」品种，未进前十的品种当天无记录，序列存在截断偏差。</span>
+            </div>
+        </div>
+    </div></div>
+</div>
+
+<script src="/static/assets/js/lib/jquery.min.js"></script>
+<script src="/static/assets/js/lib/bootstrap.min.js"></script>
+<script src="/static/assets/js/lib/menubar/sidebar.js"></script>
+<script src="/static/assets/js/echarts.js"></script>
+<script>
+    var chart = echarts.init(document.getElementById('chart'));
+    chart.setOption({
+        tooltip: { trigger: 'axis' },
+        legend: { data: ['真实吨位', '预测吨位'], right: 10 },
+        grid: { left: 56, right: 24, top: 44, bottom: 34 },
+        xAxis: { type: 'category', data: [], axisLabel: { color: '#7b8f83', rotate: 30 } },
+        yAxis: { type: 'value', name: '吨', splitLine: { lineStyle: { color: '#eef3f0' } } },
+        series: [
+            { name: '真实吨位', type: 'line', smooth: true, symbolSize: 5,
+              lineStyle: { color: '#4caf50', width: 2 }, itemStyle: { color: '#4caf50' }, data: [] },
+            { name: '预测吨位', type: 'line', smooth: true, symbolSize: 5,
+              lineStyle: { color: '#d9480f', width: 2, type: 'dashed' },
+              itemStyle: { color: '#d9480f' }, data: [] }
+        ]
+    });
+
+    function load() {
+        var name = document.getElementById('prod').value;
+        var days = document.getElementById('days').value;
+        document.getElementById('tip').textContent = '预测中…';
+        fetch('/myApp/api/volume-forecast/?name=' + encodeURIComponent(name) + '&days=' + days,
+              { credentials: 'same-origin' })
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                if (!d.success) { document.getElementById('tip').textContent = d.error || '失败'; return; }
+                document.getElementById('tip').textContent = '';
+                var hist = d.history || [], fc = d.forecast || [];
+                var labels = hist.map(function (x) { return x.date.slice(5); })
+                    .concat(fc.map(function (x) { return x.date.slice(5) + '(预)'; }));
+                var h = hist.map(function (x) { return x.volume_ton; })
+                    .concat(fc.map(function () { return null; }));
+                var f = hist.map(function () { return null; })
+                    .concat(fc.map(function (x) { return x.volume_ton; }));
+                chart.setOption({ xAxis: { data: labels },
+                                  series: [{ data: h }, { data: f }] });
+
+                var avg = hist.length ? (hist.reduce(function (a, b) { return a + b.volume_ton; }, 0) / hist.length) : 0;
+                document.getElementById('kAvg').innerHTML = avg.toFixed(0) + '<small>吨</small>';
+                var sum = fc.reduce(function (a, b) { return a + b.volume_ton; }, 0);
+                document.getElementById('kSum').innerHTML = sum.toFixed(0) + '<small>吨</small>';
+                document.getElementById('kMae').innerHTML = d.val_mae + '<small>吨</small>';
+
+                var tb = document.getElementById('tbody');
+                tb.innerHTML = fc.map(function (x) {
+                    return '<tr><td>' + x.date + '</td><td style="color:#d9480f;font-weight:600;">'
+                        + x.volume_ton.toFixed(1) + '</td><td class="muted">' + d.model + '</td></tr>';
+                }).join('');
+            })
+            .catch(function () { document.getElementById('tip').textContent = '接口失败'; });
+    }
+
+    document.getElementById('run').addEventListener('click', load);
+    document.getElementById('prod').addEventListener('change', load);
+    document.getElementById('days').addEventListener('change', load);
+    window.addEventListener('resize', function () { chart.resize(); });
+    load();
+</script>
+</body>
+</html>

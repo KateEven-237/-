@@ -2,11 +2,14 @@ from django.contrib import admin
 from django.urls import path,include
 from myApp import views
 from myApp import realtime_views
+from myApp import volume_views
 
 
 urlpatterns = [
     path("home/",views.home,name='home'),
     path("table/", views.table, name='table'),
+    path("volumeForecast/", volume_views.volume_forecast, name='volume_forecast'),
+    path("api/volume-forecast/", volume_views.volume_forecast_api, name='volume_forecast_api'),
     path("getdata/", views.getdata, name='getdata'),
     path("editPassword/", views.editPassword, name='editPassword'),
     path("proChart/", views.proChart, name='proChart'),
