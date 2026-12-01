@@ -14,6 +14,7 @@
 运行：
   spark-submit --master local[2] --driver-memory 1500m sparkMarket.py
 """
+import os
 from pyspark.sql import SparkSession
 from pyspark.sql import functions as F
 from pyspark.sql.types import (DoubleType, StringType, StructField, StructType)
@@ -34,14 +35,25 @@ schema = StructType([
 ])
 
 
+HIVE_SYNC = os.environ.get("HIVE_SYNC", "0") == "1"   # 默认只写 MySQL（网页读它）
+
+
 def save(df, name):
-    """结果同时进 MySQL 服务层与 Hive 数据仓库。"""
+    """结果先写 MySQL 服务层；HIVE_SYNC=1 时再同步一份到 Hive。"""
+    import time as _t
+    t0 = _t.time()
     (df.write.mode("overwrite").format("jdbc")
        .option("url", URL).option("dbtable", name)
        .option("user", PROPS["user"]).option("password", PROPS["password"])
        .option("driver", PROPS["driver"]).save())
-    df.write.mode("overwrite").saveAsTable(name)
-    print("[ok] %s -> MySQL + Hive, rows=%d" % (name, df.count()))
+    rows = df.count()
+    print("[ok] %s -> MySQL, rows=%d, %.1fs" % (name, rows, _t.time() - t0))
+    if HIVE_SYNC:
+        try:
+            df.write.mode("overwrite").saveAsTable(name)
+            print("[ok] %s -> Hive" % name)
+        except Exception as exc:
+            print("[warn] %s 写 Hive 失败（不影响网页）: %s" % (name, exc))
 
 
 def main():
