@@ -18,63 +18,73 @@
         </div>
     </div>
 </div>
-<div class="zy-page-sub">价格走势、环比同比与未来价格预测</div>
-
 <div class="zy-card">
-    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;">
-        <label style="font-size:13px;color:#5f766a;">品种</label>
-        <div class="zy-veg-picker" id="vegPicker">
-            <button type="button" class="zy-veg-trigger">
-                <span class="zy-veg-current">请选择品种</span>
-                <img class="zy-veg-current-img" src="" alt="">
-            </button>
-            <div class="zy-veg-panel">
-                <input type="text" class="zy-veg-search" placeholder="搜索品种或品类">
-                <div class="zy-veg-list">
-                    {% regroup veg_options by category as groups %}
-                    {% for g in groups %}
-                    <div class="zy-veg-group">
-                        <div class="zy-veg-group-name">{{ g.grouper }}</div>
-                        {% for v in g.list %}
-                        <button type="button" class="zy-veg-item" data-name="{{ v.name }}">
-                            <span class="zy-veg-item-name">{{ v.name }}</span>
-                            <img class="zy-veg-item-img" src="{{ v.img }}" alt="{{ v.name }}" loading="lazy">
-                        </button>
+    <div class="zy-toolbar">
+        <div class="zy-field">
+            <label class="zy-field-label">品种</label>
+            <div class="zy-veg-picker" id="vegPicker">
+                <button type="button" class="zy-veg-trigger">
+                    <span class="zy-veg-current">请选择品种</span>
+                    <img class="zy-veg-current-img" src="" alt="">
+                </button>
+                <div class="zy-veg-panel">
+                    <input type="text" class="zy-veg-search" placeholder="搜索品种或品类">
+                    <div class="zy-veg-list">
+                        {% regroup veg_options by category as groups %}
+                        {% for g in groups %}
+                        <div class="zy-veg-group">
+                            <div class="zy-veg-group-name">{{ g.grouper }}</div>
+                            {% for v in g.list %}
+                            <button type="button" class="zy-veg-item" data-name="{{ v.name }}">
+                                <span class="zy-veg-item-name">{{ v.name }}</span>
+                                <img class="zy-veg-item-img" src="{{ v.img }}" alt="{{ v.name }}" loading="lazy">
+                            </button>
+                            {% endfor %}
+                        </div>
                         {% endfor %}
                     </div>
-                    {% endfor %}
                 </div>
             </div>
         </div>
-        <label style="font-size:13px;color:#5f766a;">预测月数</label>
-        <select id="monthSel" class="zy-select">
-            <option value="3">未来 3 个月</option>
-            <option value="6" selected>未来 6 个月</option>
-            <option value="9">未来 9 个月</option>
-            <option value="12">未来 12 个月</option>
-        </select>
-        <span style="font-size:12px;color:#93a79b;">模型：全局多步梯度提升 · 验证集 WAPE {{ metrics.wape|floatformat:3 }}</span>
+        <div class="zy-field">
+            <label class="zy-field-label">预测月数</label>
+            <select id="monthSel" class="zy-select">
+                <option value="">请选择月数</option>
+                <option value="3">未来 3 个月</option>
+                <option value="6">未来 6 个月</option>
+                <option value="9">未来 9 个月</option>
+                <option value="12">未来 12 个月</option>
+            </select>
+        </div>
+        <button class="zy-btn" id="runBtn" type="button">开始分析</button>
+        <button class="zy-btn zy-metrics-btn" id="metricsBtn" type="button">模型指标</button>
     </div>
 </div>
+{% include "agri_metrics_modal.html" with unit="元/公斤" %}
 
 <div class="row">
     <div class="col-md-3 col-6 mb-3">
-        <div class="zy-kpi"><div class="label">最新价格</div><div class="value" id="kLatest">—<span class="unit">元/公斤</span></div><div class="delta">最近一个月均价</div></div>
+        <div class="zy-kpi"><div class="label">最新价格</div><div class="value" id="kLatest">—</div><div class="delta" id="kLatestDelta">最近一个月均价</div></div>
     </div>
     <div class="col-md-3 col-6 mb-3">
-        <div class="zy-kpi"><div class="label">环比</div><div class="value" id="kMom">—</div><div class="delta">较上月变化</div></div>
+        <div class="zy-kpi"><div class="label">首月预测价</div><div class="value" id="kFirst">—</div><div class="delta" id="kFirstDelta">—</div></div>
     </div>
     <div class="col-md-3 col-6 mb-3">
-        <div class="zy-kpi"><div class="label">同比</div><div class="value" id="kYoy">—</div><div class="delta">较去年同月变化</div></div>
+        <div class="zy-kpi"><div class="label">未来预测均价</div><div class="value" id="kAvg">—</div><div class="delta" id="kAvgDelta">所选区间平均</div></div>
     </div>
     <div class="col-md-3 col-6 mb-3">
-        <div class="zy-kpi"><div class="label">首月预测价</div><div class="value" id="kFirst">—<span class="unit">元/公斤</span></div><div class="delta" id="kFirstDelta">—</div></div>
+        <div class="zy-kpi"><div class="label">走势判断</div><div class="value" id="kTrend">—</div><div class="delta" id="kTrendDelta">依据预测均价与现价对比</div></div>
     </div>
 </div>
 
 <div class="zy-card">
-    <div class="zy-card-title">价格走势与预测 <small>实线为历史，虚线为预测，细虚线为 80% 区间</small></div>
+    <div class="zy-card-title">价格走势与预测 <small>实线为历史，虚线为预测，橙色阴影为 80% 区间</small></div>
     <div id="priceChart" style="height:380px;"></div>
+</div>
+
+<div class="zy-card">
+    <div class="zy-card-title">价格季节规律 <small>颜色越深价格越高，一眼看出每年的高价窗口</small></div>
+    <div id="seasonChart" style="height:280px;"></div>
 </div>
 
 <div class="row zy-row-eq">
@@ -83,68 +93,101 @@
             <div class="zy-card-title">预测明细 <small>单位：元/公斤</small></div>
             <table class="zy-table">
                 <thead><tr><th>月份</th><th>预测价格（元/公斤）</th><th>区间下限</th><th>区间上限</th></tr></thead>
-                <tbody id="fcBody"><tr><td colspan="4" style="color:#93a79b;">请选择品种</td></tr></tbody>
+                <tbody id="fcBody"><tr><td colspan="4" style="color:#93a79b;">请选择品种和预测月数后点击分析</td></tr></tbody>
             </table>
         </div>
     </div>
     <div class="col-lg-5">
         <div class="zy-card">
             <div class="zy-card-title">行情建议 <small id="adviceLevel"></small></div>
-            <div class="zy-advice" id="advice"><span style="color:#8a94a6;">选择品种后自动生成</span></div>
+            <div class="zy-advice" id="advice"><span style="color:#8a94a6;">点击分析后生成</span></div>
         </div>
     </div>
 </div>
 {% endblock %}
 {% block scripts %}
 <script>
-var DEFAULT_VEG = "{{ default_veg|escapejs }}";
 var chart = echarts.init(document.getElementById('priceChart'));
-var picker = zyVegPicker('vegPicker', loadData);
-picker.setValue(new URLSearchParams(location.search).get('veg') || DEFAULT_VEG);
+var seasonChart = echarts.init(document.getElementById('seasonChart'));
+var picker = zyVegPicker('vegPicker');
+var initialVeg = new URLSearchParams(location.search).get('veg');
+if (initialVeg) {
+    picker.setValue(initialVeg);
+}
 
-function pct(v) { return (v >= 0 ? '+' : '') + (v * 100).toFixed(1) + '%'; }
-
-function loadData() {
+function loadData(tip) {
     var veg = picker.value();
     var months = document.getElementById('monthSel').value;
+    if (!veg) { if (tip) { alert('请先选择品种'); } return; }
+    if (!months) { if (tip) { alert('请先选择预测月数'); } return; }
     fetch('/myApp/api/market-forecast/?veg=' + encodeURIComponent(veg) + '&months=' + months)
         .then(function (r) { return r.json(); })
         .then(function (d) {
             if (!d.success) { alert(d.error || '分析失败'); return; }
             var hist = d.history, fc = d.forecast;
-            document.getElementById('kLatest').innerHTML = d.latest.toFixed(2) + '<span class="unit">元/公斤</span>';
-            document.getElementById('kMom').textContent = pct(d.mom);
-            document.getElementById('kYoy').textContent = d.yoy ? pct(d.yoy) : '—';
-            document.getElementById('kFirst').innerHTML = fc[0].value.toFixed(2) + '<span class="unit">元/公斤</span>';
-            var chg = (fc[0].value - d.latest) / d.latest;
-            document.getElementById('kFirstDelta').textContent = '较现价 ' + pct(chg);
+            var last = hist[hist.length - 1];
+            var peak = fc.reduce(function (a, b) { return b.value > a.value ? b : a; }, fc[0]);
+            var trough = fc.reduce(function (a, b) { return b.value < a.value ? b : a; }, fc[0]);
+            var avg = fc.reduce(function (a, b) { return a + b.value; }, 0) / fc.length;
+            var trend = d.adviceLevel || '—';
+
+            document.getElementById('kLatest').innerHTML = zyFmt(d.latest, 2) + '<span class="unit">元/公斤</span>';
+            document.getElementById('kLatestDelta').innerHTML = '环比 ' + zyPctHtml(d.mom) + ' · 同比 ' + (d.yoy ? zyPctHtml(d.yoy) : '—');
+            document.getElementById('kFirst').innerHTML = zyFmt(fc[0].value, 2) + '<span class="unit">元/公斤</span>';
+            document.getElementById('kFirstDelta').innerHTML = '较现价 ' + zyPctHtml((fc[0].value - d.latest) / d.latest);
+            document.getElementById('kAvg').innerHTML = zyFmt(avg, 2) + '<span class="unit">元/公斤</span>';
+            document.getElementById('kAvgDelta').innerHTML = '未来 ' + fc.length + ' 个月 · 较现价 ' + zyPctHtml((avg - d.latest) / d.latest);
+            var trendEl = document.getElementById('kTrend');
+            trendEl.textContent = trend;
+            trendEl.style.color = /看涨/.test(trend) ? '#c62828' : (/看跌/.test(trend) ? '#2e7d32' : '#5f6b7d');
+            document.getElementById('kTrendDelta').textContent = '高价 ' + peak.ym + ' · 低价 ' + trough.ym;
             renderZyAdvice(d);
+            zyRenderSeason(seasonChart, d.seasonal, '价格', '元/公斤', 2);
+
             document.getElementById('fcBody').innerHTML = fc.map(function (x) {
-                return '<tr><td>' + x.ym + '</td><td>' + x.value.toFixed(2) + '</td><td>' + x.low.toFixed(2) + '</td><td>' + x.high.toFixed(2) + '</td></tr>';
+                var isPeak = x.ym === peak.ym;
+                return '<tr' + (isPeak ? ' style="background:#f1f8e9;"' : '') + '><td>' + x.ym +
+                    (isPeak ? ' <span class="zy-badge good">高价</span>' : '') + '</td><td>' + zyFmt(x.value, 2) +
+                    '</td><td>' + zyFmt(x.low, 2) + '</td><td>' + zyFmt(x.high, 2) + '</td></tr>';
             }).join('');
 
             var labels = hist.map(function (x) { return x.ym; }).concat(fc.map(function (x) { return x.ym; }));
             var hVals = hist.map(function (x) { return x.price; });
-            var fVals = new Array(hist.length - 1).fill(null).concat([hVals[hVals.length - 1]]).concat(fc.map(function (x) { return x.value; }));
-            var lows = new Array(hist.length - 1).fill(null).concat([hVals[hVals.length - 1]]).concat(fc.map(function (x) { return x.low; }));
-            var highs = new Array(hist.length - 1).fill(null).concat([hVals[hVals.length - 1]]).concat(fc.map(function (x) { return x.high; }));
+            var base = new Array(hist.length - 1).fill(null);
+            var fVals = base.concat([hVals[hVals.length - 1]]).concat(fc.map(function (x) { return x.value; }));
+            var lows = base.concat([hVals[hVals.length - 1]]).concat(fc.map(function (x) { return x.low; }));
+            var spans = base.concat([0]).concat(fc.map(function (x) { return x.high - x.low; }));
             chart.setOption({
-                tooltip: { trigger: 'axis' },
-                legend: { data: ['历史价格', '预测价格'], right: 0 },
-                grid: { left: 58, right: 20, top: 40, bottom: 36 },
+                tooltip: {
+                    trigger: 'axis',
+                    formatter: function (params) {
+                        var s = params[0].axisValue;
+                        params.forEach(function (p) {
+                            if ((p.seriesName === '历史价格' || p.seriesName === '预测价格') && p.value != null) {
+                                s += '<br/>' + p.marker + p.seriesName + '：' + zyFmt(p.value, 2) + ' 元/公斤';
+                            }
+                        });
+                        return s;
+                    }
+                },
+                legend: { data: ['历史价格', '预测价格', '80% 区间'], right: 0 },
+                grid: { left: 58, right: 24, top: 40, bottom: 36 },
                 xAxis: { type: 'category', data: labels, axisLabel: { fontSize: 10, interval: 1 } },
                 yAxis: { type: 'value', name: '元/公斤', scale: true, axisLabel: { fontSize: 10 } },
                 series: [
                     { name: '历史价格', type: 'line', data: hVals, smooth: true, symbolSize: 4, lineStyle: { color: '#2e7d32', width: 2 }, itemStyle: { color: '#2e7d32' } },
-                    { name: '预测价格', type: 'line', data: fVals, smooth: true, symbolSize: 4, lineStyle: { color: '#e08a3c', width: 2, type: 'dashed' }, itemStyle: { color: '#e08a3c' } },
-                    { name: '区间下限', type: 'line', data: lows, symbol: 'none', lineStyle: { color: '#f0cba6', width: 1, type: 'dotted' }, tooltip: { show: false } },
-                    { name: '区间上限', type: 'line', data: highs, symbol: 'none', lineStyle: { color: '#f0cba6', width: 1, type: 'dotted' }, tooltip: { show: false } }
+                    { name: '预测价格', type: 'line', data: fVals, smooth: true, symbolSize: 4, lineStyle: { color: '#e08a3c', width: 2, type: 'dashed' }, itemStyle: { color: '#e08a3c' },
+                        markLine: { symbol: 'none', silent: true, lineStyle: { color: '#9e9e9e', type: 'dashed' }, label: { formatter: '预测起点', position: 'insideEndTop', color: '#8a94a6' }, data: [{ xAxis: last.ym }] },
+                        markPoint: { symbol: 'pin', symbolSize: 42, itemStyle: { color: '#e08a3c' }, label: { color: '#fff', fontSize: 12 },
+                            data: [{ coord: [peak.ym, peak.value], value: '高' }, { coord: [trough.ym, trough.value], value: '低' }] } },
+                    { name: '区间下界', type: 'line', stack: 'band', data: lows, symbol: 'none', lineStyle: { opacity: 0 }, silent: true, tooltip: { show: false } },
+                    { name: '80% 区间', type: 'line', stack: 'band', data: spans, symbol: 'none', lineStyle: { opacity: 0 }, areaStyle: { color: 'rgba(224,138,60,0.14)' }, color: '#e08a3c', silent: true }
                 ]
             }, true);
         })
         .catch(function () { alert('请求失败，请稍后重试'); });
 }
-document.getElementById('monthSel').addEventListener('change', loadData);
-loadData();
+var runBtn = document.getElementById('runBtn');
+if (runBtn) { runBtn.addEventListener('click', function () { loadData(true); }); }
 </script>
 {% endblock %}

@@ -22,23 +22,23 @@
 <div class="row">
     <div class="col-md-3 col-6 mb-3">
         <div class="zy-kpi">
-            <div class="label">监测品种</div>
-            <div class="value">{{ kpis.varieties }}<span class="unit">种</span></div>
-            <div class="delta">覆盖 {{ meta.range.0 }} 至 {{ meta.range.1 }}</div>
+            <div class="label">本月涨价品种</div>
+            <div class="value">{{ kpis.upCount }}<span class="unit">/ {{ kpis.upTotal }} 种</span></div>
+            <div class="delta">均价环比上涨品种数，看多强空弱</div>
         </div>
     </div>
     <div class="col-md-3 col-6 mb-3">
         <div class="zy-kpi">
             <div class="label">本月平均价</div>
             <div class="value">{{ kpis.avgPrice }}<span class="unit">元/公斤</span></div>
-            <div class="delta">环比 <span class="{% if '-' in kpis.priceMoM %}down{% else %}up{% endif %}">{{ kpis.priceMoM }}</span></div>
+            <div class="delta">环比 <span class="{% if '-' in kpis.priceMoM %}down{% else %}up{% endif %}">{{ kpis.priceMoM }}</span> · 同比 <span class="{% if '-' in kpis.priceYoY %}down{% else %}up{% endif %}">{{ kpis.priceYoY }}</span></div>
         </div>
     </div>
     <div class="col-md-3 col-6 mb-3">
         <div class="zy-kpi">
             <div class="label">本月总成交量</div>
-            <div class="value">{{ kpis.volume }}<span class="unit">公斤</span></div>
-            <div class="delta">环比 <span class="{% if '-' in kpis.volumeMoM %}down{% else %}up{% endif %}">{{ kpis.volumeMoM }}</span></div>
+            <div class="value">{{ kpis.volumeWanTon }}<span class="unit">万吨</span></div>
+            <div class="delta">环比 <span class="{% if '-' in kpis.volumeMoM %}down{% else %}up{% endif %}">{{ kpis.volumeMoM }}</span> · 量价结合看供需</div>
         </div>
     </div>
     <div class="col-md-3 col-6 mb-3">

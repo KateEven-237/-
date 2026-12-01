@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-30 16:00:42",
+  "generatedAt": "2026-12-01 17:23:34",
   "sources": [
     {
       "name": "重庆双福农产品批发市场·每日行情",
@@ -21,23 +21,16 @@
     }
   ],
   "shuangfu": {
-    "valid": 114,
+    "valid": 0,
     "duplicates": 0,
     "invalid": 0,
-    "pages": 9,
-    "dates": [
-      "2024-12-19",
-      "2026-03-27",
-      "2026-11-27"
-    ]
+    "pages": [],
+    "dates": []
   },
   "nyncw": {
-    "reports": 63,
-    "withPrices": 30,
-    "coverage": [
-      "20241129",
-      "20261103"
-    ]
+    "reports": 0,
+    "withPrices": 0,
+    "listPages": []
   },
   "weekly": {
     "reports": 119,

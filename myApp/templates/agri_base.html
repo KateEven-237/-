@@ -33,6 +33,31 @@
         .zy-btn { background: #2e7d32; color: #fff; border: none; border-radius: 8px; padding: 8px 16px; font-size: 14px; font-weight: 500; display: inline-block; box-shadow: 0 2px 5px rgba(76,175,80,.3); transition: all .3s ease; }
         .zy-btn:hover { background: #1b5e20; color: #fff; text-decoration: none; }
         .zy-select { height: 38px; border: 1px solid #d9dee5; border-radius: 8px; padding: 0 10px; font-size: 13px; background: #fff; color: #343a40; }
+        /* 预测页工具栏：标签上置、控件统一尺寸、模型指标按钮居右 */
+        .zy-toolbar { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; }
+        .zy-field { display: flex; flex-direction: column; gap: 6px; }
+        .zy-field-label { font-size: 12px; color: #5f766a; }
+        .zy-field .zy-veg-picker { min-width: 220px; width: 220px; }
+        .zy-field .zy-select { width: 220px; }
+        .zy-toolbar-note { font-size: 12px; color: #93a79b; align-self: flex-end; padding-bottom: 11px; }
+        .zy-toolbar .zy-btn { height: 38px; }
+        .zy-toolbar #runBtn { width: 220px; }
+        .zy-metrics-btn { margin-left: auto; height: 38px; }
+        /* 模型指标弹窗：相对右侧内容区居中（扣除展开侧边栏 250px） */
+        .zy-modal-mask { position: fixed; inset: 0; left: 250px; background: rgba(0,0,0,.35); display: none; align-items: center; justify-content: center; z-index: 2000; }
+        body:has(.sidebar-hide) .zy-modal-mask { left: 60px; }
+        @media (max-width: 768px) { .zy-modal-mask { left: 0; } }
+        .zy-modal { background: #fff; border-radius: 20px; padding: 26px 30px; width: 640px; max-width: 92vw; max-height: 86vh; overflow: auto; }
+        .zy-modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+        .zy-modal-title { font-size: 18px; font-weight: 700; color: #1b5e20; }
+        .zy-modal-close { cursor: pointer; color: #8a94a6; font-size: 22px; line-height: 1; border: none; background: none; padding: 4px; }
+        .zy-modal-sub { font-size: 12px; color: #93a79b; margin-bottom: 18px; }
+        .zy-metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+        .zy-metric { background: #f7faf8; border-radius: 12px; padding: 14px 16px; }
+        .zy-metric .mv { font-size: 24px; font-weight: 700; color: #1b5e20; }
+        .zy-metric .mn { font-size: 13px; font-weight: 600; color: #2e5b3a; margin-top: 4px; }
+        .zy-metric .md { font-size: 12px; color: #8a94a6; margin-top: 4px; line-height: 1.5; }
+        .zy-modal-note { margin-top: 16px; font-size: 12px; color: #93a79b; line-height: 1.6; }
         .zy-table { width: 100%; font-size: 13px; border: 1px solid #eceff3; border-radius: 12px; border-collapse: separate; overflow: hidden; }
         .zy-table th { background: #f7f9fc; color: #5f6b7d; font-weight: 600; padding: 10px 12px; border-bottom: 1px solid #eceff3; }
         .zy-table td { padding: 10px 12px; border-bottom: 1px solid #f3f5f8; color: #4a5568; }
@@ -55,13 +80,17 @@
         .zy-advice { flex: 1 1 auto; }
         .zy-advice { display: flex; flex-direction: column; }
         .zy-advice-level { font-size: 15px; font-weight: 700; color: #1b5e20; margin-bottom: 10px; }
-        .zy-advice-list { list-style: none; margin: 0 0 12px; padding: 0; }
+        .zy-badge { display: inline-block; padding: 3px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 1.4; }
+        .zy-badge.good { background: #e8f5e9; color: #1b5e20; }
+        .zy-badge.mid { background: #eef2f5; color: #5f6b7d; }
+        .zy-badge.warn { background: #fff3e0; color: #ef6c00; }
+        .zy-advice-list { list-style: none; margin: 0; padding: 0; }
         .zy-advice-list li { position: relative; padding: 0 0 8px 14px; line-height: 1.65; }
         .zy-advice-list li::before { content: ""; position: absolute; left: 0; top: 9px; width: 6px; height: 6px; border-radius: 50%; background: #66bb6a; }
         .zy-advice-list .k { color: #1b5e20; font-weight: 700; margin-right: 4px; }
-        .zy-advice-conclusion { margin-top: auto; padding-top: 10px; border-top: 1px dashed #d8e8dc; color: #2e5b3a; }
+        .zy-advice-conclusion { margin: 0 0 12px; padding: 0 0 12px; border-bottom: 1px dashed #d8e8dc; color: #1b5e20; font-weight: 700; }
         /* 品种选择器（名称 + 右侧图片） */
-        .zy-veg-picker { position: relative; display: inline-block; min-width: 260px; vertical-align: middle; }
+        .zy-veg-picker { position: relative; display: inline-block; width: 240px; min-width: 240px; vertical-align: middle; }
         .zy-veg-trigger { width: 100%; height: 38px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 10px; border: 1px solid #d9dee5; border-radius: 8px; background: #fff; font-size: 13px; color: #343a40; cursor: pointer; }
         .zy-veg-trigger:hover { border-color: #2e7d32; }
         .zy-veg-current { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -75,6 +104,25 @@
         .zy-veg-item { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 0; background: transparent; padding: 6px 8px; border-radius: 8px; font-size: 13px; color: #343a40; cursor: pointer; text-align: left; }
         .zy-veg-item:hover, .zy-veg-item.active { background: #e8f5e9; color: #1b5e20; }
         .zy-veg-item-img { width: 36px; height: 36px; border-radius: 8px; object-fit: cover; flex: none; border: 1px solid #eef2ef; background: #f5f7f6; }
+
+        /* 模型指标弹窗 */
+        .zy-metrics-mask { display: none; position: fixed; inset: 0; z-index: 3000; align-items: center; justify-content: center; padding: 20px; background: rgba(27, 45, 32, .36); }
+        .zy-metrics-mask.show { display: flex; }
+        .zy-metrics-dialog { position: relative; width: 100%; max-width: 600px; padding: 26px 30px; border-radius: 24px; background: #fff; }
+        .zy-metrics-title { margin: 0 0 4px; color: #1b5e20; font-size: 20px; font-weight: 700; }
+        .zy-metrics-sub { margin-bottom: 20px; color: #8a94a6; font-size: 12px; }
+        .zy-metrics-close { position: absolute; top: 16px; right: 18px; width: 32px; height: 32px; border: 0; border-radius: 50%; background: #f1f8e9; color: #2e7d32; font-size: 20px; cursor: pointer; }
+        .zy-metrics-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+        .zy-metrics-item { padding: 16px; border-radius: 12px; background: #f7faf7; }
+        .zy-metrics-name { color: #5f766a; font-size: 13px; font-weight: 600; }
+        .zy-metrics-value { margin: 6px 0; color: #1b5e20; font-size: 24px; font-weight: 700; }
+        .zy-metrics-desc { color: #8a94a6; font-size: 12px; line-height: 1.5; }
+        .zy-metrics-foot { margin-top: 18px; padding-top: 14px; border-top: 1px dashed #d8e8dc; color: #5f766a; font-size: 12px; line-height: 1.8; }
+        @media (max-width: 768px) {
+            .zy-toolbar-right { width: 100%; margin-left: 0; justify-content: space-between; }
+            .zy-model-note { max-width: none; }
+            .zy-metrics-grid { grid-template-columns: 1fr; }
+        }
     </style>
     {% block head %}{% endblock %}
 </head>
@@ -97,19 +145,115 @@
 <script src="/static/assets/js/lib/bootstrap.min.js"></script>
 <script src="/static/assets/js/echarts.js"></script>
 <script>
+document.addEventListener('click', function (e) {
+    var modal = document.getElementById('metricsModal');
+    if (!modal) { return; }
+    if (e.target.closest('#metricsBtn')) { modal.style.display = 'flex'; }
+    else if (e.target.closest('#metricsClose') || e.target === modal) { modal.style.display = 'none'; }
+});
+
+function zyFmt(n, digits) {
+    if (n === null || n === undefined || isNaN(n)) { return '—'; }
+    return Number(n).toLocaleString('zh-CN', { minimumFractionDigits: digits || 0, maximumFractionDigits: digits || 0 });
+}
+
+function zyPctHtml(change) {
+    if (!isFinite(change)) { return ''; }
+    var pct = (Math.abs(change) * 100).toFixed(1);
+    if (change > 0.0005) { return '<span class="up">↑ ' + pct + '%</span>'; }
+    if (change < -0.0005) { return '<span class="down">↓ ' + pct + '%</span>'; }
+    return '<span style="color:#8a94a6;">持平</span>';
+}
+
 function renderZyAdvice(data) {
     var levelEl = document.getElementById('adviceLevel');
-    if (levelEl) { levelEl.textContent = data.adviceLevel ? '· ' + data.adviceLevel : ''; }
+    var lv = data.adviceLevel || '';
+    if (levelEl) {
+        var cls = /扩大|看涨/.test(lv) ? 'good' : (/收缩|看跌/.test(lv) ? 'warn' : 'mid');
+        levelEl.innerHTML = lv ? '<span class="zy-badge ' + cls + '">' + lv + '</span>' : '';
+    }
     var box = document.getElementById('advice');
     if (!box) { return; }
-    var pts = (data.advicePoints || []).map(function (p) {
-        return '<li><span class="k">' + p.label + '</span>' + p.text + '</li>';
-    }).join('');
-    var html = pts ? '<ul class="zy-advice-list">' + pts + '</ul>' : '';
+    var html = '';
     if (data.advice) {
         html += '<div class="zy-advice-conclusion">' + data.advice + '</div>';
     }
+    var pts = (data.advicePoints || []).map(function (p) {
+        return '<li><span class="k">' + p.label + '</span>' + p.text + '</li>';
+    }).join('');
+    if (pts) { html += '<ul class="zy-advice-list">' + pts + '</ul>'; }
     box.innerHTML = html;
+}
+
+function showZyMetrics(btn) {
+    var mask = document.getElementById('zyMetricsMask');
+    if (!mask) {
+        mask = document.createElement('div');
+        mask.id = 'zyMetricsMask';
+        mask.className = 'zy-metrics-mask';
+        mask.innerHTML = '<div class="zy-metrics-dialog" role="dialog" aria-modal="true" aria-label="模型评价指标">' +
+            '<button type="button" class="zy-metrics-close" aria-label="关闭">×</button>' +
+            '<div class="zy-metrics-title">模型评价指标</div>' +
+            '<div class="zy-metrics-sub" data-role="sub"></div>' +
+            '<div class="zy-metrics-grid">' +
+            '<div class="zy-metrics-item"><div class="zy-metrics-name">WAPE 加权相对误差</div><div class="zy-metrics-value" data-role="wape"></div><div class="zy-metrics-desc">整体预测偏差占比，越低越准确</div></div>' +
+            '<div class="zy-metrics-item"><div class="zy-metrics-name">MAE 平均绝对误差</div><div class="zy-metrics-value" data-role="mae"></div><div class="zy-metrics-desc">平均每个预测月的偏差大小</div></div>' +
+            '<div class="zy-metrics-item"><div class="zy-metrics-name">RMSE 均方根误差</div><div class="zy-metrics-value" data-role="rmse"></div><div class="zy-metrics-desc">对大偏差惩罚更重，越低越好</div></div>' +
+            '</div><div class="zy-metrics-foot" data-role="foot"></div></div>';
+        document.body.appendChild(mask);
+        mask.addEventListener('click', function (e) {
+            if (e.target === mask) { mask.classList.remove('show'); }
+        });
+        mask.querySelector('.zy-metrics-close').addEventListener('click', function () {
+            mask.classList.remove('show');
+        });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') { mask.classList.remove('show'); }
+        });
+    }
+    var d = btn.dataset;
+    var digits = d.unit === '公斤' ? 0 : 2;
+    mask.querySelector('[data-role="sub"]').textContent = d.target + ' · iTransformer（ICLR 2024）· 3 种子集成 · 验证集：2026 年实际数据';
+    mask.querySelector('[data-role="wape"]').textContent = (Number(d.wape) * 100).toFixed(2) + '%';
+    mask.querySelector('[data-role="mae"]').textContent = zyFmt(Number(d.mae), digits) + ' ' + d.unit;
+    mask.querySelector('[data-role="rmse"]').textContent = zyFmt(Number(d.rmse), digits) + ' ' + d.unit;
+    mask.querySelector('[data-role="foot"]').textContent = '训练样本：' + zyFmt(d.train) + ' 个全局滑动窗口 · 验证样本：' + zyFmt(d.test) + ' 个预测点。三项指标均为越低越好。';
+    mask.classList.add('show');
+}
+
+function zyRenderSeason(chart, seasonal, name, unit, digits) {
+    if (!chart || !seasonal || !seasonal.years.length) { return; }
+    var pts = [];
+    seasonal.data.forEach(function (row, yi) {
+        row.forEach(function (v, mi) {
+            if (v !== null && v !== undefined) { pts.push([mi, yi, v]); }
+        });
+    });
+    var flat = pts.map(function (p) { return p[2]; });
+    var months = [];
+    for (var m = 1; m <= 12; m++) { months.push(m + '月'); }
+    chart.setOption({
+        tooltip: {
+            formatter: function (p) {
+                return seasonal.years[p.value[1]] + ' 年 ' + (p.value[0] + 1) + ' 月<br/>' +
+                    name + '：' + zyFmt(p.value[2], digits) + ' ' + unit;
+            }
+        },
+        grid: { left: 60, right: 96, top: 16, bottom: 40 },
+        xAxis: { type: 'category', data: months, axisLabel: { fontSize: 11 } },
+        yAxis: { type: 'category', data: seasonal.years.map(String), axisLabel: { fontSize: 11 } },
+        visualMap: {
+            min: Math.min.apply(null, flat), max: Math.max.apply(null, flat),
+            calculable: true, orient: 'vertical', right: 8, top: 'center', itemHeight: 110,
+            text: ['高', '低'], textStyle: { color: '#5f766a' },
+            inRange: { color: ['#eef7ee', '#a5d6a7', '#43a047', '#1b5e20'] }
+        },
+        series: [{
+            type: 'heatmap', data: pts,
+            itemStyle: { borderColor: '#fff', borderWidth: 2 },
+            emphasis: { itemStyle: { shadowBlur: 6, shadowColor: 'rgba(0,0,0,0.25)' } }
+        }]
+    }, true);
 }
 
 function zyVegPicker(rootId, onChange) {

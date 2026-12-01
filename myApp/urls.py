@@ -22,6 +22,7 @@ urlpatterns = [
     path('tianji/', views.tianji, name='tianji'),
     path('api/tianji-data/', views.get_tianji_data, name='tianji_data'),
     path('api/soil-data/', views.soil_data_api, name='soil_data_api'),
+    path('api/cq-weather/', views.cq_weather_api, name='cq_weather_api'),
     path('api/mqtt-start/', views.mqtt_start_api, name='mqtt_start_api'),
     path('api/chongqing-map/', views.chongqing_map_api, name='chongqing_map_api'),
     path('chat/', views.chat, name='chat'),

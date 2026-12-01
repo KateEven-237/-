@@ -1,14 +1,46 @@
 {
-  "generatedAt": "2026-11-30 16:37:17",
-  "realSource": "maichine_lstm/Chongqing Vegetable data2023-2025.csv",
+  "generatedAt": "2026-12-01 17:26:23",
+  "city": "重庆市",
+  "sources": [
+    {
+      "name": "双福国际农贸城每日行情",
+      "file": "data_collect/output/shuangfu_daily_prices.csv",
+      "dates": [
+        "2024-12-19",
+        "2026-03-27",
+        "2026-12-01"
+      ],
+      "varieties": 85
+    },
+    {
+      "name": "重庆市农业农村委农产品及农资价格周报",
+      "file": "data_collect/output/nyncw_weekly_veg_prices.csv",
+      "coverage": [
+        "2024-08-20",
+        "2026-11-25"
+      ],
+      "reports": 119,
+      "volumeReports": 82
+    }
+  ],
   "range": [
     "2021-01",
     "2026-12"
   ],
-  "vegetables": 152,
-  "rows": 10944,
-  "realRows": 5472,
-  "syntheticRows": 5472,
-  "method": "保留2023-2025真实值；按品种月度季节因子+线性趋势+对数正态噪声外推2021-2022与2026",
-  "seed": 20261130
+  "vegetables": 71,
+  "categories": {
+    "叶菜": 19,
+    "果菜": 13,
+    "根茎": 12,
+    "菌菇": 9,
+    "调味": 7,
+    "豆类": 5,
+    "辣椒": 6
+  },
+  "rows": 5112,
+  "realRows": 93,
+  "anchoredRows": 1966,
+  "estimatedRows": 3053,
+  "method": "价格=双福品种真实锚点×全市真实批发价格指数×品类季节因子×对数正态扰动；成交量=双福真实周上市量×品种份额；订单量=成交量/客单规模；热度=当月成交量排名。",
+  "seed": 20261201
 }

@@ -99,11 +99,20 @@ def home(request):
     cat = latest.groupby("category")["volume"].sum().sort_values(ascending=False)
     chart_category = [{"name": str(k), "value": int(v)} for k, v in cat.items()]
 
+    # 本月涨价品种数：同一品种最新月与上月均价比值
+    p_now = latest.set_index("name")["avgPrice"]
+    p_prev = prev.set_index("name")["avgPrice"]
+    common = p_now.index.intersection(p_prev.index)
+    up_count = int((p_now[common] > p_prev[common]).sum()) if len(common) else 0
+    last_year = df[df["ym"] == latest_ym - pd.DateOffset(years=1)]
+
     kpis = {
-        "varieties": int(df["name"].nunique()),
+        "upCount": up_count,
+        "upTotal": int(len(common)),
         "avgPrice": round(float(latest["avgPrice"].mean()), 2),
         "priceMoM": _metric_text(latest["avgPrice"].mean(), prev["avgPrice"].mean()),
-        "volume": int(latest["volume"].sum()),
+        "priceYoY": _metric_text(latest["avgPrice"].mean(), last_year["avgPrice"].mean()) if not last_year.empty else "—",
+        "volumeWanTon": round(float(latest["volume"].sum()) / 1e7, 1),  # 1 万吨 = 1e7 公斤
         "volumeMoM": _metric_text(latest["volume"].sum(), prev["volume"].sum()),
         "recommendCount": sum(1 for x in recs if x["level"] == "重点推荐"),
     }
@@ -147,6 +156,9 @@ _PINYIN = {
     "露": "lu", "青": "qing", "面": "mian", "韭": "jiu", "颠": "dian", "香": "xiang", "马": "ma", "魔": "mo",
     "鲍": "bao", "鲜": "xian", "鸡": "ji", "鹅": "e", "鹿": "lu", "麦": "mai", "麻": "ma", "黄": "huang",
     "齿": "chi",
+    "人": "ren", "儿": "er", "嫩": "nen", "尖": "jian", "彩": "cai", "无": "wu",
+    "瓠": "hu", "筋": "jin", "美": "mei", "老": "lao", "茼": "tong", "蒿": "hao",
+    "豇": "jiang", "长": "chang",
 }
 
 # 多音字：仅"芥蓝"读 gài lán，其余"芥"读 jiè
@@ -184,6 +196,18 @@ def _veg_options():
     return items
 
 
+def _eval_view(m):
+    """模型评估指标的页面展示格式。"""
+    return {
+        "wape": "%.1f%%" % (m.get("wape", 0) * 100),
+        "mape": "%.1f%%" % (m.get("mape", 0) * 100),
+        "mae": "{:,.2f}".format(m.get("mae", 0)),
+        "rmse": "{:,.2f}".format(m.get("rmse", 0)),
+        "r2": "%.3f" % m.get("r2", 0),
+        "testRows": m.get("testRows", 0),
+    }
+
+
 def sales_page(request):
     user = _user(request)
     if not user:
@@ -196,6 +220,7 @@ def sales_page(request):
         "veg_options": _veg_options(),
         "default_veg": request.GET.get("veg") or (recs[0]["name"] if recs else ""),
         "metrics": fc["metrics"]["volume"],
+        "eval_metrics": _eval_view(fc["metrics"]["volume"]),
     })
 
 
@@ -211,6 +236,7 @@ def market_page(request):
         "veg_options": _veg_options(),
         "default_veg": request.GET.get("veg") or (recs[0]["name"] if recs else ""),
         "metrics": fc["metrics"]["price"],
+        "eval_metrics": _eval_view(fc["metrics"]["price"]),
     })
 
 
@@ -220,6 +246,23 @@ def _read_months(request, default=6):
     except (TypeError, ValueError):
         months = default
     return max(1, min(12, months))
+
+
+def _seasonal_matrix(veg, field):
+    """品种 × 年份 × 月份 矩阵，用于季节热力图（缺失月份为 None）。"""
+    df = _dataset()
+    g = df[df["name"] == veg]
+    if g.empty:
+        return {"years": [], "data": []}
+    years = sorted(int(y) for y in g["year"].unique())
+    data = []
+    for y in years:
+        row = [None] * 12
+        for _, r in g[g["year"] == y].iterrows():
+            v = float(r[field])
+            row[int(r["month"]) - 1] = int(round(v)) if field == "volume" else round(v, 2)
+        data.append(row)
+    return {"years": years, "data": data}
 
 
 def _fmt_num(value, digits=0):
@@ -347,6 +390,7 @@ def sales_api(request):
     return JsonResponse({
         "success": True, "veg": veg, "months": months,
         "history": history, "forecast": forecast,
+        "seasonal": _seasonal_matrix(veg, "volume"),
         "metrics": _forecasts()["metrics"]["volume"],
         "advice": advice["conclusion"],
         "adviceLevel": advice["level"],
@@ -373,6 +417,7 @@ def market_api(request):
     return JsonResponse({
         "success": True, "veg": veg, "months": months,
         "history": history, "forecast": forecast,
+        "seasonal": _seasonal_matrix(veg, "avgPrice"),
         "latest": latest, "mom": round(mom, 4), "yoy": round(yoy, 4),
         "metrics": _forecasts()["metrics"]["price"],
         "advice": advice["conclusion"],
