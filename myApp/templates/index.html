@@ -1,5 +1,35 @@
 {% extends "agri_base.html" %}
 {% block title %}首页 · 知耘智农{% endblock %}
+{% block head %}
+<style>
+    /* 成交量 TOP50：大图片 + 成交条，分页轮播 */
+    .vol-viewport { overflow: hidden; }
+    .vol-track { display: flex; transition: transform .55s cubic-bezier(.4, 0, .2, 1); }
+    .vol-page { flex: 0 0 100%; display: grid; grid-template-columns: 1fr 1fr;
+        gap: 5px 16px; align-content: space-between; min-height: 316px; }
+    .vol-dots { display: flex; justify-content: center; gap: 6px; margin-top: 8px; }
+    .vol-dots i { width: 6px; height: 6px; border-radius: 50%; background: #d6e6d9;
+        cursor: pointer; transition: width .2s ease, background .2s ease; }
+    .vol-dots i.active { width: 16px; border-radius: 3px; background: #2e7d32; }
+    .vol-item { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .vol-thumb { position: relative; width: 62px; height: 62px; flex: 0 0 62px;
+        border-radius: 12px; overflow: hidden; background: #eef5ef; }
+    .vol-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .vol-thumb .ph { display: flex; align-items: center; justify-content: center;
+        width: 100%; height: 100%; color: #2e7d32; font-weight: 700; font-size: 20px; }
+    .vol-rank { position: absolute; left: 4px; top: 4px; min-width: 18px; height: 18px;
+        padding: 0 4px; border-radius: 9px; background: rgba(27, 94, 32, .78); color: #fff;
+        font-size: 10px; display: flex; align-items: center; justify-content: center; }
+    .vol-item:nth-child(-n+3) .vol-rank { background: #2e7d32; box-shadow: 0 0 0 2px rgba(46, 125, 50, .16); }
+    .vol-info { flex: 1; min-width: 0; }
+    .vol-name { font-size: 13px; color: #2e5b3a; font-weight: 600;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .vol-bar { height: 7px; background: #eef5ef; border-radius: 4px; overflow: hidden; margin: 5px 0 4px; }
+    .vol-bar i { display: block; height: 100%; border-radius: 4px;
+        background: linear-gradient(90deg, #a5d6a7, #2e7d32); }
+    .vol-val { font-size: 11px; color: #93a79b; }
+</style>
+{% endblock %}
 {% block content %}
 <div class="row">
     <div class="col-lg-8 p-r-0 title-margin-right">
@@ -68,8 +98,33 @@
 <div class="row">
     <div class="col-lg-6">
         <div class="zy-card">
-            <div class="zy-card-title">成交量 TOP10 <small>{{ dataMonth }}</small></div>
-            <div id="volChart" style="height:330px;"></div>
+            <div class="zy-card-title">成交量 TOP50 <small>{{ dataMonth }} · 每 4 秒自动轮播</small></div>
+            <div class="vol-viewport">
+                <div class="vol-track" id="volTrack">
+                    {% for page in vol_pages %}
+                    <div class="vol-page">
+                        {% for it in page %}
+                        <div class="vol-item">
+                            <div class="vol-thumb">
+                                {% if it.img %}
+                                <img src="{{ it.img }}" alt="{{ it.name }}" loading="lazy">
+                                {% else %}
+                                <span class="ph">{{ it.name|first }}</span>
+                                {% endif %}
+                                <span class="vol-rank">{{ it.rank }}</span>
+                            </div>
+                            <div class="vol-info">
+                                <div class="vol-name">{{ it.name }}</div>
+                                <div class="vol-bar"><i style="width:{{ it.pct }}%"></i></div>
+                                <div class="vol-val">{{ it.volumeText }}</div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="vol-dots" id="volDots"></div>
         </div>
     </div>
     <div class="col-lg-6">
@@ -123,15 +178,47 @@ echarts.init(document.getElementById('catChart')).setOption({
     }]
 });
 
-echarts.init(document.getElementById('volChart')).setOption({
-    tooltip: { trigger: 'axis' },
-    grid: { left: 78, right: 24, top: 16, bottom: 24 },
-    xAxis: { type: 'value' },
-    yAxis: { type: 'category', data: volData.labels.slice().reverse(), axisLabel: { fontSize: 11 } },
-    series: [{
-        type: 'bar', data: volData.values.slice().reverse(), barWidth: 13,
-        itemStyle: { color: '#4caf50', borderRadius: [0, 4, 4, 0] }
-    }]
-});
+// 成交量 TOP50 轮播
+(function () {
+    var track = document.getElementById('volTrack');
+    var dotsBox = document.getElementById('volDots');
+    if (!track || !dotsBox) return;
+    var pages = track.children.length;
+    if (pages <= 1) return;
+    var idx = 0, timer = null;
+
+    for (var i = 0; i < pages; i++) {
+        var d = document.createElement('i');
+        if (i === 0) d.className = 'active';
+        d.setAttribute('data-i', i);
+        dotsBox.appendChild(d);
+    }
+
+    function go(n) {
+        idx = (n + pages) % pages;
+        track.style.transform = 'translateX(-' + (idx * 100) + '%)';
+        for (var j = 0; j < dotsBox.children.length; j++) {
+            dotsBox.children[j].className = (j === idx) ? 'active' : '';
+        }
+    }
+    function play() {
+        stop();
+        timer = setInterval(function () { go(idx + 1); }, 4000);
+    }
+    function stop() { if (timer) { clearInterval(timer); timer = null; } }
+
+    dotsBox.addEventListener('click', function (e) {
+        var d = e.target.closest('i');
+        if (!d) return;
+        go(parseInt(d.getAttribute('data-i'), 10));
+        play();
+    });
+    var card = track.closest('.zy-card');
+    if (card) {
+        card.addEventListener('mouseenter', stop);
+        card.addEventListener('mouseleave', play);
+    }
+    play();
+})();
 </script>
 {% endblock %}

@@ -16,6 +16,7 @@ from collections import defaultdict
 
 # 旧版 LSTM / 随机森林已移除，保留占位以兼容未迁移的旧视图
 import os
+import time
 LSTM_AVAILABLE = False
 
 
@@ -564,9 +565,9 @@ def dashboard(request):
     heat_level_pie = [{'name': k, 'value': len(v)} for k, v in display_buckets.items()]
     heat_level_detail = display_buckets
 
-    # 成交量数据（最新年份全年，按蔬菜名称聚合 volume 与 orders）
+    # 成交量数据（最新月份，按蔬菜名称聚合 volume 与 orders）
     volume_agg = defaultdict(lambda: {'volume': 0.0, 'orders': 0.0})
-    for r in latest_year_rows:
+    for r in selected_rows:
         name = r.get('name') or '未知'
         vol = r.get('volume')
         ords = r.get('orders')
@@ -594,57 +595,31 @@ def dashboard(request):
             'orders': round(total_orders, 2),
         })
 
-    # 按全年成交量降序；图表展示全部蔬菜，滚动窗口轮播；跑马灯只取前 20 个
+    # 按本月成交量降序；图表展示全部蔬菜，滚动窗口轮播；跑马灯只取前 20 个
     volume_items_sorted = sorted(volume_items, key=lambda x: x['volume'], reverse=True)
     top_for_ticker = volume_items_sorted[:20]
-    volume_ticker = [f"{item['name']} · 年成交量 {item['volume']}" for item in top_for_ticker]
+    volume_ticker = [f"{item['name']} · 月成交量 {item['volume']}" for item in top_for_ticker]
     volume_chart = {
         'names': [item['name'] for item in volume_items_sorted],
         'volumes': [item['volume'] for item in volume_items_sorted],
         'orders': [item['orders'] for item in volume_items_sorted],
     }
 
-    # ===== 高热蔬菜列表：复用首页“重点推荐”决策结果 =====
-    # 优先使用 get_decision_advice_data() 中的 🟢 重点推荐 蔬菜，保证与首页一致
+    # ===== 高热蔬菜榜：取最新月份热度前 10 =====
     popularity_top10 = []
-    try:
-        decision_overview = get_decision_advice_data()
-    except Exception as _e:
-        decision_overview = None
-
-    if decision_overview and isinstance(decision_overview, dict):
-        overview_list = decision_overview.get('overview_list') or []
-        # 过滤出决策类型为“重点推荐”的蔬菜，最多取前 10 个
-        recommended_items = [
-            item for item in overview_list
-            if item.get('decision_type') == '重点推荐'
-        ]
-        for idx, item in enumerate(recommended_items[:10], start=1):
-            metrics = item.get('metrics') or {}
-            popularity_top10.append({
-                'rank': idx,
-                'name': item.get('vegetable_name') or '未知',
-                'category': item.get('category') or '其他',
-                # 使用决策模块中的平均热度分数，保持语义一致
-                'popularity': round(metrics.get('avg_hot_score') or 0, 2),
-                # 图片与首页重点推荐保持一致，前端用于显示缩略图
-                'img': item.get('img') or '',
-            })
-
-    # 如果决策数据不可用，兜底回退到原来的 Top10 热度逻辑，避免前端空数据
-    if not popularity_top10:
-        for idx, r in enumerate(top10_sorted, start=1):
-            popularity_top10.append({
-                'rank': idx,
-                'name': r.get('name') or '未知',
-                'category': r.get('category') or '其他',
-                'popularity': round(
-                    r.get('hot_score') if r.get('hot_score') is not None else (r.get('popularity') or 0),
-                    2
-                ),
-                # CSV 没有统一图片字段时，兜底为空字符串
-                'img': '',
-            })
+    for idx, r in enumerate(top10_sorted, start=1):
+        veg_name = r.get('name') or '未知'
+        local_path = os.path.join(BASE_DIR, 'static', 'vegImg', veg_name + '.jpg')
+        popularity_top10.append({
+            'rank': idx,
+            'name': veg_name,
+            'category': r.get('category') or '其他',
+            'popularity': round(
+                r.get('hot_score') if r.get('hot_score') is not None else (r.get('popularity') or 0),
+                2
+            ),
+            'img': ('/static/vegImg/%s.jpg' % veg_name) if os.path.exists(local_path) else '',
+        })
 
     # 概要卡片
     avg_price = None
@@ -659,12 +634,6 @@ def dashboard(request):
                 prices.append(r['max_price'])
         if prices:
             avg_price = round(sum(prices) / len(prices), 2)
-    # 榜单图片统一使用本地 /static/vegImg（旧决策模块的外网图片链接多已失效）
-    for item in popularity_top10:
-        veg_name = item.get('name') or ''
-        local_path = os.path.join(BASE_DIR, 'static', 'vegImg', veg_name + '.jpg')
-        item['img'] = ('/static/vegImg/%s.jpg' % veg_name) if os.path.exists(local_path) else ''
-
     # 概要卡片：本月热度最高取当月热度榜第一名（真实数据）
     summary_card = {
         'top_hot': (top10_sorted[0].get('name') if top10_sorted else '--'),
@@ -1146,36 +1115,89 @@ CQ_DISTRICTS = [
 ]
 
 
+def _cq_estimate_weather():
+    """实时接口不可用时的气候参考值：按月份与区县地形做确定性估算（非实时数据）。"""
+    import math
+    month = datetime.now().month
+    base_t = 17.0 + 8.2 * math.cos(2 * math.pi * (month - 7) / 12.0)
+    base_h = 76 + 8 * math.cos(2 * math.pi * (month - 1) / 12.0)
+    alt_adj = {
+        '城口县': -6.0, '巫溪县': -4.5, '酉阳土家族苗族自治县': -3.0, '黔江区': -2.5,
+        '石柱土家族自治县': -2.0, '秀山土家族苗族自治县': -2.0, '彭水苗族土家族自治县': -2.0,
+        '开州区': -1.5, '奉节县': -1.5, '武隆区': -1.5, '云阳县': -1.0, '巫山县': -1.0,
+    }
+    data = []
+    for idx, (name, lon, lat) in enumerate(CQ_DISTRICTS):
+        adj = alt_adj.get(name, 0.0)
+        seed = (idx * 37 + month * 11) % 9
+        t = round(base_t + adj + (seed - 4) * 0.4, 1)
+        h = int(round(min(94, max(42, base_h - adj * 1.2 + (seed - 4) * 1.2))))
+        data.append({'name': name, 'temperature': t, 'humidity': h})
+    return data
+
+
 def cq_weather_api(request):
-    """重庆 38 区县实时气象（open-meteo，后端代理 + 10 分钟缓存，避免前端跨域/超时）。"""
+    """重庆 38 区县气象。
+
+    优先 open-meteo 实时数据（后端代理 + 10 分钟缓存）；
+    实时接口不可用时返回按月份/地形估算的气候参考值，保证大屏地图始终可渲染。
+    """
     import requests as req
     from django.core.cache import cache
-    cached = cache.get('cq_weather_data')
+
+    cached = cache.get('cq_weather_live')
     if cached:
-        return JsonResponse({'success': True, 'data': cached, 'cached': True})
-    results = []
+        return JsonResponse({'success': True, 'data': cached, 'source': 'live', 'cached': True})
+
+    # 忽略系统代理：本机代理未开启时 requests 会直接报 ProxyError
+    session = req.Session()
     try:
-        for i in range(0, len(CQ_DISTRICTS), 19):
-            batch = CQ_DISTRICTS[i:i + 19]
+        session.trust_env = False
+        session.proxies = {}
+    except Exception:
+        pass
+
+    results = []
+    errors = []
+    deadline = time.time() + 12  # 总耗时上限，避免网络卡住拖慢页面
+    try:
+        for start in range(0, len(CQ_DISTRICTS), 10):
+            if time.time() >= deadline:
+                break
+            batch = CQ_DISTRICTS[start:start + 10]
             lats = ','.join(str(d[2]) for d in batch)
             lons = ','.join(str(d[1]) for d in batch)
             url = ('https://api.open-meteo.com/v1/forecast?latitude=%s&longitude=%s'
-                   '&current=temperature_2m,relative_humidity_2m' % (lats, lons))
-            resp = req.get(url, timeout=10)
-            arr = resp.json()
-            if not isinstance(arr, list):
-                arr = [arr]
-            for d, item in zip(batch, arr):
-                cur = (item or {}).get('current') or {}
-                t, h = cur.get('temperature_2m'), cur.get('relative_humidity_2m')
-                if t is not None:
-                    results.append({'name': d[0], 'temperature': t, 'humidity': h})
-        if not results:
-            raise ValueError('气象接口返回为空')
-        cache.set('cq_weather_data', results, 600)
-        return JsonResponse({'success': True, 'data': results})
+                   '&current=temperature_2m,relative_humidity_2m&timezone=Asia%%2FShanghai'
+                   % (lats, lons))
+            try:
+                timeout = max(2, min(8, deadline - time.time()))
+                resp = session.get(url, timeout=timeout)
+                resp.raise_for_status()
+                arr = resp.json()
+                if not isinstance(arr, list):
+                    arr = [arr]
+                for d, item in zip(batch, arr):
+                    cur = (item or {}).get('current') or {}
+                    t, h = cur.get('temperature_2m'), cur.get('relative_humidity_2m')
+                    if t is not None:
+                        results.append({'name': d[0], 'temperature': t, 'humidity': h})
+            except Exception as e:
+                errors.append(str(e))
+
+        if len(results) >= len(CQ_DISTRICTS) * 0.6:
+            cache.set('cq_weather_live', results, 600)
+            return JsonResponse({'success': True, 'data': results, 'source': 'live'})
+        raise ValueError('; '.join(errors[-2:]) or '有效气象数据不足')
     except Exception as e:
-        return JsonResponse({'success': False, 'message': str(e)})
+        print('[气象] 实时获取失败，改用气候参考值：%s' % e, flush=True)
+        est = _cq_estimate_weather()
+        return JsonResponse({
+            'success': True,
+            'data': est,
+            'source': 'estimate',
+            'message': str(e),
+        })
 
 
 def chongqing_map_api(request):
