@@ -325,6 +325,9 @@ def start_mqtt_client():
     global mqtt_client, mqtt_thread, mqtt_connected, mqtt_started
 
     # 如果已经启动过且处于连接中/已连接，则直接返回
+    if mqtt_thread is not None and mqtt_thread.is_alive():
+        logger.info("MQTT 后台线程已在运行，跳过重复启动")
+        return
     if mqtt_started and mqtt_client is not None:
         try:
             if mqtt_client.is_connected() or mqtt_connected:

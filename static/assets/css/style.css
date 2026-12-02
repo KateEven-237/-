@@ -4346,3 +4346,667 @@ p {
     display: inline-block !important;
   }
 }
+/* ================================================================
+   知耘智农统一主题：绿色侧边栏 + 白色圆角卡片
+   ================================================================ */
+
+/* 左侧导航：统一绿色系 */
+.sidebar .nano-content ul li.label {
+  color: #1b5e20 !important;
+  font-weight: 700;
+}
+.sidebar .nano-content ul li a {
+  color: #2e7d32 !important;
+}
+.sidebar .nano-content ul li a i {
+  color: #43a047 !important;
+}
+.sidebar .nano-content ul li a:hover,
+.sidebar .nano-content ul li.active > a {
+  background: #e8f5e9 !important;
+  color: #1b5e20 !important;
+}
+.sidebar .nano-content ul li a:hover i,
+.sidebar .nano-content ul li.active > a i {
+  color: #1b5e20 !important;
+}
+
+/* 子菜单（修改个人信息下拉）：绿色缩进样式 */
+.sidebar .nano-content > ul li.open > ul {
+  background: #fbfefc;
+}
+.sidebar .nano-content > ul li > ul li a {
+  color: #2e7d32 !important;
+  font-size: 14px;
+  padding: 9px 12px 9px 44px !important;
+}
+.sidebar .nano-content > ul li > ul li a i {
+  color: #43a047 !important;
+  font-size: 15px;
+}
+.sidebar .nano-content > ul li > ul li a:hover,
+.sidebar .nano-content > ul li > ul li.active > a {
+  background: #e8f5e9 !important;
+  color: #1b5e20 !important;
+}
+.sidebar {
+  background: #ffffff;
+}
+/* 导航排版：与设计稿一致（更大的绿色菜单 + 圆角） */
+.sidebar {
+  background: #ffffff;
+  border-radius: 0 16px 16px 0;
+  box-shadow: 4px 0 18px rgba(46, 125, 50, 0.06);
+}
+.sidebar .nano-content > ul {
+  padding-top: 26px !important;
+}
+.sidebar .nano-content > ul li.label:first-child {
+  padding-top: 0 !important;
+}
+.sidebar .nano-content > ul li.label {
+  color: #1b5e20 !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  height: auto !important;
+  line-height: 1.4 !important;
+  padding: 20px 14px 8px !important;
+  text-transform: none !important;
+}
+.sidebar .nano-content > ul li > a {
+  color: #2e7d32 !important;
+  font-size: 15px !important;
+  margin: 2px 10px;
+  padding: 11px 14px !important;
+  border-radius: 10px;
+}
+.sidebar .nano-content > ul li > a i {
+  color: #43a047 !important;
+  font-size: 18px !important;
+  margin-right: 10px;
+  vertical-align: -2px;
+}
+.sidebar .nano-content > ul li > a:hover,
+.sidebar .nano-content > ul li.active > a,
+.sidebar .nano-content > ul li.open > a {
+  background: #e8f5e9 !important;
+  color: #1b5e20 !important;
+}
+.sidebar .nano-content > ul li.active > a::before,
+.sidebar .nano-content > ul li.open > a::before {
+  content: none !important;
+}
+.sidebar .nano-content > ul li > ul {
+  margin: 2px 10px 8px;
+  border-radius: 12px;
+  background: #fbfdfc;
+}
+.sidebar .nano-content > ul li > ul li a {
+  border-radius: 8px;
+  margin: 2px 6px;
+}
+.sidebar .nano-content > ul li > ul li a:hover,
+.sidebar .nano-content > ul li > ul li.active > a {
+  background: #e8f5e9 !important;
+}
+
+/* ==== table.html 全站统一样式（自动迁入） ==== */
+/* 品牌文字样式 */
+        .brand-text {
+            font-weight: 800;
+            letter-spacing: 1.2px;
+            background: linear-gradient(135deg, #2ecc71 0%, #27ae60 50%, #1abc9c 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 6px 12px rgba(39, 174, 96, 0.25);
+            display: inline-block;
+            position: relative;
+            font-size: 1.1em;
+        }
+        .brand-logo {
+            height: 55px;
+            width: 55px;
+            margin-right: 10px;
+            vertical-align: middle;
+            object-fit: contain;
+        }
+        
+        /* 确保header高度不受logo影响 */
+        .header {
+            min-height: 60px;
+            max-height: 60px;
+            overflow: visible;
+        }
+        
+        .header .logo {
+            display: flex;
+            align-items: center;
+            height: 60px;
+        }
+        
+        /* Logo整体位置调整 */
+        .header .pull-left {
+            margin-left: 20px;
+        }
+        
+        .header .logo {
+            padding-left: 0;
+            margin-left: 0;
+        }
+        .brand-text::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #2ecc71, transparent);
+            opacity: 0.6;
+        }
+        /* 高级拟态风格 - 精致优雅版 */
+        body {
+            background: #f0f2f5;
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* 内容区域 */
+        .content-wrap {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* 精致拟态卡片 - 高级阴影系统 */
+        .card.alert {
+            border: none;
+            border-radius: 30px;
+            background: #ffffff;
+            box-shadow: none;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            margin-bottom: 30px;
+            overflow: hidden;
+            position: relative;
+            margin-top: 10px;
+        }
+
+        .card.alert:hover {
+            transform: none;
+            box-shadow: none;
+        }
+
+        .card.alert .card-header {
+            background: #ffffff;
+            border-bottom: none;
+            padding: 12px 32px 2px 32px;
+            font-weight: 700;
+            font-size: 20px;
+            color: #1b5e20;
+            position: relative;
+            letter-spacing: 0.6px;
+            text-shadow: none;
+            box-shadow: none;
+        }
+
+        .card.alert .card-header::after {
+            content: "";
+            position: absolute;
+            bottom: 0;
+            left: 32px;
+            width: 70px;
+            height: 4px;
+            background: linear-gradient(90deg, 
+                rgba(76, 175, 80, 0.9) 0%, 
+                rgba(129, 199, 132, 1) 50%,
+                rgba(76, 175, 80, 0.9) 100%);
+            border-radius: 0 4px 4px 0;
+            box-shadow: 0 2px 8px rgba(76, 175, 80, 0.35);
+        }
+
+        /* 表格标题居中 */
+        #bootstrap-data-table thead th {
+            text-align: center;
+            vertical-align: middle;
+        }
+
+        /* 表格内容样式优化 - 保持表格标题完全不变 */
+        #bootstrap-data-table tbody td {
+            padding: 15px 12px;
+            border-bottom: 1px solid #f0f0f0;
+            vertical-align: middle;
+            transition: all 0.3s ease;
+        }
+
+        #bootstrap-data-table tbody tr {
+            transition: all 0.3s ease;
+        }
+
+        #bootstrap-data-table tbody tr:hover {
+            background-color: #f8fff8;
+        }
+
+        #bootstrap-data-table tbody tr:nth-child(even) {
+            background-color: #fafafa;
+        }
+
+        #bootstrap-data-table tbody tr:nth-child(even):hover {
+            background-color: #f0f8f0;
+        }
+
+        /* 序号列居中 */
+        #bootstrap-data-table tbody td:first-child {
+            text-align: center;
+        }
+
+        /* 价格按钮样式 */
+        .btn-info {
+            background: #4CAF50 !important;
+            color: white !important;
+            border: none !important;
+            border-radius: 8px !important;
+            padding: 8px 16px !important;
+            font-weight: 500 !important;
+            transition: all 0.3s ease !important;
+            box-shadow: 0 2px 5px rgba(76, 175, 80, 0.3) !important;
+        }
+
+        .btn-info:hover {
+            background: #45a049 !important;
+            transform: translateY(-2px) !important;
+            box-shadow: 0 4px 8px rgba(76, 175, 80, 0.4) !important;
+        }
+
+        /* 详情按钮样式 - 确保文字显示 */
+        .btn-success {
+            background: #2e7d32;
+            color: white !important; /* 确保文字为白色 */
+            border: none;
+            border-radius: 8px;
+            padding: 8px 16px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            display: inline-block;
+            text-decoration: none !important;
+        }
+
+        .btn-success:hover {
+            background: #1b5e20;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(46, 125, 50, 0.3);
+            color: white !important; /* 悬停时也保持白色 */
+        }
+
+        /* 图片样式 - 统一大小 */
+        #bootstrap-data-table img {
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            width: 150px;
+            height: 150px;
+            object-fit: cover;
+            display: block;
+            margin: 0 auto;
+        }
+
+        #bootstrap-data-table img:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        /* 链接样式 */
+        #bootstrap-data-table a:not(.btn) {
+            color: #2e7d32;
+            text-decoration: none;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        #bootstrap-data-table a:not(.btn):hover {
+            color: #1b5e20;
+            text-decoration: underline;
+        }
+
+        /* 星星图标 */
+        .ti-star {
+            color: #FF9800;
+            margin-left: 5px;
+        }
+
+        /* 获取数据按钮样式 */
+        .btn-default {
+            background: #2e7d32;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 12px 25px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            box-shadow: 
+                4px 4px 8px rgba(0, 0, 0, 0.1),
+                -2px -2px 4px rgba(255, 255, 255, 0.5);
+        }
+
+        .btn-default:hover {
+            background: #1b5e20;
+            transform: translateY(-2px);
+            box-shadow: 
+                6px 6px 12px rgba(0, 0, 0, 0.15),
+                -3px -3px 6px rgba(255, 255, 255, 0.6);
+        }
+
+        /* 页面标题 - 精致样式 */
+        .page-title h1 {
+            color: #1b5e20;
+            font-weight: 700;
+            letter-spacing: 1.2px;
+            position: relative;
+            padding-left: 0;
+            text-shadow: 0 2px 4px rgba(255, 255, 255, 0.8);
+        }
+
+        /* 面包屑导航 - 精致拟态 */
+        .breadcrumb {
+            background: #ffffff;
+            border-radius: 14px;
+            padding: 12px 22px;
+            box-shadow: 
+                10px 10px 20px rgba(0, 0, 0, 0.06),
+                -10px -10px 20px rgba(255, 255, 255, 1),
+                0 0 0 1px rgba(255, 255, 255, 0.8);
+            border: none;
+        }
+
+        .breadcrumb a {
+            color: #4caf50;
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+
+        .breadcrumb a:hover {
+            color: #2e7d32;
+            text-shadow: 0 1px 2px rgba(76, 175, 80, 0.2);
+        }
+
+        /* 页脚 - 精致拟态 */
+        .footer {
+            background: #ffffff;
+            border-radius: 18px;
+            padding: 22px 32px;
+            box-shadow: 
+                10px 10px 20px rgba(0, 0, 0, 0.06),
+                -10px -10px 20px rgba(255, 255, 255, 1),
+                0 0 0 1px rgba(255, 255, 255, 0.8);
+            border: none;
+            margin-top: 30px;
+        }
+
+        .footer p {
+            color: #2e7d32;
+            font-weight: 500;
+            text-shadow: 0 1px 2px rgba(255, 255, 255, 0.8);
+        }
+
+        /* 隐藏滚动条 */
+        ::-webkit-scrollbar {
+            display: none;
+            width: 0;
+        }
+
+        * {
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+
+        /* 统一颜色风格 - 绿色系 */
+        .logo span {
+            color: #2e7d32;
+            font-weight: 600;
+            font-size: 18px;
+        }
+
+        .logo a {
+            color: #2e7d32;
+            text-decoration: none;
+        }
+
+        .logo a:hover {
+            color: #1b5e20;
+        }
+
+        /* 侧边栏精致拟态 */
+        .sidebar {
+            background: #ffffff !important;
+            box-shadow: 
+                6px 0 16px rgba(0, 0, 0, 0.04),
+                inset -1px 0 2px rgba(0, 0, 0, 0.02),
+                inset 1px 0 2px rgba(255, 255, 255, 0.9) !important;
+        }
+
+        .sidebar .label {
+            color: #2e7d32 !important;
+            font-weight: 600 !important;
+            font-size: 12px !important;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .sidebar ul li a,
+        .sidebar .nano-content ul li a,
+        .sidebar a,
+        .sidebar ul li a:link,
+        .sidebar ul li a:visited {
+            color: #2e7d32 !important;
+            transition: all 0.3s ease;
+        }
+
+        .sidebar ul li a:hover,
+        .sidebar .nano-content ul li a:hover,
+        .sidebar a:hover {
+            color: #1b5e20 !important;
+            background-color: rgba(76, 175, 80, 0.15) !important;
+        }
+
+        .sidebar .active > a,
+        .sidebar ul li.active > a,
+        .sidebar .nano-content ul li.active > a,
+        .sidebar ul li.active a {
+            color: #2e7d32 !important;
+            background-color: transparent !important;
+            background: transparent !important;
+        }
+
+        .sidebar .nano-content > ul li.active > a::before {
+            background: #4caf50 !important;
+            content: "";
+            height: 100%;
+            left: 0;
+            position: absolute;
+            top: 0;
+            width: 3px;
+        }
+
+        .sidebar .nano-content > ul > li.active > a,
+        .sidebar .nano-content > ul > li.open > a,
+        .sidebar .nano-content > ul > li > ul {
+            background: transparent !important;
+        }
+
+        .sidebar ul li ul li a,
+        .sidebar ul li ul li a:link,
+        .sidebar ul li ul li a:visited {
+            color: #4caf50 !important;
+        }
+
+        .sidebar ul li ul li a:hover {
+            color: #2e7d32 !important;
+        }
+
+        .sidebar .ti-home,
+        .sidebar .ti-pencil-alt,
+        .sidebar .ti-cup,
+        .sidebar .ti-calendar,
+        .sidebar .ti-stats-up,
+        .sidebar .ti-email,
+        .sidebar .ti-map,
+        .sidebar .ti-layout-grid2-alt,
+        .sidebar .ti-cloud-up,
+        .sidebar .ti-pie-chart,
+        .sidebar .ti-close,
+        .sidebar i {
+            color: #2e7d32 !important;
+        }
+
+        /* Header精致拟态 */
+        .header {
+            background: #ffffff;
+            box-shadow: 
+                0 4px 12px rgba(0, 0, 0, 0.04),
+                0 2px 4px rgba(0, 0, 0, 0.02),
+                inset 0 1px 0 rgba(255, 255, 255, 1);
+            border-bottom: 1px solid rgba(76, 175, 80, 0.08);
+        }
+
+        .user-avatar {
+            color: #2e7d32;
+        }
+
+        .breadcrumb .active {
+            color: #2e7d32;
+            font-weight: 600;
+        }
+
+        a {
+            color: #4caf50;
+        }
+
+        a:hover {
+            color: #2e7d32;
+        }
+
+        /* 月份切换按钮样式 */
+        .month-btn {
+            background: #ffffff !important;
+            color: #2e7d32 !important;
+            border: 2px solid #4caf50 !important;
+            box-shadow: 0 2px 5px rgba(76, 175, 80, 0.2) !important;
+        }
+
+        .month-btn:hover {
+            background: #4caf50 !important;
+            color: #ffffff !important;
+            transform: translateY(-2px) !important;
+            box-shadow: 0 4px 8px rgba(76, 175, 80, 0.3) !important;
+        }
+
+        .month-btn-active {
+            background: #2e7d32 !important;
+            color: #ffffff !important;
+            border: 2px solid #2e7d32 !important;
+            box-shadow: 0 4px 8px rgba(46, 125, 50, 0.4) !important;
+            font-weight: 700 !important;
+        }
+
+        .month-btn-active:hover {
+            background: #1b5e20 !important;
+            border: 2px solid #1b5e20 !important;
+        }
+
+        /* 年份月份选择器样式 */
+        #year-select:hover, #month-select:hover {
+            border-color: #2e7d32 !important;
+            box-shadow: 0 2px 5px rgba(46, 125, 50, 0.2) !important;
+        }
+
+        #year-select:focus, #month-select:focus, #category-select:focus {
+            outline: none;
+            border-color: #2e7d32 !important;
+            box-shadow: 0 0 0 3px rgba(46, 125, 50, 0.1) !important;
+        }
+
+        #category-select:hover {
+            border-color: #2e7d32 !important;
+            box-shadow: 0 2px 5px rgba(46, 125, 50, 0.2) !important;
+        }
+
+
+/* ================================================================
+   全站统一为「蔬菜简览」同款视觉（源自 table.html 样式块）
+   ================================================================ */
+.zy-card,
+.zy-kpi {
+  border: none;
+  border-radius: 30px;
+  background: #ffffff;
+  box-shadow: none;
+}
+.zy-card-title {
+  color: #1b5e20;
+}
+
+/* 数据表格分页按钮：绿色统一 */
+.bootstrap-data-table-panel .dataTables_paginate .paginate_button,
+.bootstrap-data-table-panel .pagination > li > a,
+.bootstrap-data-table-panel .pagination > li > span {
+  background: #ffffff !important;
+  color: #2e7d32 !important;
+  border: 1px solid #d9e3dc !important;
+  box-shadow: none !important;
+}
+.bootstrap-data-table-panel .dataTables_paginate .paginate_button.current,
+.bootstrap-data-table-panel .pagination > .active > a,
+.bootstrap-data-table-panel .pagination > .active > span {
+  background: #2e7d32 !important;
+  color: #ffffff !important;
+  border-color: #2e7d32 !important;
+}
+.bootstrap-data-table-panel .dataTables_paginate .paginate_button:hover,
+.bootstrap-data-table-panel .pagination > li > a:hover,
+.bootstrap-data-table-panel .pagination > li > a:focus {
+  background: #e8f5e9 !important;
+  color: #1b5e20 !important;
+  border-color: #e8f5e9 !important;
+}
+/* 分页居中 */
+.bootstrap-data-table-panel .dataTables_wrapper .row {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+}
+.bootstrap-data-table-panel .dataTables_wrapper .col-sm-5,
+.bootstrap-data-table-panel .dataTables_wrapper .col-sm-7 {
+  width: 100% !important;
+  float: none !important;
+  text-align: center !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+.bootstrap-data-table-panel .dataTables_info {
+  float: none !important;
+  text-align: center !important;
+  width: 100% !important;
+}
+.bootstrap-data-table-panel .dataTables_paginate {
+  float: none !important;
+  position: static !important;
+  display: block !important;
+  width: 100% !important;
+  text-align: center !important;
+  margin-top: 14px;
+}
+/* 隐藏 DataTables 自带的条数选择与搜索框 */
+#bootstrap-data-table_wrapper .dataTables_length,
+#bootstrap-data-table_wrapper .dataTables_filter,
+.bootstrap-data-table-panel .dataTables_length,
+.bootstrap-data-table-panel .dataTables_filter {
+  display: none !important;
+}
+.bootstrap-data-table-panel .dataTables_paginate .paginate_button {
+  display: inline-block !important;
+  float: none !important;
+  margin: 0 2px;
+}
+.bootstrap-data-table-panel .pagination {
+  display: flex !important;
+  justify-content: center !important;
+  float: none !important;
+}

@@ -1,0 +1,37 @@
+{# 模型评估指标弹窗：销量页/行情页共用，unit 由 include 传入 #}
+<div class="zy-modal-mask" id="metricsModal">
+    <div class="zy-modal">
+        <div class="zy-modal-head">
+            <div class="zy-modal-title">模型评估指标</div>
+            <button type="button" class="zy-modal-close" id="metricsClose">×</button>
+        </div>
+        <div class="zy-modal-sub">iTransformer（ICLR 2024）· 3 种子集成 · 验证集：2026 年全年（{{ eval_metrics.testRows }} 个预测点）</div>
+        <div class="zy-metrics-grid">
+            <div class="zy-metric">
+                <div class="mv">{{ eval_metrics.wape }}</div>
+                <div class="mn">WAPE 加权相对误差</div>
+                <div class="md">整体偏差占实际总量的比例，越小越好</div>
+            </div>
+            <div class="zy-metric">
+                <div class="mv">{{ eval_metrics.mape }}</div>
+                <div class="mn">MAPE 平均相对误差</div>
+                <div class="md">平均每个月偏离实际值的百分比</div>
+            </div>
+            <div class="zy-metric">
+                <div class="mv">{{ eval_metrics.mae }}</div>
+                <div class="mn">MAE 平均绝对误差</div>
+                <div class="md">平均每月预测偏差（{{ unit }}）</div>
+            </div>
+            <div class="zy-metric">
+                <div class="mv">{{ eval_metrics.rmse }}</div>
+                <div class="mn">RMSE 均方根误差</div>
+                <div class="md">对偏差大的月份惩罚更重（{{ unit }}）</div>
+            </div>
+            <div class="zy-metric">
+                <div class="mv">{{ eval_metrics.r2 }}</div>
+                <div class="mn">R² 拟合优度</div>
+                <div class="md">越接近 1，模型越能解释实际变化</div>
+            </div>
+        </div>
+    </div>
+</div>

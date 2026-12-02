@@ -1,0 +1,46 @@
+{
+  "generatedAt": "2026-12-01 17:26:23",
+  "city": "重庆市",
+  "sources": [
+    {
+      "name": "双福国际农贸城每日行情",
+      "file": "data_collect/output/shuangfu_daily_prices.csv",
+      "dates": [
+        "2024-12-19",
+        "2026-03-27",
+        "2026-12-01"
+      ],
+      "varieties": 85
+    },
+    {
+      "name": "重庆市农业农村委农产品及农资价格周报",
+      "file": "data_collect/output/nyncw_weekly_veg_prices.csv",
+      "coverage": [
+        "2024-08-20",
+        "2026-11-25"
+      ],
+      "reports": 119,
+      "volumeReports": 82
+    }
+  ],
+  "range": [
+    "2021-01",
+    "2026-12"
+  ],
+  "vegetables": 71,
+  "categories": {
+    "叶菜": 19,
+    "果菜": 13,
+    "根茎": 12,
+    "菌菇": 9,
+    "调味": 7,
+    "豆类": 5,
+    "辣椒": 6
+  },
+  "rows": 5112,
+  "realRows": 93,
+  "anchoredRows": 1966,
+  "estimatedRows": 3053,
+  "method": "价格=双福品种真实锚点×全市真实批发价格指数×品类季节因子×对数正态扰动；成交量=双福真实周上市量×品种份额；订单量=成交量/客单规模；热度=当月成交量排名。",
+  "seed": 20261201
+}

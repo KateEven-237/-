@@ -19,6 +19,8 @@ set "PY_EXE=%~dp0venv\Scripts\python.exe"
 if not exist "%PY_EXE%" set "PY_EXE=%~dp0.venv\Scripts\python.exe"
 if not exist "%PY_EXE%" set "PY_EXE=python"
 
+if not defined MYSQL_PASSWORD set "MYSQL_PASSWORD=zxcvbnm157"
+
 echo ========================================================
 echo   ZhiYun Smart Agriculture Analysis System
 echo ========================================================

@@ -16,10 +16,10 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path,include
-import myApp.views
+from myApp import agri_pages
 
 urlpatterns = [
     path("admin/", admin.site.urls),
-    path("",myApp.views.feature_intro,name='feature_intro'),
+    path("", agri_pages.root, name='root'),
     path('myApp/',include('myApp.urls'))
 ]

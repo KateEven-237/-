@@ -6,19 +6,19 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
-    <title>知耘智能农业</title>
+    <title>知耘智农</title>
 
     <!-- ================= Favicon ================== -->
 
     <!-- Styles -->
     <link href="/static/assets/css/lib/font-awesome.min.css" rel="stylesheet">
     <link href="/static/assets/css/lib/themify-icons.css" rel="stylesheet">
-    <link href="/static/assets/css/lib/datatable/dataTables.bootstrap.min.css" rel="stylesheet" />
-    <link href="/static/assets/css/lib/datatable/buttons.bootstrap.min.css" rel="stylesheet" />
-    <link href="/static/assets/css/lib/menubar/sidebar.css" rel="stylesheet">
+    <link href="/static/assets/css/lib/data-table/dataTables.bootstrap.min.css" rel="stylesheet" />
+    <link href="/static/assets/css/lib/data-table/buttons.bootstrap.min.css" rel="stylesheet" />
+    <link href="/static/assets/css/lib/menubar/sidebar.css?v=9" rel="stylesheet">
     <link href="/static/assets/css/lib/bootstrap.min.css" rel="stylesheet">
     <link href="/static/assets/css/lib/unix.css" rel="stylesheet">
-    <link href="/static/assets/css/style.css" rel="stylesheet">
+    <link href="/static/assets/css/style.css?v=9" rel="stylesheet">
 
     <style>
         /* 品牌文字样式 */
@@ -140,6 +140,12 @@
             vertical-align: middle;
         }
 
+        /* 去掉表格外边框，避免叠加后右边框超出容器被裁切 */
+        #bootstrap-data-table {
+            border: 0;
+            width: 100%;
+        }
+
         /* 表格内容样式优化 - 保持表格标题完全不变 */
         #bootstrap-data-table tbody td {
             padding: 15px 12px;
@@ -234,12 +240,6 @@
         #bootstrap-data-table a:not(.btn):hover {
             color: #1b5e20;
             text-decoration: underline;
-        }
-
-        /* 星星图标 */
-        .ti-star {
-            color: #FF9800;
-            margin-left: 5px;
         }
 
         /* 获取数据按钮样式 */
@@ -497,20 +497,6 @@
             border-color: #2e7d32 !important;
             box-shadow: 0 2px 5px rgba(46, 125, 50, 0.2) !important;
         }
-
-        /* 修复：筛选下拉框被 DataTables 的搜索容器 / .col-sm-6 覆盖，点击落到遮罩上
-           把 select 提升为定位元素并给足层级，保证可点击 */
-        #year-select, #month-select, #category-select {
-            position: relative;
-            z-index: 60;
-        }
-
-        /* 给筛选行留出高度，避免和表格右上角的搜索框/分页控件重叠 */
-        .filter-row-wrapper {
-            position: relative;
-            z-index: 60;
-            margin-bottom: 6px;
-        }
     </style>
     <script>
         // 统一的筛选跳转函数：根据选择的 年 / 月 / 品类 刷新列表页
@@ -555,63 +541,11 @@
 
 <body>
 
-    <div class="sidebar sidebar-hide-to-small sidebar-shrink sidebar-gestures">
-        <div class="nano">
-             <div class="nano-content">
-                <ul>
-                    <li class="label">主页</li>
-                    <li class=""><a href="/myApp/home/"><i class="ti-home"></i> 首页</a></li>
-                    <li class="label">数据浏览</li>
-                    <li class="active"><a href="/myApp/table/"><i class="ti-cup"></i> 蔬菜简览</a></li>
+    {% include "agri_sidebar.html" %}
 
-                    <li class="label">数据分析</li>
-                    <li><a href="/myApp/wordCloud/"><i class="ti-cloud-up"></i> 蔬菜词云图</a></li>
-                    <li><a href="/myApp/predict/"><i class="ti-calendar"></i> 蔬菜销量预测</a></li>
-                    <li><a href="/myApp/marketAnalysis/"><i class="ti-stats-up"></i> 蔬菜行情分析</a></li>
-                    <li><a href="/myApp/dashboard/"><i class="ti-bar-chart"></i> 数据可视化大屏</a></li>
-                    <li><a href="/myApp/realtime/"><i class="ti-pulse"></i> 实时采集行情</a></li>
+{% include "agri_header.html" %}
 
-                    <li class="label">ai助手</li>
-                    <li><a href="/myApp/chat/"><i class="ti-comments"></i> 知耘智能助手</a></li>
-                    <li class="label">个人信息</li>
-                    <li><a class="sidebar-sub-toggle"><i class="ti-pencil-alt"></i>修改个人信息 <span class="badge badge-primary"></span><span class="sidebar-collapse-icon ti-angle-down"></span></a>
-                        <ul>
-                            <li><a href="/myApp/editPassword/">修改密码</a></li>
-                        </ul>
-                    </li>
-                </ul>
-            </div>
-        </div>
-    </div>
-    <!-- /# sidebar -->
-
-        <div class="header">
-        <div class="pull-left">
-            <div class="logo"><a href="index.html"><img class="brand-logo" src="/static/assets/images/zhiyunlogo2.png" alt="知耘智能农业標識" /><span class="brand-text">知耘智能农业</span></a></div>
-        </div>
-        <div class="pull-right p-r-15">
-            <ul>
-
-                 <li class="header-icon dib"><img class="avatar-img" src="/static/assets/images/tree.jpg" alt="" /> <span class="user-avatar">{{ userInfo.username }} <i class="ti-angle-down f-s-10"></i></span>
-                    <div class="drop-down dropdown-profile">
-                        <div class="dropdown-content-heading">
-                            <span class="text-left">{{ userInfo.username }}</span>
-                            <p class="trial-day">用户名</p>
-                        </div>
-                        <div class="dropdown-content-body">
-                            <ul>
-                                <li><a href="/myApp/editPassword/"><i class="ti-user"></i> <span>个人信息修改</span></a></li>
-                                <li><a href="/myApp/logOut/"><i class="ti-power-off"></i> <span>退出登录</span></a></li>
-                            </ul>
-                        </div>
-                    </div>
-                </li>
-            </ul>
-        </div>
-    </div>
-
-
-    <div class="content-wrap">
+<div class="content-wrap">
         <div class="main">
             <div class="container-fluid">
                 <div class="row">
@@ -641,58 +575,61 @@
                         <div class="col-lg-12">
                             <div class="card alert">
                                 <div class="card-header">
-                                    <h4>数据列表 <a href="/myApp/getdata/" class="btn btn-default">获取数据</a> </h4>
+                                    <h4>数据列表</h4>
                                 </div>
                                 <div class="bootstrap-data-table-panel">
-                                    <!-- 年份和月份选择器 -->
-                                    <div class="filter-row-wrapper" style="padding: 0px 15px 0px 15px; margin-bottom: 8px;">
-                                        <div style="display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px;">
-                                            <span style="font-weight: 600; color: #2e7d32; margin-right: 3px; font-size: 13px;">选择年份：</span>
-                                            <select id="year-select" style="padding: 5px 12px; border-radius: 6px; border: 2px solid #4caf50; font-size: 12px; color: #2e7d32; background: #ffffff; cursor: pointer; min-width: 90px;" onchange="updateFilter()">
-                                                {% for year in available_years %}
-                                                <option value="{{ year }}" {% if selected_year == year %}selected{% endif %}>{{ year }}年</option>
-                                                {% endfor %}
-                                            </select>
-                                            
-                                            <span style="font-weight: 600; color: #2e7d32; margin-left: 8px; margin-right: 3px; font-size: 13px;">选择月份：</span>
-                                            <select id="month-select" style="padding: 5px 12px; border-radius: 6px; border: 2px solid #4caf50; font-size: 12px; color: #2e7d32; background: #ffffff; cursor: pointer; min-width: 90px;" onchange="updateFilter()">
-                                                {% for month in available_months %}
-                                                <option value="{{ month }}" {% if selected_month == month %}selected{% endif %}>{{ month }}月</option>
-                                                {% endfor %}
-                                            </select>
-                                            
-                                            <span style="font-weight: 600; color: #2e7d32; margin-left: 8px; margin-right: 3px; font-size: 13px;">选择品类：</span>
-                                            <select id="category-select" style="padding: 5px 12px; border-radius: 6px; border: 2px solid #4caf50; font-size: 12px; color: #2e7d32; background: #ffffff; cursor: pointer; min-width: 90px;" onchange="updateFilter()">
-                                                <option value="">全部品类</option>
-                                                {% for category in available_categories %}
-                                                <option value="{{ category }}" {% if selected_category == category %}selected{% endif %}>{{ category }}</option>
-                                                {% endfor %}
-                                            </select>
+                                    <!-- 筛选工具栏 -->
+                                    <div style="padding: 6px 24px 18px 24px; border-bottom: 1px solid #f0f3f2; margin-bottom: 14px;">
+                                        <div style="display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 14px;">
+                                            <div style="display: flex; align-items: center; gap: 6px;">
+                                                <span style="font-weight: 600; color: #1b5e20; font-size: 13px;">年份</span>
+                                                <select id="year-select" style="padding: 6px 12px; border-radius: 8px; border: 1px solid #d9dee5; font-size: 13px; color: #343a40; background: #ffffff; cursor: pointer; min-width: 96px;" onchange="updateFilter()">
+                                                    {% for year in available_years %}
+                                                    <option value="{{ year }}" {% if selected_year == year %}selected{% endif %}>{{ year }}年</option>
+                                                    {% endfor %}
+                                                </select>
+                                            </div>
+                                            <div style="display: flex; align-items: center; gap: 6px;">
+                                                <span style="font-weight: 600; color: #1b5e20; font-size: 13px;">月份</span>
+                                                <select id="month-select" style="padding: 6px 12px; border-radius: 8px; border: 1px solid #d9dee5; font-size: 13px; color: #343a40; background: #ffffff; cursor: pointer; min-width: 96px;" onchange="updateFilter()">
+                                                    {% for month in available_months %}
+                                                    <option value="{{ month }}" {% if selected_month == month %}selected{% endif %}>{{ month }}月</option>
+                                                    {% endfor %}
+                                                </select>
+                                            </div>
+                                            <div style="display: flex; align-items: center; gap: 6px;">
+                                                <span style="font-weight: 600; color: #1b5e20; font-size: 13px;">品类</span>
+                                                <select id="category-select" style="padding: 6px 12px; border-radius: 8px; border: 1px solid #d9dee5; font-size: 13px; color: #343a40; background: #ffffff; cursor: pointer; min-width: 110px;" onchange="updateFilter()">
+                                                    <option value="">全部品类</option>
+                                                    {% for category in available_categories %}
+                                                    <option value="{{ category }}" {% if selected_category == category %}selected{% endif %}>{{ category }}</option>
+                                                    {% endfor %}
+                                                </select>
+                                            </div>
                                         </div>
                                     </div>
                                     <div class="table-responsive">
                                         <table id="bootstrap-data-table" class="table table-striped table-bordered">
                                             <thead>
                                                 <tr>
-                                                    <th style="width: 80px">序号</th>
-                                                    <th style="width: 180px">图片</th>
-                                                    <th style="width: 140px">名称</th>
+                                                    <th style="width: 70px">序号</th>
+                                                    <th style="width: 120px">图片</th>
+                                                    <th style="width: 130px">名称</th>
                                                     <th style="width: 100px">最低价</th>
                                                     <th style="width: 100px">最高价</th>
                                                     <th style="width: 120px">采购量</th>
                                                     <th style="width: 120px">订单量</th>
-                                                    <th style="width: 120px">热度</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
                                                 {% for row in tableData %}
                                                 <tr>
-                                                    <td style="text-align: center;">{{ forloop.counter }}</td>
+                                                    <td style="text-align: center; color: #8a94a6;">{{ forloop.counter }}</td>
                                                     <td style="text-align: center;">
                                                         {% if row.img %}
-                                                        <img src="{{ row.img }}" alt="{{ row.name|default:'' }}" style="width: 150px; height: 150px; object-fit: cover; border-radius: 8px; display: block; margin: 0 auto;" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'150\' height=\'150\'%3E%3Crect fill=\'%23f0f0f0\' width=\'150\' height=\'150\'/%3E%3Ctext x=\'50%25\' y=\'50%25\' text-anchor=\'middle\' dy=\'.3em\' fill=\'%23999\' font-size=\'12\'%3E无图片%3C/text%3E%3C/svg%3E';">
+                                                        <img src="{{ row.img }}" alt="{{ row.name|default:'' }}" style="width: 90px; height: 90px; object-fit: cover; border-radius: 12px; display: block; margin: 0 auto; border: 1px solid #eceff3;" onerror="this.src='/static/assets/images/tree.jpg';this.style.width='90px';this.style.height='90px';">
                                                         {% else %}
-                                                        <div style="width: 150px; height: 150px; background-color: #f0f0f0; border-radius: 8px; display: flex; align-items: center; justify-content: center; margin: 0 auto;">
+                                                        <div style="width: 90px; height: 90px; background-color: #f5f7f6; border-radius: 12px; display: flex; align-items: center; justify-content: center; margin: 0 auto;">
                                                             <span style="color: #999; font-size: 12px;">无图片</span>
                                                         </div>
                                                         {% endif %}
@@ -732,13 +669,6 @@
                                                         <span style="color: #999;">0</span>
                                                         {% endif %}
                                                     </td>
-                                                    <td style="text-align: center;">
-                                                        {% if row.popularity %}
-                                                        <span>{{ row.popularity }}<i class="ti-star" style="color: #FF9800; margin-left: 5px;"></i></span>
-                                                        {% else %}
-                                                        <span style="color: #999;">0<i class="ti-star" style="color: #FF9800; margin-left: 5px;"></i></span>
-                                                        {% endif %}
-                                                    </td>
                                                 </tr>
                                                 {% endfor %}
                                             </tbody>
@@ -754,7 +684,7 @@
                     <div class="row">
                         <div class="col-lg-12">
                             <div class="footer">
-                                <p>知耘智能农业<span id="date-time"></span> <a href="#" class="page-refresh"></a></p>
+                                <p>知耘智农<span id="date-time"></span> <a href="#" class="page-refresh"></a></p>
                             </div>
                         </div>
                     </div>
@@ -793,6 +723,9 @@
             // 重新初始化，应用中文配置
             $('#bootstrap-data-table').DataTable({
                 "lengthMenu": [[10, 20, 50, -1], [10, 20, 50, "全部"]],
+                "lengthChange": false,
+                "searching": false,
+                "ordering": false,
                 "language": {
                     "sProcessing": "处理中...",
                     "sLengthMenu": "显示 _MENU_ 项结果",

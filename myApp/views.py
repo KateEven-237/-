@@ -1,6 +1,7 @@
 from datetime import datetime
 
 from django.shortcuts import render,redirect
+from django.core import signing
 from myApp.models import *
 from django.http import HttpResponseRedirect, JsonResponse
 from django.urls import reverse
@@ -39,72 +40,34 @@ def _qs_prefix(request):
     return params.urlencode()
 
 
-# LSTM 预测模块
-import sys
+# 旧版 LSTM / 随机森林已移除，保留占位以兼容未迁移的旧视图
 import os
-sys.path.append(os.path.join(os.path.dirname(os.path.dirname(__file__)), 'maichine_lstm'))
-try:
-    # 避免与下方视图函数 predict 同名导致覆盖，使用别名
-    from predict_lstm import predict as lstm_predict, get_available_categories, get_available_vegetables
-    LSTM_AVAILABLE = True
-    
-    def predict_future(veg_name, months):
-        """预测成交量的包装函数"""
-        result, error = lstm_predict("全部", veg_name, "trend" if months > 1 else "single", "volume", months)
-        if error:
-            return None, error
-        if result and result.volume is not None:
-            return {
-                'predictions': result.volume.tolist(),
-                'labels': result.labels,
-                'veg_name': result.veg_name,
-                'category': result.category
-            }, None
-        return None, "预测失败"
-    
-    def predict_price_future(veg_name, months):
-        """预测价格的包装函数"""
-        result, error = lstm_predict("全部", veg_name, "trend" if months > 1 else "single", "price", months)
-        if error:
-            return None, error
-        if result and result.price is not None:
-            return {
-                'predictions': result.price.tolist(),
-                'labels': result.labels,
-                'veg_name': result.veg_name,
-                'category': result.category
-            }, None
-        return None, "预测失败"
-    
-    def get_all_vegetables():
-        """获取所有蔬菜的包装函数"""
-        return get_available_vegetables("全部")
-    
-    def get_historical_data(veg_name, target_year=None, target_month=None):
-        """获取历史数据的包装函数（暂时返回空数据）"""
-        return None, "历史数据功能暂未实现"
-        
-except Exception as e:
-    print(f"LSTM 模块导入失败: {e}")
-    LSTM_AVAILABLE = False
-    
-    def predict_future(veg_name, months):
-        return None, "LSTM模块未加载"
-    
-    def predict_price_future(veg_name, months):
-        return None, "LSTM模块未加载"
-    
-    def get_available_categories():
-        return ["全部"]
-    
-    def get_available_vegetables(category="全部"):
-        return []
-    
-    def get_all_vegetables():
-        return []
-    
-    def get_historical_data(veg_name, target_year=None, target_month=None):
-        return None, "LSTM模块未加载"
+import time
+LSTM_AVAILABLE = False
+
+
+def predict_future(veg_name, months):
+    return None, "旧预测模块已移除，请使用销量预测页面"
+
+
+def predict_price_future(veg_name, months):
+    return None, "旧预测模块已移除，请使用行情分析页面"
+
+
+def get_available_categories():
+    return ["全部"]
+
+
+def get_available_vegetables(category="全部"):
+    return []
+
+
+def get_all_vegetables():
+    return []
+
+
+def get_historical_data(veg_name, target_year=None, target_month=None):
+    return None, "历史数据功能暂未实现"
 
 import json
 import csv
@@ -413,7 +376,7 @@ def table(request):
         })
 
     csv_file_path = os.path.join(os.path.dirname(os.path.dirname(__file__)),
-                                 'Visualization/Chongqing Vegetable data2023-2025.csv')
+                                 'localData/vegetable_monthly.csv')
     tableData = []
     available_years = []
     available_categories = []
@@ -422,7 +385,7 @@ def table(request):
     selected_category = request.GET.get('category', '')
 
     try:
-        encodings = ['utf-8', 'utf-8-sig', 'gbk', 'gb2312', 'gb18030']
+        encodings = ['utf-8-sig', 'utf-8', 'gbk', 'gb2312', 'gb18030']
         csv_data = None
 
         for encoding in encodings:
@@ -480,8 +443,8 @@ def table(request):
                                     'name': row.get('name', ''),
                                     'year': row.get('year', ''),
                                     'month': row.get('month', ''),
-                                    'min_price': row.get('min_price', ''),
-                                    'max_price': row.get('max_price', ''),
+                                    'min_price': row.get('minPrice', ''),
+                                    'max_price': row.get('maxPrice', ''),
                                     'volume': row.get('volume', ''),
                                     'orders': row.get('orders', ''),
                                     'hot_score': row.get('hot_score', ''),
@@ -511,33 +474,6 @@ def table(request):
         'available_years': available_years,
         'available_months': available_months,
         'available_categories': available_categories
-    })
-
-
-def getdata(request):
-    userInfo = _get_user(request)
-    if not userInfo:
-        return redirect('/myApp/login/')
-    
-    if request.method == 'POST':
-        if request.POST.get('defaultPath') != '':
-            defaultStart = request.POST.get('defaultStart')
-            defaultEnd = request.POST.get('defaultEnd')
-            defaultPath = request.POST.get('defaultPath')
-            print(defaultStart, defaultEnd, defaultPath)
-            spideeObj = spider()
-            spideeObj.page_get_data(int(defaultStart), int(defaultEnd), defaultPath)
-            messages.success(request,'爬取链接成功')
-            return HttpResponseRedirect('/myApp/getdata/')
-        else:
-            spideeObj = spider2()
-            print(request.POST.get('defaultFile'))
-            spideeObj.page_get_detail(request.POST.get('defaultFile'))
-            messages.success(request, '爬取详情成功')
-            return HttpResponseRedirect('/myApp/getdata/')
-
-    return render(request,'getdata.html',{
-        'userInfo':userInfo,
     })
 
 
@@ -586,12 +522,33 @@ def actChart(request):
     })
 
 
+def load_local_monthly_rows():
+    """读取 localData/vegetable_monthly.csv（2021–2026 全量月度数据），字段映射为老结构。"""
+    path = os.path.join(BASE_DIR, 'localData', 'vegetable_monthly.csv')
+    rows = []
+    for enc in ['utf-8-sig', 'utf-8', 'gbk']:
+        try:
+            with open(path, 'r', encoding=enc) as f:
+                for row in csv.DictReader(f):
+                    rows.append({
+                        'name': row.get('name'), 'category': row.get('category'),
+                        'year': row.get('year'), 'month': row.get('month'),
+                        'popularity': row.get('popularity'),
+                        'volume': row.get('volume'), 'orders': row.get('orders'),
+                        'min_price': row.get('minPrice'), 'max_price': row.get('maxPrice'),
+                    })
+            break
+        except (UnicodeDecodeError, FileNotFoundError):
+            continue
+    return rows
+
+
 def dashboard(request):
     """数据可视化大屏"""
     userInfo = _get_user(request)
     if not userInfo:
         return redirect('/myApp/login/')
-    csv_rows = load_chongqing_csv()
+    csv_rows = load_local_monthly_rows()
 
     # 处理空数据：直接返回安全占位，避免前端 JSON.parse 报错
     if not csv_rows:
@@ -605,6 +562,8 @@ def dashboard(request):
             'popularity_top10_json': json.dumps([], ensure_ascii=False),
             'heat_level_pie': json.dumps([], ensure_ascii=False),
             'heat_level_detail': json.dumps({}, ensure_ascii=False),
+            'category_heat': json.dumps([], ensure_ascii=False),
+            'price_change': json.dumps({'gainers': [], 'losers': []}, ensure_ascii=False),
             'month_options': list(range(1, 13)),
             'selected_month': datetime.now().month,
         }
@@ -635,15 +594,11 @@ def dashboard(request):
             'max_price': _to_float(row.get('max_price')),
         })
 
-    # 月份选择（仅按月，年份取该月最新年份）
+    # 大屏固定展示最新年月的数据（不提供月份切换）
     month_options = sorted(list(month_set)) if month_set else list(range(1, 12 + 1))
-    selected_month = request.GET.get('month')
-    try:
-        selected_month = int(selected_month) if selected_month is not None else (latest_month or datetime.now().month)
-    except ValueError:
-        selected_month = latest_month or datetime.now().month
+    selected_month = latest_month or datetime.now().month
     if selected_month not in month_options:
-        selected_month = latest_month or datetime.now().month
+        selected_month = month_options[-1] if month_options else datetime.now().month
 
     # 找到所选月份的最新年份
     month_years = [r['year'] for r in parsed_rows if r.get('month') == selected_month and r.get('year')]
@@ -672,13 +627,13 @@ def dashboard(request):
         hot_score = r['hot_score'] if r['hot_score'] is not None else (r['popularity'] or 0)
         top10_hot_scores.append(round(hot_score, 2))
 
-    # 热度等级分类（2025 年全年数据，用于热度分析饼图）
-    # 仅使用 2025 年的所有记录，避免受月份筛选影响
-    year_2025_rows = [r for r in parsed_rows if r.get('year') == 2025]
+    # 热度等级分类（最新年份全年数据，用于热度分析饼图）
+    # 仅使用最新年份的所有记录，避免受月份筛选影响
+    latest_year_rows = [r for r in parsed_rows if r.get('year') == latest_year]
     thresholds = [1, 2, 3, 4]
     level_names = ["等级1", "等级2", "等级3", "等级4", "等级5"]
     level_buckets = {name: [] for name in level_names}
-    for r in year_2025_rows:
+    for r in latest_year_rows:
         score = r.get('popularity') if r.get('popularity') is not None else r.get('hot_score')
         name = r.get('name') or '未知'
         if score is None:
@@ -725,9 +680,9 @@ def dashboard(request):
     heat_level_pie = [{'name': k, 'value': len(v)} for k, v in display_buckets.items()]
     heat_level_detail = display_buckets
 
-    # 成交量数据（2025 年全年，按蔬菜名称聚合 volume 与 orders）
+    # 成交量数据（最新月份，按蔬菜名称聚合 volume 与 orders）
     volume_agg = defaultdict(lambda: {'volume': 0.0, 'orders': 0.0})
-    for r in year_2025_rows:
+    for r in selected_rows:
         name = r.get('name') or '未知'
         vol = r.get('volume')
         ords = r.get('orders')
@@ -755,57 +710,31 @@ def dashboard(request):
             'orders': round(total_orders, 2),
         })
 
-    # 按全年成交量降序；图表展示全部蔬菜，滚动窗口轮播；跑马灯只取前 20 个
+    # 按本月成交量降序；图表展示全部蔬菜，滚动窗口轮播；跑马灯只取前 20 个
     volume_items_sorted = sorted(volume_items, key=lambda x: x['volume'], reverse=True)
     top_for_ticker = volume_items_sorted[:20]
-    volume_ticker = [f"{item['name']} · 年成交量 {item['volume']}" for item in top_for_ticker]
+    volume_ticker = [f"{item['name']} · 月成交量 {item['volume']}" for item in top_for_ticker]
     volume_chart = {
         'names': [item['name'] for item in volume_items_sorted],
         'volumes': [item['volume'] for item in volume_items_sorted],
         'orders': [item['orders'] for item in volume_items_sorted],
     }
 
-    # ===== 高热蔬菜列表：复用首页“重点推荐”决策结果 =====
-    # 优先使用 get_decision_advice_data() 中的 🟢 重点推荐 蔬菜，保证与首页一致
+    # ===== 高热蔬菜榜：取最新月份热度前 10 =====
     popularity_top10 = []
-    try:
-        decision_overview = get_decision_advice_data()
-    except Exception as _e:
-        decision_overview = None
-
-    if decision_overview and isinstance(decision_overview, dict):
-        overview_list = decision_overview.get('overview_list') or []
-        # 过滤出决策类型为“重点推荐”的蔬菜，最多取前 10 个
-        recommended_items = [
-            item for item in overview_list
-            if item.get('decision_type') == '重点推荐'
-        ]
-        for idx, item in enumerate(recommended_items[:10], start=1):
-            metrics = item.get('metrics') or {}
-            popularity_top10.append({
-                'rank': idx,
-                'name': item.get('vegetable_name') or '未知',
-                'category': item.get('category') or '其他',
-                # 使用决策模块中的平均热度分数，保持语义一致
-                'popularity': round(metrics.get('avg_hot_score') or 0, 2),
-                # 图片与首页重点推荐保持一致，前端用于显示缩略图
-                'img': item.get('img') or '',
-            })
-
-    # 如果决策数据不可用，兜底回退到原来的 Top10 热度逻辑，避免前端空数据
-    if not popularity_top10:
-        for idx, r in enumerate(top10_sorted, start=1):
-            popularity_top10.append({
-                'rank': idx,
-                'name': r.get('name') or '未知',
-                'category': r.get('category') or '其他',
-                'popularity': round(
-                    r.get('hot_score') if r.get('hot_score') is not None else (r.get('popularity') or 0),
-                    2
-                ),
-                # CSV 没有统一图片字段时，兜底为空字符串
-                'img': '',
-            })
+    for idx, r in enumerate(top10_sorted, start=1):
+        veg_name = r.get('name') or '未知'
+        local_path = os.path.join(BASE_DIR, 'static', 'vegImg', veg_name + '.jpg')
+        popularity_top10.append({
+            'rank': idx,
+            'name': veg_name,
+            'category': r.get('category') or '其他',
+            'popularity': round(
+                r.get('hot_score') if r.get('hot_score') is not None else (r.get('popularity') or 0),
+                2
+            ),
+            'img': ('/static/vegImg/%s.jpg' % veg_name) if os.path.exists(local_path) else '',
+        })
 
     # 概要卡片
     avg_price = None
@@ -820,9 +749,9 @@ def dashboard(request):
                 prices.append(r['max_price'])
         if prices:
             avg_price = round(sum(prices) / len(prices), 2)
-    # 概要卡片：本月热度最高固定展示为“菠菜”
+    # 概要卡片：本月热度最高取当月热度榜第一名（真实数据）
     summary_card = {
-        'top_hot': '菠菜',
+        'top_hot': (top10_sorted[0].get('name') if top10_sorted else '--'),
         'avg_price': f"{avg_price:.2f}" if avg_price is not None else '--'
     }
 
@@ -869,6 +798,44 @@ def dashboard(request):
         'mid_volume': round(sum(volume_refs) / len(volume_refs), 2) if volume_refs else 0
     }
 
+    # 品类热度对比（当月各品类平均热度，升序便于条形图顶部展示最高）
+    cat_heat = defaultdict(list)
+    for r in selected_rows:
+        score = r.get('popularity') if r.get('popularity') is not None else r.get('hot_score')
+        if score is not None and r.get('category'):
+            cat_heat[r['category']].append(float(score))
+    category_heat = sorted(
+        [{'category': c, 'avg_pop': round(sum(v) / len(v), 2), 'count': len(v)}
+         for c, v in cat_heat.items()],
+        key=lambda x: x['avg_pop'])
+
+    # 本月价格涨跌榜（环比上一月均价，涨幅/跌幅各取 TOP5）
+    prev_year, prev_month = (ref_year, selected_month - 1) if selected_month > 1 else (ref_year - 1, 12)
+    cur_prices, prev_prices = {}, {}
+    for r in parsed_rows:
+        price = None
+        if r['min_price'] is not None and r['max_price'] is not None:
+            price = (r['min_price'] + r['max_price']) / 2
+        elif r['min_price'] is not None:
+            price = r['min_price']
+        elif r['max_price'] is not None:
+            price = r['max_price']
+        if price is None:
+            continue
+        if r.get('year') == ref_year and r.get('month') == selected_month:
+            cur_prices[r['name']] = price
+        elif r.get('year') == prev_year and r.get('month') == prev_month:
+            prev_prices[r['name']] = price
+    changes = []
+    for name, cur in cur_prices.items():
+        prev = prev_prices.get(name)
+        if prev:
+            changes.append({'name': name, 'pct': round((cur - prev) / prev * 100, 1)})
+    price_change = {
+        'gainers': sorted([c for c in changes if c['pct'] > 0], key=lambda x: -x['pct'])[:5],
+        'losers': sorted([c for c in changes if c['pct'] < 0], key=lambda x: x['pct'])[:5],
+    }
+
     # 气象/土壤占位数据
     soil_map_data = {'points': []}
 
@@ -887,6 +854,8 @@ def dashboard(request):
         'popularity_top10': popularity_top10,
         'popularity_top10_json': json.dumps(popularity_top10, ensure_ascii=False),
         'value_matrix': json.dumps(value_matrix if value_points else {}, ensure_ascii=False),
+        'category_heat': json.dumps(category_heat, ensure_ascii=False),
+        'price_change': json.dumps(price_change, ensure_ascii=False),
         'soil_map_data': json.dumps(soil_map_data, ensure_ascii=False),
         'month_options': month_options,
         'selected_month': selected_month,
@@ -992,20 +961,71 @@ def register(request):
     return render(request, 'register.html')
 
 
+REMEMBER_COOKIE = 'zy_remember'
+REMEMBER_SALT = 'zy-remember-me'
+REMEMBER_AGE = 30 * 24 * 60 * 60  # 记住我有效期：30 天
+
+
+def _remember_value(username, password):
+    return signing.dumps({'u': username, 'p': password}, salt=REMEMBER_SALT)
+
+
+def _saved_credentials(request):
+    """读取“记住我”保存的账号密码，用于回填登录表单。"""
+    raw = request.COOKIES.get(REMEMBER_COOKIE)
+    if not raw:
+        return '', ''
+    try:
+        data = signing.loads(raw, salt=REMEMBER_SALT, max_age=REMEMBER_AGE)
+    except signing.BadSignature:
+        return '', ''
+    if not isinstance(data, dict):
+        return '', ''
+    return str(data.get('u') or ''), str(data.get('p') or '')
+
+
 def login(request):
     if request.method == 'POST':
-        username = request.POST.get('username')
-        password = request.POST.get('password')
-        
+        username = request.POST.get('username', '')
+        password = request.POST.get('password', '')
+        remember = bool(request.POST.get('remember'))
+
         try:
             user = User.objects.get(username=username, password=password)
-            request.session['username'] = username
-            request.session['user_id'] = user.id
-            return redirect('/myApp/home/')
         except User.DoesNotExist:
             messages.error(request, '用户名或密码错误')
-    
-    return render(request, 'login.html')
+            saved_user, _ = _saved_credentials(request)
+            return render(request, 'login.html', {
+                'saved_username': username or saved_user,
+                'saved_password': '',
+                'remember_checked': remember,
+            })
+
+        request.session['username'] = username
+        request.session['user_id'] = user.id
+        # 关闭浏览器即失效，下次启动在登录页点击登录再进入首页
+        request.session.set_expiry(0)
+
+        response = redirect('/myApp/home/')
+        if remember:
+            response.set_cookie(
+                REMEMBER_COOKIE, _remember_value(username, password),
+                max_age=REMEMBER_AGE, httponly=True, samesite='Lax')
+        else:
+            response.delete_cookie(REMEMBER_COOKIE)
+        return response
+
+    # 已登录直接进首页
+    if request.session.get('username') and User.objects.filter(
+            username=request.session['username']).exists():
+        return redirect('/myApp/home/')
+
+    saved_user, saved_pwd = _saved_credentials(request)
+    return render(request, 'login.html', {
+        'saved_username': saved_user,
+        'saved_password': saved_pwd,
+        'remember_checked': bool(saved_user),
+    })
 
 
 def market_analysis(request):
@@ -1073,18 +1093,6 @@ def get_tianji_data(request):
         }
     }
     return JsonResponse(data)
-
-
-def feature_intro(request):
-    """功能介绍页面"""
-    username = request.session.get('username')
-    userInfo = None
-    if username:
-        try:
-            userInfo = User.objects.get(username=username)
-        except User.DoesNotExist:
-            pass
-    return render(request, 'feature_intro.html', {'userInfo': userInfo})
 
 
 def detail(request, id):
@@ -1166,25 +1174,145 @@ def chat(request):
 
 
 def soil_data_api(request):
-    """提供硬件环境监测数据"""
-    return JsonResponse({
-        'success': True,
-        'data': {
-            "status": "disconnected",
-            "temperature": None,
-            "soil_humidity": None,
-            "air_humidity": None,
-            "ph": None,
-            "co2": None,
-            "timestamp": None,
-        },
-        'mqtt_connected': False
-    })
+    """提供硬件环境监测数据（STM32 → MQTT → 缓存）。"""
+    try:
+        from myApp import mqtt_service
+        d = mqtt_service.get_latest_soil_data()
+        mqtt_status = mqtt_service.get_mqtt_status()
+        return JsonResponse({
+            'success': True,
+            'data': {
+                'status': d.get('status'),
+                'temperature': d.get('temperature'),
+                'soil_humidity': d.get('humidity'),
+                'air_humidity': d.get('air_humidity'),
+                'ph': d.get('ph'),
+                'co2': d.get('co2'),
+                'last_update': d.get('last_update'),
+            },
+            'mqtt_connected': bool(mqtt_status.get('connected')),
+        })
+    except ImportError:
+        return JsonResponse({
+            'success': False,
+            'data': {'status': 'disconnected'},
+            'mqtt_connected': False,
+            'message': 'paho-mqtt 未安装',
+        })
 
 
 def mqtt_start_api(request):
-    """手动启动 MQTT 客户端"""
-    return JsonResponse({'success': True, 'message': 'MQTT 已启动/已在运行'})
+    """手动启动 MQTT 客户端（正常随 Django 自启，此处作为兜底）。"""
+    try:
+        from myApp import mqtt_service
+        mqtt_service.start_mqtt_client()
+        return JsonResponse({'success': True, 'message': 'MQTT 已启动/已在运行'})
+    except Exception as exc:
+        return JsonResponse({'success': False, 'message': str(exc)}, status=500)
+
+
+# 重庆全部 38 个区县（名称与 geojson 一致）及中心坐标
+CQ_DISTRICTS = [
+    ('渝中区', 106.570, 29.552), ('江北区', 106.533, 29.577), ('南岸区', 106.560, 29.523),
+    ('九龙坡区', 106.510, 29.497), ('沙坪坝区', 106.456, 29.541), ('大渡口区', 106.486, 29.481),
+    ('渝北区', 106.630, 29.720), ('北碚区', 106.396, 29.805), ('巴南区', 106.519, 29.381),
+    ('长寿区', 107.081, 29.857), ('涪陵区', 107.394, 29.703), ('永川区', 105.894, 29.355),
+    ('合川区', 106.280, 29.972), ('江津区', 106.259, 29.290), ('綦江区', 106.651, 29.030),
+    ('璧山区', 106.227, 29.593), ('铜梁区', 106.054, 29.849), ('潼南区', 105.839, 30.193),
+    ('荣昌区', 105.596, 29.413), ('大足区', 105.768, 29.702), ('万州区', 108.408, 30.807),
+    ('开州区', 108.415, 31.160), ('梁平区', 107.800, 30.675), ('黔江区', 108.770, 29.535),
+    ('武隆区', 107.760, 29.325), ('丰都县', 107.732, 29.863), ('垫江县', 107.335, 30.330),
+    ('忠县', 108.038, 30.303), ('云阳县', 108.697, 30.930), ('奉节县', 109.465, 31.019),
+    ('巫山县', 109.878, 31.074), ('巫溪县', 109.570, 31.400), ('城口县', 108.664, 31.948),
+    ('南川区', 107.099, 29.160),
+    ('石柱土家族自治县', 108.116, 30.006), ('秀山土家族苗族自治县', 108.990, 28.448),
+    ('酉阳土家族苗族自治县', 108.778, 28.846), ('彭水苗族土家族自治县', 108.173, 29.293),
+]
+
+
+def _cq_estimate_weather():
+    """实时接口不可用时的气候参考值：按月份与区县地形做确定性估算（非实时数据）。"""
+    import math
+    month = datetime.now().month
+    base_t = 17.0 + 8.2 * math.cos(2 * math.pi * (month - 7) / 12.0)
+    base_h = 76 + 8 * math.cos(2 * math.pi * (month - 1) / 12.0)
+    alt_adj = {
+        '城口县': -6.0, '巫溪县': -4.5, '酉阳土家族苗族自治县': -3.0, '黔江区': -2.5,
+        '石柱土家族自治县': -2.0, '秀山土家族苗族自治县': -2.0, '彭水苗族土家族自治县': -2.0,
+        '开州区': -1.5, '奉节县': -1.5, '武隆区': -1.5, '云阳县': -1.0, '巫山县': -1.0,
+    }
+    data = []
+    for idx, (name, lon, lat) in enumerate(CQ_DISTRICTS):
+        adj = alt_adj.get(name, 0.0)
+        seed = (idx * 37 + month * 11) % 9
+        t = round(base_t + adj + (seed - 4) * 0.4, 1)
+        h = int(round(min(94, max(42, base_h - adj * 1.2 + (seed - 4) * 1.2))))
+        data.append({'name': name, 'temperature': t, 'humidity': h})
+    return data
+
+
+def cq_weather_api(request):
+    """重庆 38 区县气象。
+
+    优先 open-meteo 实时数据（后端代理 + 10 分钟缓存）；
+    实时接口不可用时返回按月份/地形估算的气候参考值，保证大屏地图始终可渲染。
+    """
+    import requests as req
+    from django.core.cache import cache
+
+    cached = cache.get('cq_weather_live')
+    if cached:
+        return JsonResponse({'success': True, 'data': cached, 'source': 'live', 'cached': True})
+
+    # 忽略系统代理：本机代理未开启时 requests 会直接报 ProxyError
+    session = req.Session()
+    try:
+        session.trust_env = False
+        session.proxies = {}
+    except Exception:
+        pass
+
+    results = []
+    errors = []
+    deadline = time.time() + 12  # 总耗时上限，避免网络卡住拖慢页面
+    try:
+        for start in range(0, len(CQ_DISTRICTS), 10):
+            if time.time() >= deadline:
+                break
+            batch = CQ_DISTRICTS[start:start + 10]
+            lats = ','.join(str(d[2]) for d in batch)
+            lons = ','.join(str(d[1]) for d in batch)
+            url = ('https://api.open-meteo.com/v1/forecast?latitude=%s&longitude=%s'
+                   '&current=temperature_2m,relative_humidity_2m&timezone=Asia%%2FShanghai'
+                   % (lats, lons))
+            try:
+                timeout = max(2, min(8, deadline - time.time()))
+                resp = session.get(url, timeout=timeout)
+                resp.raise_for_status()
+                arr = resp.json()
+                if not isinstance(arr, list):
+                    arr = [arr]
+                for d, item in zip(batch, arr):
+                    cur = (item or {}).get('current') or {}
+                    t, h = cur.get('temperature_2m'), cur.get('relative_humidity_2m')
+                    if t is not None:
+                        results.append({'name': d[0], 'temperature': t, 'humidity': h})
+            except Exception as e:
+                errors.append(str(e))
+
+        if len(results) >= len(CQ_DISTRICTS) * 0.6:
+            cache.set('cq_weather_live', results, 600)
+            return JsonResponse({'success': True, 'data': results, 'source': 'live'})
+        raise ValueError('; '.join(errors[-2:]) or '有效气象数据不足')
+    except Exception as e:
+        print('[气象] 实时获取失败，改用气候参考值：%s' % e, flush=True)
+        est = _cq_estimate_weather()
+        return JsonResponse({
+            'success': True,
+            'data': est,
+            'source': 'estimate',
+            'message': str(e),
+        })
 
 
 def chongqing_map_api(request):

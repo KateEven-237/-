@@ -6,7 +6,7 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
-    <title>知耘智能农业</title>
+    <title>知耘智农</title>
 
     <!-- ================= Favicon ================== -->
 
@@ -15,10 +15,10 @@
     <link href="/static/assets/css/lib/themify-icons.css" rel="stylesheet">
     {#    <link href="/static/assets/css/lib/datatable/dataTables.bootstrap.min.css" rel="stylesheet" />#}
     {#    <link href="/static/assets/css/lib/datatable/buttons.bootstrap.min.css" rel="stylesheet" />#}
-    <link href="/static/assets/css/lib/menubar/sidebar.css" rel="stylesheet">
+    <link href="/static/assets/css/lib/menubar/sidebar.css?v=9" rel="stylesheet">
     <link href="/static/assets/css/lib/bootstrap.min.css" rel="stylesheet">
     <link href="/static/assets/css/lib/unix.css" rel="stylesheet">
-    <link href="/static/assets/css/style.css" rel="stylesheet">
+    <link href="/static/assets/css/style.css?v=9" rel="stylesheet">
 
     <style>
         /* 品牌文字样式 */
@@ -880,64 +880,9 @@
 
 <body>
 
-<div class="sidebar sidebar-hide-to-small sidebar-shrink sidebar-gestures">
-    <div class="nano">
-        <div class="nano-content">
-                <ul>
-                    <li class="label">主页</li>
-                    <li class=""><a href="/myApp/home/"><i class="ti-home"></i> 首页</a></li>
-                    <li class="label">数据浏览</li>
-                    <li><a href="/myApp/table/"><i class="ti-cup"></i> 蔬菜简览</a></li>
+{% include "agri_sidebar.html" %}
 
-                    <li class="label">数据分析</li>
-
-                    <li><a href="/myApp/dashboard/"><i class="ti-bar-chart"></i> 数据可视化大屏</a></li>
-                    <li><a href="/myApp/realtime/"><i class="ti-pulse"></i> 实时采集行情</a></li>
-                    <li class="label">词云图</li>
-                    <li class=""><a href="/myApp/wordCloud/"><i class="ti-cloud-up"></i> 蔬菜词云图</a></li>
-
-                             <li class="label">预测</li>
-                    <li><a href="/myApp/predict/"><i class="ti-calendar"></i> 销量预测</a></li>
-                    <li><a href="/myApp/marketAnalysis/"><i class="ti-stats-up"></i> 行情分析</a></li>
-                    <li class="label">ai助手</li>
-                        <li><a href="/myApp/chat/"><i class="ti-comments"></i> 知耘ai智能助手</a></li>
-                    <li class="label">个人信息</li>
-                    <li class="active"><a class="sidebar-sub-toggle"><i class="ti-pencil-alt"></i>修改个人信息 <span class="badge badge-primary"></span><span class="sidebar-collapse-icon ti-angle-down"></span></a>
-                        <ul>
-                            <li><a href="/myApp/editPassword/">修改密码</a></li>
-                        </ul>
-                    </li>
-                </ul>
-            </div>
-    </div>
-</div>
-<!-- /# sidebar -->
-
-<div class="header">
-    <div class="pull-left">
-        <div class="logo"><a href="#"><img class="brand-logo" src="/static/assets/images/zhiyunlogo2.png" alt="知耘智能农业標識" /><span class="brand-text">知耘智能农业</span></a></div>
-    </div>
-    <div class="pull-right p-r-15">
-        <ul>
-            <li class="header-icon dib"><img class="avatar-img" src="/static/assets/images/tree.jpg" alt=""/> <span
-                    class="user-avatar">{{ userInfo.username }} <i class="ti-angle-down f-s-10"></i></span>
-                <div class="drop-down dropdown-profile">
-                    <div class="dropdown-content-heading">
-                        <span class="text-left">{{ userInfo.username }}</span>
-                        <p class="trial-day">用户名</p>
-                    </div>
-                    <div class="dropdown-content-body">
-                        <ul>
-                            <li><a href="/myApp/editPassword/"><i class="ti-user"></i> <span>个人信息修改</span></a></li>
-                            <li><a href="/myApp/logOut/"><i class="ti-power-off"></i> <span>退出登录</span></a></li>
-                        </ul>
-                    </div>
-                </div>
-            </li>
-        </ul>
-    </div>
-</div>
-
+{% include "agri_header.html" %}
 
 <div class="content-wrap">
     <div class="main">
@@ -1127,7 +1072,7 @@
                 <div class="row">
                     <div class="col-lg-12">
                         <div class="footer">
-                            <p>知耘智能农业<span id="date-time"></span> <a href="#" class="page-refresh"></a>
+                            <p>知耘智农<span id="date-time"></span> <a href="#" class="page-refresh"></a>
                             </p>
                         </div>
                     </div>
