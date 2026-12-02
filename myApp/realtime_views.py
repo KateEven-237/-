@@ -76,7 +76,7 @@ def _is_logged_in(request):
 def realtime_page(request):
     if not _is_logged_in(request):
         return redirect("/myApp/login/")
-    return render(request, "realtime.html", {
+    return render(request, "realtime_new.html", {
         "userInfo": request.session.get("username"),
     })
 

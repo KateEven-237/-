@@ -1,0 +1,283 @@
+{% extends "agri_base.html" %}
+{% block title %}实时明细 · 知耘智农{% endblock %}
+
+{% block head %}
+<style>
+    .rt-head { display:flex; align-items:center; justify-content:space-between;
+        background:#fff; border-radius:18px; padding:16px 22px; margin-bottom:16px;
+        box-shadow:0 4px 18px rgba(20,60,40,.06); }
+    .rt-head h1 { font-size:20px; font-weight:800; color:#1b5e20; margin:0 0 3px; }
+    .rt-head .sub { font-size:12.5px; color:#7b8f83; }
+    .rt-head .crumb { font-size:12.5px; color:#94a89c; }
+    .rt-head .crumb b { color:#1f7a4d; font-weight:600; }
+
+    .kpi-row { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:16px; }
+    .kpi { background:#fff; border-radius:18px; padding:16px 20px;
+        box-shadow:0 4px 18px rgba(20,60,40,.06); }
+    .kpi .label { font-size:12.5px; color:#7b8f83; margin-bottom:7px; }
+    .kpi .value { font-size:24px; font-weight:800; color:#1f7a4d; line-height:1.1; }
+    .kpi .value small { font-size:12px; color:#8aa294; font-weight:400; margin-left:4px; }
+    .kpi .sub { font-size:12px; color:#93a79a; margin-top:6px; }
+    @media (max-width:1100px) { .kpi-row { grid-template-columns:repeat(2,1fr); } }
+
+    .panel { background:#fff; border-radius:18px; padding:18px 20px; margin-bottom:16px;
+        box-shadow:0 4px 18px rgba(20,60,40,.06); }
+    .panel h2 { font-size:15.5px; margin:0 0 12px; color:#24402f; font-weight:800; }
+    .panel h2 small { font-size:12px; color:#8aa294; font-weight:400; margin-left:8px; }
+    #trend { width:100%; height:280px; }
+
+    .toolbar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:14px; }
+    .toolbar input, .toolbar select {
+        height:42px; padding:0 14px; border:1px solid #e3ebe6; background:#fbfdfc;
+        border-radius:13px; font-size:13px; color:#2b3a31; outline:none; transition:.18s;
+    }
+    .toolbar input { width:300px; }
+    .toolbar input:focus, .toolbar select:focus {
+        border-color:#7fc39a; background:#fff; box-shadow:0 0 0 3px rgba(46,125,50,.10);
+    }
+    .toolbar button { height:42px; padding:0 18px; border:0; border-radius:13px;
+        background:#1f7a4d; color:#fff; font-size:13px; font-weight:600; cursor:pointer; }
+    .toolbar button.ghost { background:#eef5f0; color:#1f7a4d; }
+    .toolbar .count { margin-left:auto; color:#7b8f83; font-size:12.5px; }
+
+    table.live-table { width:100%; border-collapse:separate; border-spacing:0; font-size:13px; }
+    table.live-table thead th {
+        text-align:left; padding:12px; background:#f5faf7; color:#4b5f53;
+        font-weight:700; white-space:nowrap; position:sticky; top:0; z-index:2;
+    }
+    table.live-table thead th:first-child { border-radius:12px 0 0 12px; }
+    table.live-table thead th:last-child { border-radius:0 12px 12px 0; }
+    table.live-table tbody td { padding:11px 12px; border-bottom:1px solid #f2f7f4; vertical-align:middle; }
+    table.live-table tbody tr:hover td { background:#f9fdfb; }
+    .price { color:#d9480f; font-weight:700; white-space:nowrap; }
+    .tag { display:inline-block; font-size:11px; padding:2px 8px; border-radius:8px;
+        background:#e6f7ec; color:#1f7a4d; margin-left:6px; }
+    .tag.up { background:#fff1f0; color:#cf1322; }
+    .tag.down { background:#e8f7ee; color:#1f7a4d; }
+    .muted { color:#93a79a; }
+    .empty { text-align:center; color:#93a79a; padding:44px 0; }
+    .banner { display:none; background:#fff8e6; border:1px solid #f5d98b; color:#8a6d1f;
+        padding:11px 15px; border-radius:13px; font-size:13px; margin-bottom:14px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="rt-head">
+    <div>
+        <h1>实时明细</h1>
+        <div class="sub">重庆专区 · 数据源：重庆双福国际农贸城日报 + 惠农网重庆 + 农业农村部每日均价</div>
+    </div>
+    <div class="crumb">数据总览 / 蔬菜简览 / <b>实时明细</b></div>
+</div>
+
+{% include "live_band.html" %}
+
+<div class="banner" id="banner"></div>
+
+<div class="kpi-row">
+    <div class="kpi">
+        <div class="label">重庆在售品种</div>
+        <div class="value" id="kProducts">0<small>个</small></div>
+        <div class="sub">按官方 12 类归集</div>
+    </div>
+    <div class="kpi">
+        <div class="label">覆盖市场 / 产地</div>
+        <div class="value" id="kMarkets">0<small>个</small></div>
+        <div class="sub">双福农贸城等重庆市场</div>
+    </div>
+    <div class="kpi">
+        <div class="label">元/斤 均价</div>
+        <div class="value" id="kAvg">-</div>
+        <div class="sub">区间 <span id="kRange">-</span></div>
+    </div>
+    <div class="kpi">
+        <div class="label">最新行情日期</div>
+        <div class="value" id="kDate" style="font-size:19px;">-</div>
+        <div class="sub">源站发布后自动补采</div>
+    </div>
+</div>
+
+<div class="panel">
+    <h2>近 14 天走势 <small>每日采集条数 与 元/斤 均价</small></h2>
+    <div id="trend"></div>
+</div>
+
+<div class="panel">
+    <h2>重庆实时报价明细 <small>按行情日期倒序</small></h2>
+    <div class="toolbar">
+        <input id="kw" type="text" list="prodList" autocomplete="off"
+               placeholder="搜索品种 / 市场，输入即提示，如：番茄、莲藕、双福">
+        <datalist id="prodList"></datalist>
+        <select id="cat">
+            <option value="">全部品类</option>
+        </select>
+        <button class="ghost" id="refresh">立即刷新</button>
+        <span class="count" id="rowCount">0 条</span>
+    </div>
+    <div style="max-height:600px; overflow:auto;">
+        <table class="live-table">
+            <thead>
+            <tr>
+                <th>行情日期</th>
+                <th>品种</th>
+                <th>品类</th>
+                <th>价格</th>
+                <th>涨跌</th>
+                <th>市场 / 产地</th>
+            </tr>
+            </thead>
+            <tbody id="tbody">
+            <tr><td colspan="6" class="empty">加载中…</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    var API = '/myApp/api/realtime/';
+    var REFRESH_SECONDS = 30;
+    var countdown = REFRESH_SECONDS;
+    var allRows = [];
+    var chart = echarts.init(document.getElementById('trend'));
+    chart.setOption({
+        tooltip: { trigger: 'axis' },
+        legend: { data: ['采集条数', '元/斤 均价'], right: 10, top: 0 },
+        grid: { left: 56, right: 56, top: 42, bottom: 30 },
+        xAxis: { type: 'category', data: [], boundaryGap: false, axisLabel: { color: '#7b8f83' } },
+        yAxis: [
+            { type: 'value', name: '条数', axisLabel: { color: '#7b8f83' }, splitLine: { lineStyle: { color: '#eef3f0' } } },
+            { type: 'value', name: '元/斤', axisLabel: { color: '#7b8f83' }, splitLine: { show: false } }
+        ],
+        series: [
+            { name: '采集条数', type: 'bar', barWidth: 14, itemStyle: { color: '#a7d7bd' }, data: [] },
+            { name: '元/斤 均价', type: 'line', yAxisIndex: 1, smooth: true, symbolSize: 6,
+              lineStyle: { width: 2, color: '#1f7a4d' }, itemStyle: { color: '#1f7a4d' }, data: [] }
+        ]
+    });
+
+    function fmt(v) {
+        return (v === null || v === undefined) ? '-' : Number(v).toFixed(2);
+    }
+
+    function renderCards(d) {
+        document.getElementById('kProducts').innerHTML = (d.products || 0) + '<small>个</small>';
+        document.getElementById('kMarkets').innerHTML = (d.markets || 0) + '<small>个</small>';
+        document.getElementById('kAvg').innerHTML = fmt(d.avg_price) + '<small>元/斤</small>';
+        document.getElementById('kRange').textContent =
+            (d.min_price === null ? '-' : fmt(d.min_price) + ' ~ ' + fmt(d.max_price));
+        document.getElementById('kDate').textContent = d.last_date || '-';
+        var banner = document.getElementById('banner');
+        if (d.hint) { banner.textContent = d.hint; banner.style.display = 'block'; }
+        else { banner.style.display = 'none'; }
+    }
+
+    function renderTrend(d) {
+        chart.setOption({
+            xAxis: { data: d.trend.labels },
+            series: [{ data: d.trend.count }, { data: d.trend.avg }]
+        });
+    }
+
+    function fillCategories() {
+        var sel = document.getElementById('cat');
+        var seen = {}, cats = [];
+        allRows.forEach(function (r) {
+            if (r.category && !seen[r.category]) { seen[r.category] = 1; cats.push(r.category); }
+        });
+        cats.sort();
+        var cur = sel.value;
+        sel.innerHTML = '<option value="">全部品类</option>';
+        cats.forEach(function (c) {
+            var o = document.createElement('option');
+            o.value = c; o.textContent = c;
+            sel.appendChild(o);
+        });
+        if (cats.indexOf(cur) >= 0) sel.value = cur;
+    }
+
+    function fillProducts(names) {
+        var dl = document.getElementById('prodList');
+        dl.innerHTML = '';
+        (names || []).forEach(function (n) {
+            var o = document.createElement('option');
+            o.value = n;
+            dl.appendChild(o);
+        });
+    }
+
+    function renderRows(emptyText) {
+        var cat = document.getElementById('cat').value;
+        var rows = allRows.filter(function (r) { return !cat || r.category === cat; });
+        document.getElementById('rowCount').textContent = rows.length + ' 条';
+        var tbody = document.getElementById('tbody');
+        if (!rows.length) {
+            tbody.innerHTML = '<tr><td colspan="6" class="empty">' +
+                (emptyText || '没有匹配的数据，换个说法试试（如「西红柿」会自动匹配「番茄」）') + '</td></tr>';
+            return;
+        }
+        var html = '';
+        rows.forEach(function (r) {
+            var cls = '', txt = r.change;
+            if (r.change && r.change !== '-') {
+                cls = (r.change.indexOf('-') === 0) ? 'down' : 'up';
+            }
+            var tag = (r.change && r.change !== '-')
+                ? '<span class="tag ' + cls + '">' + r.change + '</span>' : '';
+            html += '<tr>' +
+                '<td class="muted">' + (r.date || '-') + '</td>' +
+                '<td><b>' + (r.product || '') + '</b>' + tag + '</td>' +
+                '<td class="muted">' + (r.category || '') + '</td>' +
+                '<td class="price">' + fmt(r.price) + ' <span class="muted">' + (r.unit || '') + '</span></td>' +
+                '<td class="muted">' + txt + '</td>' +
+                '<td>' + (r.place || '-') + '</td>' +
+                '</tr>';
+        });
+        tbody.innerHTML = html;
+    }
+
+    var timer = null;
+    function load(keepCat) {
+        var q = document.getElementById('kw').value.trim();
+        var url = API + '?limit=500' + (q ? '&q=' + encodeURIComponent(q) : '');
+        fetch(url, { credentials: 'same-origin' })
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                if (!d.success) {
+                    document.getElementById('banner').textContent = d.hint || '接口异常';
+                    document.getElementById('banner').style.display = 'block';
+                    return;
+                }
+                allRows = d.rows || [];
+                renderCards(d);
+                renderTrend(d);
+                fillProducts(d.product_names);
+                fillCategories();
+                renderRows(d.hint);
+            })
+            .catch(function () {
+                document.getElementById('banner').textContent = '接口请求失败，请检查服务是否运行';
+                document.getElementById('banner').style.display = 'block';
+            });
+    }
+
+    document.getElementById('kw').addEventListener('input', function () {
+        clearTimeout(timer);
+        timer = setTimeout(function () { load(); }, 350);
+    });
+    document.getElementById('cat').addEventListener('change', renderRows);
+    document.getElementById('refresh').addEventListener('click', function () {
+        countdown = REFRESH_SECONDS;
+        load();
+    });
+
+    setInterval(function () {
+        countdown -= 1;
+        if (countdown <= 0) { countdown = REFRESH_SECONDS; load(); }
+    }, 1000);
+
+    load();
+    window.addEventListener('resize', function () { chart.resize(); });
+</script>
+{% endblock %}
