@@ -146,37 +146,66 @@ def quote(request):
     try:
         conn = _conn()
         with conn.cursor() as cur:
+            # 同一天可能有多条（双福 + 全国均价），统一按「优先重庆双福」去重
             cur.execute("""
-                SELECT quote_date, price, unit, change_text, place, source, url
-                FROM market_quote WHERE product=%s
-                ORDER BY quote_date DESC LIMIT 1
+                SELECT quote_date, price, unit, change_text, place, source, url,
+                       CASE WHEN place LIKE '重庆%%' OR source IN ('cqnync','cnhnb_cq')
+                            THEN 0 ELSE 1 END AS pref
+                FROM market_quote
+                WHERE product=%s AND quote_date >= DATE_SUB(CURDATE(), INTERVAL 400 DAY)
+                ORDER BY quote_date DESC, pref ASC
             """, (product,))
-            last = cur.fetchone()
-            cur.execute("""
-                SELECT quote_date, price FROM market_quote
-                WHERE product=%s ORDER BY quote_date DESC LIMIT 30
-            """, (product,))
-            hist = list(cur.fetchall())
-            cur.execute("""
-                SELECT ROUND(AVG(price),2) avg_, ROUND(MIN(price),2) min_, ROUND(MAX(price),2) max_
-                FROM market_quote WHERE product=%s
-                  AND quote_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
-            """, (product,))
-            st = cur.fetchone()
-            cur.execute("""
-                SELECT quote_date, price FROM market_quote
-                WHERE product=%s AND quote_date >= DATE_SUB(CURDATE(), INTERVAL 60 DAY)
-                ORDER BY quote_date LIMIT 1
-            """, (product,))
-            prev = cur.fetchone()
+            rows = list(cur.fetchall())
         conn.close()
     except Exception as exc:
         return _err("数据库错误: %s" % exc)
 
-    if not last:
+    # 每天只留优先级最高的那条
+    by_date = {}
+    for r in rows:
+        d = str(r["quote_date"])
+        if d not in by_date:
+            by_date[d] = r
+    dates = sorted(by_date.keys(), reverse=True)
+    if not dates:
         return _err("暂无该品种行情：%s" % product)
 
-    hist.reverse()
+    # 默认用最新那天；但如果「重庆双福」的最新数据距今天不超过 7 天，
+    # 就用双福口径（智能体是重庆定位，双福价更有意义）
+    def _is_cq(r):
+        return (str(r["place"] or "").startswith("重庆")
+                or r["source"] in ("cqnync", "cnhnb_cq"))
+
+    last = by_date[dates[0]]
+    cq_dates = [d for d in dates if _is_cq(by_date[d])]
+    if cq_dates and (last["quote_date"] - by_date[cq_dates[0]]["quote_date"]).days <= 7:
+        cq = True
+    else:
+        cq = _is_cq(last)
+    scope = "重庆双福" if cq else "全国均价"
+
+    # 同一口径内重排，避免把双福价和全国均价混在一起算涨跌
+    same = {}
+    for r in rows:
+        if _is_cq(r) == cq:
+            d = str(r["quote_date"])
+            if d not in same:
+                same[d] = r
+    sdates = sorted(same.keys(), reverse=True)
+    if not sdates:
+        sdates, same = dates, by_date
+
+    last = same[sdates[0]]
+    hist = [same[d] for d in sdates[:30]][::-1]
+
+    prices_30 = [float(same[d]["price"]) for d in sdates[:30]]
+    st = {"avg_": sum(prices_30) / len(prices_30),
+          "min_": min(prices_30), "max_": max(prices_30)}
+
+    # 60 天前的那条（同口径、同一天已去重）
+    idx = min(len(sdates) - 1, 59)
+    prev = same[sdates[idx]] if idx > 0 else None
+
     change = None
     if prev and float(prev["price"]) > 0:
         change = round((float(last["price"]) - float(prev["price"])) / float(prev["price"]) * 100, 2)
@@ -185,12 +214,14 @@ def quote(request):
         product=product,
         matched_from=raw if raw != product else None,
         other_candidates=others,
+        scope=scope,
         last={"date": str(last["quote_date"]), "price": float(last["price"]),
               "unit": last["unit"] or "元/斤", "market": last["place"],
               "source": last["source"], "url": last["url"]},
         change_60d_pct=change,
-        stats_30d={"avg": float(st["avg_"] or 0), "min": float(st["min_"] or 0),
-                   "max": float(st["max_"] or 0)},
+        stats_30d={"avg": round(float(st["avg_"]), 2),
+                   "min": round(float(st["min_"]), 2),
+                   "max": round(float(st["max_"]), 2)},
         history=[{"date": str(h["quote_date"]), "price": float(h["price"])} for h in hist],
     )
 
