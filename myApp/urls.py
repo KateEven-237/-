@@ -3,11 +3,18 @@ from django.urls import path,include
 from myApp import views
 from myApp import realtime_views
 from myApp import volume_views
+from myApp import agent_views
 
 
 urlpatterns = [
     path("home/",views.home,name='home'),
     path("table/", views.table, name='table'),
+    path("api/agent/overview/", agent_views.overview, name='agent_overview'),
+    path("api/agent/quote/", agent_views.quote, name='agent_quote'),
+    path("api/agent/volume/", agent_views.volume, name='agent_volume'),
+    path("api/agent/forecast/", agent_views.forecast, name='agent_forecast'),
+    path("api/agent/product/", agent_views.product_info, name='agent_product'),
+    path("api/agent/search/", agent_views.search, name='agent_search'),
     path("volumeForecast/", volume_views.volume_forecast, name='volume_forecast'),
     path("api/volume-forecast/", volume_views.volume_forecast_api, name='volume_forecast_api'),
     path("getdata/", views.getdata, name='getdata'),
