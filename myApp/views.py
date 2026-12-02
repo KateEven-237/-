@@ -352,7 +352,7 @@ def table(request):
         for r in rows_page:
             r['img'] = _IMG_MAP.get(r.get('name') or '') or ''
 
-        return render(request, 'table_new.html', {
+        return render(request, 'table_live.html', {
             'userInfo': userInfo.username,
             'rows': rows_page,
             'scope': scope,
