@@ -1,0 +1,164 @@
+{% extends "agri_base.html" %}
+{% block title %}蔬菜简览 · 知耘智农{% endblock %}
+
+{% block head %}
+<style>
+    .tb-panel { background:#fff; border-radius:16px; padding:18px 20px; margin-bottom:18px;
+                box-shadow:0 2px 10px rgba(20,60,40,.06); }
+    .tb-title h1 { font-size:22px; color:#1b5e20; font-weight:800; margin:0 0 4px; }
+    .tb-title p { color:#7b8f83; font-size:12.5px; margin:0; }
+    .tb-cards { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:18px; }
+    .tb-card { background:#fff; border-radius:16px; padding:14px 18px; box-shadow:0 2px 10px rgba(20,60,40,.06); }
+    .tb-card .lb { font-size:12.5px; color:#7b8f83; margin-bottom:6px; }
+    .tb-card .vl { font-size:21px; font-weight:800; color:#1f7a4d; }
+    .tb-card .vl small { font-size:12px; font-weight:400; color:#8aa294; margin-left:3px; }
+    .tb-filter { display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; }
+    .tb-filter .fg { display:flex; flex-direction:column; gap:5px; }
+    .tb-filter label { font-size:12px; color:#6b7f73; font-weight:600; }
+    .tb-filter select, .tb-filter input { padding:8px 11px; border:1px solid #dfe7e2; border-radius:9px;
+        font-size:13px; color:#2b3a31; background:#fff; min-width:132px; }
+    .tb-filter input[type=text] { min-width:150px; }
+    .tb-btn { padding:9px 18px; border:0; border-radius:9px; background:#1f7a4d; color:#fff;
+        font-size:13px; font-weight:600; cursor:pointer; }
+    .tb-btn.ghost { background:#eef5f0; color:#1f7a4d; }
+    table.tb { width:100%; border-collapse:collapse; font-size:13px; }
+    table.tb th { background:#f3f8f5; color:#4b5f53; font-weight:700; text-align:left;
+        padding:11px 10px; border-bottom:1px solid #e6efe9; white-space:nowrap; }
+    table.tb td { padding:10px; border-bottom:1px solid #f0f5f2; vertical-align:middle; }
+    table.tb tr:hover td { background:#fafdfb; }
+    .tb-img { width:56px; height:56px; object-fit:cover; border-radius:10px;
+        border:1px solid #eef3f0; display:block; }
+    .tb-name { color:#1f7a4d; font-weight:700; }
+    .tb-price { color:#d9480f; font-weight:700; }
+    .tb-muted { color:#8aa294; }
+    .tb-pager { display:flex; justify-content:space-between; align-items:center;
+        padding-top:14px; font-size:13px; color:#6b7f73; }
+    .tb-pager a { padding:7px 15px; border-radius:8px; background:#eef5f0; color:#1f7a4d;
+        font-weight:600; text-decoration:none; }
+    .tb-pager a.dis { background:#f4f6f5; color:#b7c3bc; pointer-events:none; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="tb-panel">
+    <div class="tb-title">
+        <h1>蔬菜简览</h1>
+        <p>数据来自重庆双福国际农贸城日报等公开渠道的真实采集，同一品种同一天不同采集方各占一行</p>
+    </div>
+</div>
+
+<div class="tb-cards">
+    <div class="tb-card"><div class="lb">收录行情</div>
+        <div class="vl">{{ total_count }}<small>条</small></div></div>
+    <div class="tb-card"><div class="lb">本次筛选结果</div>
+        <div class="vl">{{ total }}<small>条</small></div></div>
+    <div class="tb-card"><div class="lb">最新采集</div>
+        <div class="vl" style="font-size:16px;">{{ last_collected }}</div></div>
+    <div class="tb-card"><div class="lb">当前均价</div>
+        <div class="vl">{{ avg_price }}<small>元/斤</small></div></div>
+</div>
+
+<div class="tb-panel">
+    <form class="tb-filter" method="get" action="/myApp/table/">
+        <input type="hidden" name="scope" value="{{ scope }}">
+        <div class="fg">
+            <label>品种</label>
+            <select name="product">
+                <option value="">全部品种</option>
+                {% for p in products %}
+                <option value="{{ p }}" {% if p == selected_product %}selected{% endif %}>{{ p }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="fg">
+            <label>品类</label>
+            <select name="category">
+                <option value="">全部品类</option>
+                {% for c in categories %}
+                <option value="{{ c }}" {% if c == selected_category %}selected{% endif %}>{{ c }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="fg">
+            <label>行情日期</label>
+            <select name="date">
+                <option value="">全部日期</option>
+                {% for d in dates|slice:":200" %}
+                <option value="{{ d }}" {% if d == selected_date %}selected{% endif %}>{{ d }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="fg">
+            <label>价格区间</label>
+            <select name="price">
+                <option value="">不限</option>
+                <option value="0-5" {% if selected_price == '0-5' %}selected{% endif %}>5 元以下</option>
+                <option value="5-10" {% if selected_price == '5-10' %}selected{% endif %}>5~10 元</option>
+                <option value="10-20" {% if selected_price == '10-20' %}selected{% endif %}>10~20 元</option>
+                <option value="20-50" {% if selected_price == '20-50' %}selected{% endif %}>20~50 元</option>
+                <option value="50+" {% if selected_price == '50+' %}selected{% endif %}>50 元以上</option>
+            </select>
+        </div>
+        <button class="tb-btn" type="submit">查询</button>
+        <a class="tb-btn ghost" href="/myApp/table/?scope={{ scope }}">重置</a>
+    </form>
+</div>
+
+<div class="tb-panel">
+    <div class="table-responsive">
+        <table class="tb">
+            <thead>
+                <tr>
+                    <th style="width:110px">行情日期</th>
+                    <th style="width:80px">图片</th>
+                    <th style="width:130px">品种</th>
+                    <th style="width:110px">品类</th>
+                    <th style="width:110px">价格</th>
+                    <th style="width:90px">涨跌</th>
+                    <th>市场 / 产地</th>
+                    <th style="width:100px">来源</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in rows %}
+                <tr>
+                    <td class="tb-muted">{{ r.date }}</td>
+                    <td>
+                        {% if r.img %}
+                        <img class="tb-img" src="{{ r.img }}" alt="{{ r.name }}"
+                             loading="lazy" onerror="this.style.display='none'">
+                        {% else %}
+                        <div class="tb-img" style="background:#f5f7f6;"></div>
+                        {% endif %}
+                    </td>
+                    <td class="tb-name">{{ r.name }}</td>
+                    <td>{{ r.category|default:"-" }}</td>
+                    <td class="tb-price">{{ r.price }}<span style="font-size:11px;color:#a0806f;"> 元/斤</span></td>
+                    <td class="tb-muted">{{ r.change|default:"-" }}</td>
+                    <td>{% if r.shop %}{{ r.shop }}{% else %}{{ r.region|default:"-" }}{% endif %}</td>
+                    <td class="tb-muted">{{ r.source|default:"-" }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="8" style="text-align:center;padding:40px;color:#8aa294;">没有符合条件的数据</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="tb-pager">
+        <div>共 {{ total }} 条，第 {{ page }} / {{ pages }} 页（每页 {{ page_size }} 条）</div>
+        <div style="display:flex;gap:8px;align-items:center;">
+            {% if page > 1 %}
+            <a href="/myApp/table/?{{ qs_prefix }}{% if qs_prefix %}&{% endif %}page={{ page|add:"-1" }}">上一页</a>
+            {% else %}
+            <a class="dis">上一页</a>
+            {% endif %}
+            {% if page < pages %}
+            <a href="/myApp/table/?{{ qs_prefix }}{% if qs_prefix %}&{% endif %}page={{ page|add:"1" }}">下一页</a>
+            {% else %}
+            <a class="dis">下一页</a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
