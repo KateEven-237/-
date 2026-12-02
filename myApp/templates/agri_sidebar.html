@@ -7,7 +7,13 @@
                 <li class="{% if request.path == '/myApp/home/' %}active{% endif %}"><a href="/myApp/home/"><i class="ti-home"></i> 首页</a></li>
 
                 <li class="label">数据浏览</li>
-                <li class="{% if request.path == '/myApp/table/' %}active{% endif %}"><a href="/myApp/table/"><i class="ti-cup"></i> 蔬菜简览</a></li>
+                <li class="{% if request.path == '/myApp/table/' or request.path == '/myApp/realtime/' %}active{% endif %}">
+                    <a class="sidebar-sub-toggle"><i class="ti-cup"></i> 蔬菜简览 <span class="sidebar-collapse-icon ti-angle-down"></span></a>
+                    <ul>
+                        <li class="{% if request.path == '/myApp/table/' %}active{% endif %}"><a href="/myApp/table/"><i class="ti-layout-list-thumb"></i> 行情列表</a></li>
+                        <li class="{% if request.path == '/myApp/realtime/' %}active{% endif %}"><a href="/myApp/realtime/"><i class="ti-pulse"></i> 实时明细</a></li>
+                    </ul>
+                </li>
 
                 <li class="label">数据分析</li>
                 <li class="{% if request.path == '/myApp/wordCloud/' %}active{% endif %}"><a href="/myApp/wordCloud/"><i class="ti-cloud-up"></i> 蔬菜词云图</a></li>

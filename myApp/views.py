@@ -293,6 +293,7 @@ def table(request):
     selected_date = request.GET.get('date', '')
     selected_category = request.GET.get('category', '')
     selected_price = request.GET.get('price', '')
+    selected_q = (request.GET.get('q') or '').strip()
     try:
         from utils import liveData
         # 指定日期时按日期查（历史数据也能翻到），否则取最近 3000 条（可翻页浏览全部）
@@ -332,6 +333,13 @@ def table(request):
             rows = [r for r in rows if r['category'] == selected_category]
         if selected_product:
             rows = [r for r in rows if r['name'] == selected_product]
+        if selected_q:
+            ql = selected_q.lower()
+            rows = [r for r in rows
+                    if ql in (r.get('name') or '').lower()
+                    or ql in (r.get('shop') or '').lower()
+                    or ql in (r.get('region') or '').lower()
+                    or ql in (r.get('category') or '').lower()]
         products = sorted({r['name'] for r in rows}) if rows else sorted(
             {r['name'] for r in live_rows})
 
@@ -352,18 +360,20 @@ def table(request):
         for r in rows_page:
             r['img'] = _IMG_MAP.get(r.get('name') or '') or ''
 
-        return render(request, 'table_live.html', {
+        return render(request, 'table_round.html', {
             'userInfo': userInfo.username,
             'rows': rows_page,
             'scope': scope,
             'dates': dates,
             'dates_json': json.dumps(dates, ensure_ascii=False),
+            'latest_date': (dates[0] if dates else ''),
             'categories': categories,
             'products': products,
             'selected_date': selected_date,
             'selected_category': selected_category,
             'selected_product': selected_product,
             'selected_price': selected_price,
+            'selected_q': selected_q,
             'page': page,
             'pages': pages,
             'total': total,

@@ -5,7 +5,7 @@
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>实时采集行情 · 知耘智能农业</title>
+    <title>实时明细 · 知耘智农</title>
 
     <link href="/static/assets/css/lib/font-awesome.min.css" rel="stylesheet">
     <link href="/static/assets/css/lib/themify-icons.css" rel="stylesheet">
@@ -116,35 +116,7 @@
 
 <body>
 
-    <div class="sidebar sidebar-hide-to-small sidebar-shrink sidebar-gestures">
-        <div class="nano">
-            <div class="nano-content">
-                <ul>
-                    <li class="label">主页</li>
-                    <li><a href="/myApp/home/"><i class="ti-home"></i> 首页</a></li>
-
-                    <li class="label">数据浏览</li>
-                    <li><a href="/myApp/table/"><i class="ti-cup"></i> 蔬菜简览</a></li>
-
-                    <li class="label">数据分析</li>
-                    <li><a href="/myApp/wordCloud/"><i class="ti-cloud-up"></i> 蔬菜词云图</a></li>
-                    <li><a href="/myApp/predict/"><i class="ti-calendar"></i> 蔬菜销量预测</a></li>
-                    <li><a href="/myApp/marketAnalysis/"><i class="ti-stats-up"></i> 蔬菜行情分析</a></li>
-                    <li><a href="/myApp/dashboard/"><i class="ti-bar-chart"></i> 数据可视化大屏</a></li>
-                    <li class="active"><a href="/myApp/realtime/"><i class="ti-pulse"></i> 实时采集行情</a></li>
-
-                    <li class="label">ai助手</li>
-                    <li><a href="/myApp/chat/"><i class="ti-comments"></i> 知耘智能助手</a></li>
-                    <li class="label">个人信息</li>
-                    <li><a class="sidebar-sub-toggle"><i class="ti-pencil-alt"></i>修改个人信息 <span class="badge badge-primary"></span><span class="sidebar-collapse-icon ti-angle-down"></span></a>
-                        <ul>
-                            <li><a href="/myApp/editPassword/">修改密码</a></li>
-                        </ul>
-                    </li>
-                </ul>
-            </div>
-        </div>
-    </div>
+    {% include "agri_sidebar.html" %}
     <!-- /# sidebar -->
 
     <div class="header">
@@ -178,7 +150,7 @@
                     <div class="col-lg-8 p-r-0 title-margin-right">
                         <div class="page-header">
                             <div class="page-title">
-                                <h1>实时采集行情
+                                <h1>实时明细
                                     <small style="font-size:12px;color:#7b8f83;font-weight:400;">
                                         重庆专区 · 数据源：重庆双福国际农贸城日报 + 惠农网重庆 + 农业农村部每日均价</small></h1>
                             </div>
