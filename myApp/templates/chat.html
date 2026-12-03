@@ -18,6 +18,16 @@
       height: 100vh;
     }
 
+    /* 页面背景：本地农田图，完整显示、不裁切 */
+    body {
+      background: #0b0f0c url('/static/assets/images/chat-bg.png') center center / contain no-repeat;
+    }
+
+    /* 让扣子聊天层透出背景图 */
+    #ai-container {
+      background: transparent !important;
+    }
+
     /* 强制隐藏底部输入框中的“选择文件”相关文字区域 */
     .coze-chat-input-upload-text,
     .coze-chat-input-upload-status {

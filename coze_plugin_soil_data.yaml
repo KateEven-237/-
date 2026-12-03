@@ -1,0 +1,77 @@
+# 扣子（Coze）自定义插件 OpenAPI 描述
+# 使用前：把 servers.url 改成你的公网 HTTPS 地址（扣子云端无法访问 localhost）
+# 若你给 /api/soil-data/ 加了 API Key，请在 components.securitySchemes 中启用并在接口上引用
+openapi: 3.0.0
+info:
+  title: 知耘硬件环境数据查询
+  version: 1.0.0
+  description: 查询 STM32 传感器经 MQTT 实时上报的农业环境数据，包括空气温度、空气湿度、土壤湿度、土壤 pH、CO2 及数据新鲜度。
+servers:
+  - url: https://soil.our-zyzn.asia
+paths:
+  /myApp/api/soil-data/:
+    get:
+      operationId: getLatestSoilData
+      summary: 获取最新硬件环境数据
+      description: 返回现场传感器最新一次上报的环境数据。当用户询问当前温度、湿度、土壤pH、CO2浓度或设备是否在线时调用。
+      parameters:
+        - name: device
+          in: query
+          required: false
+          description: 设备或地块编号。当前系统仅接入一台设备，可省略。
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 查询成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    description: 接口是否正常返回
+                  data:
+                    type: object
+                    description: 环境数据
+                    properties:
+                      status:
+                        type: string
+                        description: 数据状态。connected=2分钟内有新数据；expired=超过2分钟未更新；disconnected=设备离线
+                      temperature:
+                        type: number
+                        nullable: true
+                        description: 空气温度，单位摄氏度
+                      soil_humidity:
+                        type: number
+                        nullable: true
+                        description: 土壤湿度，百分比
+                      air_humidity:
+                        type: number
+                        nullable: true
+                        description: 空气湿度，百分比
+                      ph:
+                        type: number
+                        nullable: true
+                        description: 土壤 pH 值
+                      co2:
+                        type: number
+                        nullable: true
+                        description: 二氧化碳浓度，ppm
+                      last_update:
+                        type: string
+                        nullable: true
+                        description: 最近一次数据上报时间，格式 YYYY-MM-DD HH:mm:ss
+                  mqtt_connected:
+                    type: boolean
+                    description: 后端服务与 MQTT Broker 的连接状态
+# 可选鉴权（推荐公网暴露后开启）：
+# components:
+#   securitySchemes:
+#     apiKey:
+#       type: apiKey
+#       in: header
+#       name: X-API-Key
+# security:
+#   - apiKey: []

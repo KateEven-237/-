@@ -20,6 +20,6 @@ from myApp import agri_pages
 
 urlpatterns = [
     path("admin/", admin.site.urls),
-    path("", agri_pages.root, name='root'),
+    path("", agri_pages.landing, name='landing'),
     path('myApp/',include('myApp.urls'))
 ]

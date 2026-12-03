@@ -58,6 +58,31 @@ def root(request):
     return redirect("/myApp/login/")
 
 
+def landing(request):
+    """网站门户首页（无需登录），展示实时行情概览与平台能力。"""
+    user = _user(request)
+    df = _dataset()
+    latest_ym = df["ym"].max()
+    latest = df[df["ym"] == latest_ym]
+    prev = df[df["ym"] == latest_ym - pd.DateOffset(months=1)]
+    p_now = latest.set_index("name")["avgPrice"]
+    p_prev = prev.set_index("name")["avgPrice"]
+    common = p_now.index.intersection(p_prev.index)
+    recs = _recommendations()["items"]
+    kpis = {
+        "dataMonth": latest_ym.strftime("%Y-%m"),
+        "avgPrice": round(float(latest["avgPrice"].mean()), 2),
+        "priceMoM": _metric_text(latest["avgPrice"].mean(), prev["avgPrice"].mean()),
+        "volumeWanTon": round(float(latest["volume"].sum()) / 1e7, 1),
+        "volumeMoM": _metric_text(latest["volume"].sum(), prev["volume"].sum()),
+        "upCount": int((p_now[common] > p_prev[common]).sum()) if len(common) else 0,
+        "upTotal": int(len(common)),
+        "recommendCount": sum(1 for x in recs if x["level"] == "重点推荐"),
+        "topRecs": recs[:3],
+    }
+    return render(request, "landing.html", {"userInfo": user, "kpis": kpis})
+
+
 def _metric_text(cur, base):
     if base in (0, None):
         return "—"
