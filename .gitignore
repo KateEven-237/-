@@ -25,3 +25,7 @@ backup/
 
 # 导出的 Excel/CSV（临时文件）
 导出/
+
+# 临时测试文件
+spark/_*.csv
+spark/_*.py
