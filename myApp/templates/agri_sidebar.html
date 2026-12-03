@@ -7,13 +7,8 @@
                 <li class="{% if request.path == '/myApp/home/' %}active{% endif %}"><a href="/myApp/home/"><i class="ti-home"></i> 首页</a></li>
 
                 <li class="label">数据浏览</li>
-                <li class="{% if request.path == '/myApp/table/' or request.path == '/myApp/realtime/' %}active{% endif %}">
-                    <a class="sidebar-sub-toggle"><i class="ti-cup"></i> 蔬菜简览 <span class="sidebar-collapse-icon ti-angle-down"></span></a>
-                    <ul>
-                        <li class="{% if request.path == '/myApp/table/' %}active{% endif %}"><a href="/myApp/table/"><i class="ti-layout-list-thumb"></i> 行情列表</a></li>
-                        <li class="{% if request.path == '/myApp/realtime/' %}active{% endif %}"><a href="/myApp/realtime/"><i class="ti-pulse"></i> 实时明细</a></li>
-                    </ul>
-                </li>
+                <li class="{% if request.path == '/myApp/table/' %}active{% endif %}"><a href="/myApp/table/"><i class="ti-layout-list-thumb"></i> 行情列表</a></li>
+                <li class="{% if request.path == '/myApp/realtime/' %}active{% endif %}"><a href="/myApp/realtime/"><i class="ti-pulse"></i> 实时明细</a></li>
 
                 <li class="label">数据分析</li>
                 <li class="{% if request.path == '/myApp/wordCloud/' %}active{% endif %}"><a href="/myApp/wordCloud/"><i class="ti-cloud-up"></i> 蔬菜词云图</a></li>
@@ -38,7 +33,7 @@
 </div>
 
 <style>
-    /* ===== 奶蛙助手：导航栏左下角待机形象（可拖动） ===== */
+    /* ===== 农蛙助手：导航栏左下角待机形象（可拖动） ===== */
     .zy-mascot {
         position: fixed;
         left: 0;
@@ -124,15 +119,16 @@
     .zy-mascot-hint {
         display: none;
     }
-    /* 右键动作菜单：一个动作一个框，从上到下排列 */
+    /* 右键菜单：对话 / 动作 */
     .zy-mascot-menu {
         position: fixed; z-index: 2400; display: none;
-        grid-template-columns: 132px; gap: 6px; padding: 8px;
+        flex-direction: column; gap: 6px; width: 132px; padding: 8px;
         background: #ffffff; border: 1px solid #c8e6c9; border-radius: 12px;
         box-shadow: 0 12px 28px rgba(27, 94, 32, .18);
-        font-size: 13px; color: #2e5b3a;
+        font-size: 13px; color: #2e5b3a; box-sizing: border-box;
     }
     .zy-mascot-menu button {
+        position: relative;
         display: flex; align-items: center; justify-content: center;
         height: 38px; padding: 0 8px;
         border: 1px solid #cfe8d2; border-radius: 8px; background: #fbfefc;
@@ -142,6 +138,131 @@
     .zy-mascot-menu button:hover {
         background: #e8f5e9; border-color: #8bc34a; color: #1b5e20;
     }
+    .zy-menu-arrow {
+        position: absolute; right: 9px; top: 50%; transform: translateY(-50%);
+        font-size: 10px; color: #93a79b; transition: transform .15s ease;
+    }
+    .zy-mascot-menu button.open .zy-menu-arrow { transform: translateY(-50%) rotate(90deg); }
+    .zy-mascot-submenu {
+        display: none; flex-direction: column; gap: 6px;
+        padding-top: 6px; border-top: 1px dashed #dcebe0;
+    }
+    .zy-mascot-submenu.open { display: flex; }
+    /* 农蛙对话气泡 */
+    .zy-mascot-chat {
+        position: fixed; z-index: 2500; display: none;
+        width: 320px; max-width: calc(100vw - 16px);
+        height: 400px; max-height: calc(100vh - 16px);
+    }
+    .zy-chat-bubble {
+        position: relative; display: flex; flex-direction: column;
+        width: 100%; height: 100%; overflow: hidden;
+        background: #ffffff; border: 1px solid #c8e6c9; border-radius: 18px;
+        box-shadow: 0 18px 38px rgba(27, 94, 32, .2);
+        font-size: 13px; color: #2e5b3a;
+    }
+    /* 气泡尖角：根据弹窗相对农蛙的位置自动切换方向 */
+    .zy-mascot-chat::before,
+    .zy-mascot-chat::after {
+        content: ''; position: absolute; width: 0; height: 0; border: 11px solid transparent;
+    }
+    .zy-mascot-chat::after { border-width: 9px; }
+    .zy-mascot-chat.zy-tail-left::before {
+        left: -22px; top: var(--tail-y, 50%); margin-top: -11px; border-right-color: #c8e6c9;
+    }
+    .zy-mascot-chat.zy-tail-left::after {
+        left: -18px; top: var(--tail-y, 50%); margin-top: -9px; border-right-color: #fbfefc;
+    }
+    .zy-mascot-chat.zy-tail-right::before {
+        right: -22px; top: var(--tail-y, 50%); margin-top: -11px; border-left-color: #c8e6c9;
+    }
+    .zy-mascot-chat.zy-tail-right::after {
+        right: -18px; top: var(--tail-y, 50%); margin-top: -9px; border-left-color: #fbfefc;
+    }
+    .zy-mascot-chat.zy-tail-top::before {
+        top: -22px; left: var(--tail-x, 50%); margin-left: -11px; border-bottom-color: #c8e6c9;
+    }
+    .zy-mascot-chat.zy-tail-top::after {
+        top: -18px; left: var(--tail-x, 50%); margin-left: -9px; border-bottom-color: #fbfefc;
+    }
+    .zy-mascot-chat.zy-tail-bottom::before {
+        bottom: -22px; left: var(--tail-x, 50%); margin-left: -11px; border-top-color: #c8e6c9;
+    }
+    .zy-mascot-chat.zy-tail-bottom::after {
+        bottom: -18px; left: var(--tail-x, 50%); margin-left: -9px; border-top-color: #fbfefc;
+    }
+    .zy-chat-tools {
+        position: absolute; top: 8px; right: 8px; z-index: 2;
+        display: flex; gap: 4px;
+    }
+    .zy-chat-tools button {
+        display: flex; align-items: center; justify-content: center;
+        width: 24px; height: 24px; padding: 0;
+        border: 1px solid #d7ebdb; border-radius: 50%;
+        background: rgba(255, 255, 255, .92);
+        font-size: 13px; line-height: 1; color: #4b6b59; cursor: pointer;
+    }
+    .zy-chat-tools button:hover { background: #e8f5e9; border-color: #8bc34a; color: #1b5e20; }
+    .zy-chat-x {
+        padding: 2px 4px; border: none; background: transparent;
+        font-size: 18px; line-height: 1; color: #93a79b; cursor: pointer;
+    }
+    .zy-chat-x:hover { color: #1b5e20; }
+    .zy-chat-body {
+        flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
+        padding: 40px 12px 12px; background: #fbfefc;
+    }
+    .zy-msg {
+        max-width: 84%; padding: 8px 10px; border-radius: 12px;
+        line-height: 1.55; white-space: pre-wrap; word-break: break-word;
+    }
+    .zy-msg.bot { align-self: flex-start; background: #eef7f0; border-bottom-left-radius: 4px; }
+    .zy-msg.me { align-self: flex-end; background: #2e7d32; color: #fff; border-bottom-right-radius: 4px; }
+    .zy-msg.typing { color: #8aa294; }
+    .zy-chat-foot {
+        flex: 0 0 auto; display: flex; gap: 8px; padding: 10px;
+        background: #fff; border-top: 1px solid #e3f1e6;
+    }
+    .zy-chat-foot input {
+        flex: 1; min-width: 0; height: 34px; padding: 0 10px;
+        border: 1px solid #d9e6dc; border-radius: 9px;
+        font-size: 13px; color: #2e5b3a; outline: none;
+    }
+    .zy-chat-foot input:focus { border-color: #8bc34a; box-shadow: 0 0 0 3px rgba(46, 125, 50, .1); }
+    .zy-chat-foot button {
+        height: 34px; padding: 0 14px; border: none; border-radius: 9px;
+        background: #2e7d32; color: #fff; font-size: 13px; cursor: pointer;
+    }
+    .zy-chat-foot button:disabled { opacity: .55; cursor: default; }
+    /* 对话记录抽屉 */
+    .zy-chat-history {
+        position: absolute; inset: 0; z-index: 3; display: none;
+        flex-direction: column; background: #ffffff;
+    }
+    .zy-chat-history.open { display: flex; }
+    .zy-chat-history-head {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 10px 12px; border-bottom: 1px solid #e3f1e6;
+        font-weight: 700; color: #1b5e20;
+    }
+    .zy-chat-history-list { flex: 1; overflow-y: auto; padding: 8px; }
+    .zy-hist-item {
+        position: relative; padding: 9px 30px 9px 10px; border-radius: 10px; cursor: pointer;
+    }
+    .zy-hist-item:hover { background: #f2faf4; }
+    .zy-hist-item.active { background: #e8f5e9; }
+    .zy-hist-title {
+        font-size: 13px; color: #2e5b3a;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .zy-hist-time { font-size: 11px; color: #93a79b; margin-top: 3px; }
+    .zy-hist-del {
+        position: absolute; right: 5px; top: 50%; transform: translateY(-50%);
+        padding: 2px 4px; border: none; background: transparent;
+        font-size: 15px; color: #b7c6bc; cursor: pointer;
+    }
+    .zy-hist-del:hover { color: #d9534f; }
+    .zy-hist-empty { padding: 24px 0; text-align: center; font-size: 12px; color: #93a79b; }
     /* 侧边栏收起时：形象缩小并居中于窄栏 */    body.sidebar-hide .zy-mascot[data-docked="1"] { width: 56px; height: 54px; }
     body.sidebar-hide .zy-mascot[data-docked="1"] .zy-mascot-hint { display: none; }
 
@@ -191,17 +312,43 @@
     }
 </style>
 
-<div class="zy-mascot" id="zyMascot" data-docked="1" data-boot="{% zy_boot_id %}" title="知耘奶蛙 · 按住可以拖到任意位置">
+<div class="zy-mascot" id="zyMascot" data-docked="1" data-boot="{% zy_boot_id %}" title="知耘农蛙 · 按住可以拖到任意位置">
     <div class="zy-mascot-lift" id="zyMascotLift">
         <div class="zy-mascot-idle" id="zyMascotIdle">
             <img class="zy-mascot-img" id="zyMascotImg"
-                 src="/static/assets/images/mascot_farmer.png" alt="知耘奶蛙" draggable="false">
+                 src="/static/assets/images/mascot_farmer.png" alt="知耘农蛙" draggable="false">
             <img class="zy-mascot-move" id="zyMascotMove" alt="" aria-hidden="true" draggable="false">
         </div>
     </div>
 </div>
 
-<div class="zy-mascot-menu" id="zyMascotMenu" role="menu"></div>
+<div class="zy-mascot-menu" id="zyMascotMenu" role="menu">
+    <button type="button" id="zyMascotChatBtn">对话</button>
+    <button type="button" id="zyMascotActionBtn">动作<span class="zy-menu-arrow">▸</span></button>
+    <div class="zy-mascot-submenu" id="zyMascotActions"></div>
+</div>
+
+<div class="zy-mascot-chat" id="zyMascotChat" role="dialog" aria-label="农蛙助手">
+    <div class="zy-chat-bubble">
+        <div class="zy-chat-tools">
+            <button type="button" id="zyChatNew" title="新建对话">＋</button>
+            <button type="button" id="zyChatHistoryBtn" title="对话记录">☰</button>
+            <button type="button" id="zyChatClose" title="关闭" aria-label="关闭">×</button>
+        </div>
+        <div class="zy-chat-body" id="zyChatBody"></div>
+        <div class="zy-chat-foot">
+            <input type="text" id="zyChatInput" maxlength="500" placeholder="问问行情、销量或预测…" autocomplete="off">
+            <button type="button" id="zyChatSend">发送</button>
+        </div>
+        <div class="zy-chat-history" id="zyChatHistoryPanel">
+            <div class="zy-chat-history-head">
+                <span>对话记录</span>
+                <button type="button" class="zy-chat-x" id="zyHistoryClose" aria-label="关闭记录">×</button>
+            </div>
+            <div class="zy-chat-history-list" id="zyChatHistoryList"></div>
+        </div>
+    </div>
+</div>
 
 <script>
 (function () {
@@ -370,8 +517,11 @@
         });
     }, 3000);
 
-    // ---------- 右键动作菜单 ----------
+    // ---------- 右键菜单：对话 / 动作 ----------
     var menuEl = document.getElementById('zyMascotMenu');
+    var submenuEl = document.getElementById('zyMascotActions');
+    var actionBtn = document.getElementById('zyMascotActionBtn');
+    var menuChatBtn = document.getElementById('zyMascotChatBtn');
     var MENU_ACTIONS = [
         { label: '说话', src: MOVE_ACTIONS[1].src, ms: MOVE_ACTIONS[1].ms },
         { label: '思考', src: MOVE_ACTIONS[3].src, ms: MOVE_ACTIONS[3].ms },
@@ -382,7 +532,7 @@
     var menuBuilt = false;
 
     function buildMenu() {
-        if (!menuEl || menuBuilt) { return; }
+        if (!submenuEl || menuBuilt) { return; }
         menuBuilt = true;
         MENU_ACTIONS.forEach(function (a) {
             var b = document.createElement('button');
@@ -394,43 +544,87 @@
                 closeMenu();
                 playAction(a);
             });
-            menuEl.appendChild(b);
+            submenuEl.appendChild(b);
         });
+    }
+
+    function placePanel(node, withTail) {
+        if (!node) { return; }
+        var w = node.offsetWidth;
+        var h = node.offsetHeight;
+        var gap = 10;
+        var r = el.getBoundingClientRect();
+        var vw = window.innerWidth;
+        var vh = window.innerHeight;
+        var left, top, side;
+        // 优先贴在农蛙右侧；右侧放不下就放左侧；两侧都不行再放到上方/下方，避免遮挡形象
+        if (r.right + gap + w <= vw - 8) {
+            left = r.right + gap;
+            top = r.top + r.height / 2 - h / 2;
+            side = 'left';
+        } else if (r.left - gap - w >= 8) {
+            left = r.left - gap - w;
+            top = r.top + r.height / 2 - h / 2;
+            side = 'right';
+        } else if (r.top - gap - h >= 8) {
+            left = r.left + r.width / 2 - w / 2;
+            top = r.top - gap - h;
+            side = 'bottom';
+        } else {
+            left = r.left + r.width / 2 - w / 2;
+            top = r.bottom + gap;
+            side = 'top';
+        }
+        left = Math.max(8, Math.min(left, vw - w - 8));
+        top = Math.max(8, Math.min(top, vh - h - 8));
+        node.style.left = left + 'px';
+        node.style.top = top + 'px';
+
+        if (withTail) {
+            node.classList.remove('zy-tail-left', 'zy-tail-right', 'zy-tail-top', 'zy-tail-bottom');
+            node.classList.add('zy-tail-' + side);
+            // 尖角对准农蛙中心
+            var ty = Math.max(20, Math.min(h - 20, (r.top + r.height / 2) - top));
+            var tx = Math.max(20, Math.min(w - 20, (r.left + r.width / 2) - left));
+            node.style.setProperty('--tail-y', ty + 'px');
+            node.style.setProperty('--tail-x', tx + 'px');
+        }
+    }
+
+    function toggleActions(ev) {
+        if (ev) { ev.stopPropagation(); }
+        if (!submenuEl) { return; }
+        var open = !submenuEl.classList.contains('open');
+        submenuEl.classList.toggle('open', open);
+        if (actionBtn) { actionBtn.classList.toggle('open', open); }
+        placePanel(menuEl);
     }
 
     function openMenu() {
         if (!menuEl) { return; }
         buildMenu();
-        menuEl.style.display = 'grid';
-        menuEl.style.left = '0px';
-        menuEl.style.top = '0px';
-        var w = menuEl.offsetWidth;
-        var h = menuEl.offsetHeight;
-        var gap = 10;
-        var r = el.getBoundingClientRect();
-        var vw = window.innerWidth;
-        var vh = window.innerHeight;
-        var left, top;
-        // 优先贴在奶蛙右侧；右侧放不下就放左侧；两侧都不行再放到上方/下方，避免遮挡形象
-        if (r.right + gap + w <= vw - 8) {
-            left = r.right + gap;
-            top = r.top + r.height / 2 - h / 2;
-        } else if (r.left - gap - w >= 8) {
-            left = r.left - gap - w;
-            top = r.top + r.height / 2 - h / 2;
-        } else if (r.top - gap - h >= 8) {
-            left = r.left + r.width / 2 - w / 2;
-            top = r.top - gap - h;
-        } else {
-            left = r.left + r.width / 2 - w / 2;
-            top = r.bottom + gap;
-        }
-        menuEl.style.left = Math.max(8, Math.min(left, vw - w - 8)) + 'px';
-        menuEl.style.top = Math.max(8, Math.min(top, vh - h - 8)) + 'px';
+        closeChat();
+        if (submenuEl) { submenuEl.classList.remove('open'); }
+        if (actionBtn) { actionBtn.classList.remove('open'); }
+        menuEl.style.display = 'flex';
+        placePanel(menuEl);
     }
 
     function closeMenu() {
+        if (submenuEl) { submenuEl.classList.remove('open'); }
+        if (actionBtn) { actionBtn.classList.remove('open'); }
         if (menuEl) { menuEl.style.display = 'none'; }
+    }
+
+    if (menuChatBtn) {
+        menuChatBtn.addEventListener('click', function (ev) {
+            ev.stopPropagation();
+            closeMenu();
+            openChat();
+        });
+    }
+    if (actionBtn) {
+        actionBtn.addEventListener('click', toggleActions);
     }
 
     el.addEventListener('contextmenu', function (e) {
@@ -439,9 +633,262 @@
         openMenu();
     });
     document.addEventListener('click', closeMenu);
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeMenu(); } });
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') { closeMenu(); closeChat(); }
+    });
     window.addEventListener('scroll', closeMenu, true);
-    window.addEventListener('resize', closeMenu);
+    window.addEventListener('resize', function () {
+        closeMenu();
+        if (chatEl && chatEl.style.display === 'flex') { placePanel(chatEl, true); }
+    });
+
+    // ---------- 农蛙 AI 对话 ----------
+    var chatEl = document.getElementById('zyMascotChat');
+    var chatBody = document.getElementById('zyChatBody');
+    var chatInput = document.getElementById('zyChatInput');
+    var chatSend = document.getElementById('zyChatSend');
+    var chatCloseBtn = document.getElementById('zyChatClose');
+    var chatNewBtn = document.getElementById('zyChatNew');
+    var chatHistoryBtn = document.getElementById('zyChatHistoryBtn');
+    var historyPanel = document.getElementById('zyChatHistoryPanel');
+    var historyList = document.getElementById('zyChatHistoryList');
+    var historyCloseBtn = document.getElementById('zyHistoryClose');
+    var chatBusy = false;
+
+    var CHAT_KEY = 'zy_mascot_chats_v1_{{ request.session.username|default:""|escapejs }}';
+    var chats = [];
+    var activeChatId = null;
+
+    function makeChat() {
+        return {
+            id: 'c' + Date.now() + Math.floor(Math.random() * 1000),
+            title: '新对话',
+            createdAt: Date.now(),
+            updatedAt: Date.now(),
+            messages: []
+        };
+    }
+
+    function loadChats() {
+        try {
+            var arr = JSON.parse(localStorage.getItem(CHAT_KEY) || '[]');
+            if (Object.prototype.toString.call(arr) === '[object Array]') { chats = arr; }
+        } catch (e) { chats = []; }
+        chats = (chats || []).filter(function (c) {
+            return c && c.id && Object.prototype.toString.call(c.messages) === '[object Array]';
+        });
+        if (!chats.length) { chats = [makeChat()]; }
+        chats.sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
+        activeChatId = chats[0].id;
+    }
+
+    function activeChat() {
+        for (var i = 0; i < chats.length; i++) {
+            if (chats[i].id === activeChatId) { return chats[i]; }
+        }
+        var c = makeChat();
+        chats.unshift(c);
+        activeChatId = c.id;
+        return c;
+    }
+
+    function saveChats() {
+        chats.sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
+        chats = chats.slice(0, 20);
+        if (!chats.length) {
+            chats = [makeChat()];
+            activeChatId = chats[0].id;
+        }
+        try { localStorage.setItem(CHAT_KEY, JSON.stringify(chats)); } catch (e) { /* 忽略隐私模式限制 */ }
+    }
+
+    function addChatMsg(role, text, typing) {
+        if (!chatBody) { return null; }
+        var d = document.createElement('div');
+        d.className = 'zy-msg ' + role + (typing ? ' typing' : '');
+        d.textContent = text;
+        chatBody.appendChild(d);
+        chatBody.scrollTop = chatBody.scrollHeight;
+        return d;
+    }
+
+    function renderChat() {
+        if (!chatBody) { return; }
+        chatBody.innerHTML = '';
+        var c = activeChat();
+        if (!c.messages.length) {
+            addChatMsg('bot', '你好，我是知耘农蛙～ 想了解哪种蔬菜的行情、销量或预测，直接问我吧。');
+            return;
+        }
+        c.messages.forEach(function (m) {
+            addChatMsg(m.role === 'user' ? 'me' : 'bot', m.content);
+        });
+    }
+
+    function fmtChatTime(ts) {
+        var d = new Date(ts || Date.now());
+        var now = new Date();
+        var hm = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+        if (d.toDateString() === now.toDateString()) { return '今天 ' + hm; }
+        return (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + hm;
+    }
+
+    function renderHistory() {
+        if (!historyList) { return; }
+        historyList.innerHTML = '';
+        if (!chats.length) {
+            var empty = document.createElement('div');
+            empty.className = 'zy-hist-empty';
+            empty.textContent = '还没有对话记录';
+            historyList.appendChild(empty);
+            return;
+        }
+        chats.forEach(function (c) {
+            var item = document.createElement('div');
+            item.className = 'zy-hist-item' + (c.id === activeChatId ? ' active' : '');
+
+            var title = document.createElement('div');
+            title.className = 'zy-hist-title';
+            title.textContent = c.title || '新对话';
+
+            var time = document.createElement('div');
+            time.className = 'zy-hist-time';
+            time.textContent = fmtChatTime(c.updatedAt);
+
+            var del = document.createElement('button');
+            del.type = 'button';
+            del.className = 'zy-hist-del';
+            del.title = '删除这条对话';
+            del.textContent = '×';
+            del.addEventListener('click', function (ev) {
+                ev.stopPropagation();
+                if (chatBusy) { return; }
+                chats = chats.filter(function (x) { return x.id !== c.id; });
+                if (!chats.length) { chats = [makeChat()]; }
+                if (activeChatId === c.id) { activeChatId = chats[0].id; }
+                saveChats();
+                renderHistory();
+                renderChat();
+            });
+
+            item.appendChild(title);
+            item.appendChild(time);
+            item.appendChild(del);
+            item.addEventListener('click', function () {
+                if (chatBusy) { return; }
+                activeChatId = c.id;
+                saveChats();
+                renderChat();
+                toggleHistory(false);
+            });
+            historyList.appendChild(item);
+        });
+    }
+
+    function toggleHistory(show) {
+        if (!historyPanel) { return; }
+        var open = (typeof show === 'boolean') ? show : !historyPanel.classList.contains('open');
+        historyPanel.classList.toggle('open', open);
+        if (open) { renderHistory(); }
+    }
+
+    function openChat() {
+        if (!chatEl) { return; }
+        if (!chats.length) { loadChats(); }
+        chatEl.style.display = 'flex';
+        renderChat();
+        toggleHistory(false);
+        placePanel(chatEl, true);
+        setTimeout(function () { if (chatInput) { chatInput.focus(); } }, 50);
+    }
+
+    function closeChat() {
+        if (chatEl) { chatEl.style.display = 'none'; }
+        toggleHistory(false);
+    }
+
+    function newChat() {
+        if (chatBusy) { return; }
+        var c = activeChat();
+        if (c && c.messages.length) {
+            c = makeChat();
+            chats.unshift(c);
+            activeChatId = c.id;
+            saveChats();
+        }
+        renderChat();
+        toggleHistory(false);
+        if (chatInput) { chatInput.focus(); }
+    }
+
+    function sendChat() {
+        if (!chatEl || chatBusy) { return; }
+        var text = (chatInput.value || '').trim();
+        if (!text) { return; }
+        var c = activeChat();
+        chatInput.value = '';
+        c.messages.push({ role: 'user', content: text });
+        if (!c.title || c.title === '新对话') {
+            c.title = text.length > 16 ? text.slice(0, 16) + '…' : text;
+        }
+        c.updatedAt = Date.now();
+        saveChats();
+        addChatMsg('me', text);
+
+        var thinking = addChatMsg('bot', '农蛙正在想…', true);
+        chatBusy = true;
+        chatSend.disabled = true;
+        playAction(MOVE_ACTIONS[1]);  // 说话动画，等回答时先动起来
+
+        var history = c.messages.slice(-7, -1).map(function (m) {
+            return { role: m.role, content: m.content };
+        });
+        fetch('/myApp/api/mascot-chat/', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message: text, history: history })
+        }).then(function (r) {
+            return r.json();
+        }).then(function (d) {
+            if (thinking && thinking.parentNode) { thinking.parentNode.removeChild(thinking); }
+            if (d && d.ok && d.reply) {
+                c.messages.push({ role: 'assistant', content: d.reply });
+                c.updatedAt = Date.now();
+                saveChats();
+                addChatMsg('bot', d.reply);
+            } else {
+                addChatMsg('bot', (d && d.error) ? d.error : '农蛙没听清，再问一次？');
+            }
+        }).catch(function () {
+            if (thinking && thinking.parentNode) { thinking.parentNode.removeChild(thinking); }
+            addChatMsg('bot', '网络有点问题，稍后再试一次吧。');
+        }).then(function () {
+            chatBusy = false;
+            chatSend.disabled = false;
+            if (chatInput) { chatInput.focus(); }
+        });
+    }
+
+    if (chatSend) { chatSend.addEventListener('click', sendChat); }
+    if (chatCloseBtn) { chatCloseBtn.addEventListener('click', closeChat); }
+    if (chatNewBtn) { chatNewBtn.addEventListener('click', newChat); }
+    if (chatHistoryBtn) {
+        chatHistoryBtn.addEventListener('click', function (ev) {
+            ev.stopPropagation();
+            if (chatBusy) { return; }
+            toggleHistory();
+        });
+    }
+    if (historyCloseBtn) { historyCloseBtn.addEventListener('click', function () { toggleHistory(false); }); }
+    if (chatInput) {
+        chatInput.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                sendChat();
+            }
+        });
+    }
+    loadChats();
 
     // ---------- 拖拽动画：拖动时循环播放旋转，松手后落地 ----------
     function startDragAnim() {
@@ -500,7 +947,10 @@
         var dx = e.clientX - startX;
         var dy = e.clientY - startY;
         if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
-            if (!moved) { startDragAnim(); }
+            if (!moved) {
+                closeChat();  // 开始拖拽时收起聊天气泡
+                startDragAnim();
+            }
             moved = true;
         }
         var s = elSize();

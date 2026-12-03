@@ -8,7 +8,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-from ml_core.itransformer import load_data, build_forecasts  # noqa: E402
+from models.itransformer import load_data, build_forecasts  # noqa: E402
 from planting_recommend import model as recommend_model  # noqa: E402
 
 OUT_FC = os.path.join(ROOT, "localData", "forecasts.json")

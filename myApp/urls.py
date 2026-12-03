@@ -4,6 +4,7 @@ from myApp import views, agri_pages
 from myApp import realtime_views
 from myApp import volume_views
 from myApp import agent_views
+from myApp import mascot_ai
 
 
 urlpatterns = [
@@ -15,6 +16,7 @@ urlpatterns = [
     path("api/agent/forecast/", agent_views.forecast, name='agent_forecast'),
     path("api/agent/product/", agent_views.product_info, name='agent_product'),
     path("api/agent/search/", agent_views.search, name='agent_search'),
+    path("api/mascot-chat/", mascot_ai.mascot_chat_api, name='mascot_chat_api'),
     path("volumeForecast/", volume_views.volume_forecast, name='volume_forecast'),
     path("api/volume-forecast/", volume_views.volume_forecast_api, name='volume_forecast_api'),
     path("editPassword/", views.editPassword, name='editPassword'),
