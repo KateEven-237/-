@@ -2,6 +2,8 @@
 <html>
 <head>
   <meta charset="UTF-8">
+  <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
   <title>知耘AI智能助手</title>
   <!-- 引入扣子Chat SDK -->
   <script src="https://lf-cdn.coze.cn/obj/unpkg/flow-platform/chat-app-sdk/1.2.0-beta.19/libs/cn/index.js"></script>
@@ -18,14 +20,87 @@
       height: 100vh;
     }
 
-    /* 页面背景：本地农田图，完整显示、不裁切 */
+    /* 页面背景：本地农田图，铺满全屏（不要用 fixed，移动端会破坏 cover） */
+    html {
+      background-color: #0b0f0c;
+    }
     body {
-      background: #0b0f0c url('/static/assets/images/chat-bg.png') center center / contain no-repeat;
+      background-color: #0b0f0c;
+      background-image: url('/static/assets/images/chat-bg.png');
+      background-position: center center;
+      background-repeat: no-repeat;
+      background-size: cover;
+      -webkit-background-size: cover;
+      min-height: 100vh;
     }
 
-    /* 让扣子聊天层透出背景图 */
-    #ai-container {
-      background: transparent !important;
+    /* 聊天层透明：SDK 真实类名是 coze-chat-app / coze-chat-sdk，
+       面板可能挂在 body 下而非 #ai-container 内，这里全局覆盖；
+       排除所有 semi-* 组件，避免把气泡、按钮、输入框底色一起去掉 */
+    #ai-container,
+    #ai-container > div,
+    #ai-container > div > div,
+    [class*="coze-chat-app"],
+    [class*="coze-chat-sdk"]:not([class*="semi"]) {
+      background-color: transparent !important;
+    }
+
+    /* 去掉 SDK 自带的装饰背景层和 12% 黑色全屏遮罩，让农田图完整透出 */
+    #ai-container .rule-img-background,
+    #ai-container .rule-img-background > div {
+      background: none !important;
+      background-color: transparent !important;
+    }
+
+    /* 聊天面板全宽、去圆角、去边框，消除两侧边框遮挡 */
+    [class*="coze-chat-app"],
+    [class*="coze-chat-sdk"]:not([class*="semi"]) {
+      width: 100% !important;
+      max-width: 100% !important;
+      margin: 0 !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+    }
+
+    /* 消息气泡：加不透明白底，避免文字压在背景图上看不清 */
+    #ai-container [class*="bg-[var(--coz-mg-primary)]"],
+    #ai-container [class*="coz-bg-image-bots"] {
+      background-color: rgba(255, 255, 255, 0.95) !important;
+      background-image: none !important;
+    }
+
+    /* 推荐问题卡片：SDK 自带的 bg 类名写错（!bg-[235, 235, 235, 0.75] 不生效），
+       这里补上真实底色，否则白字压在背景图上完全看不清 */
+    #ai-container [class*="bg-[235, 235, 235, 0.75]"] {
+      background-color: rgba(255, 255, 255, 0.92) !important;
+      background-image: none !important;
+    }
+
+    /* 气泡内文字改为深色，与白底形成对比 */
+    #ai-container [class*="coz-fg-white"] {
+      color: #1f1f1f !important;
+    }
+
+    /* 输入框：加白色底，避免透出背景图导致文字看不清 */
+    #ai-container .input-wraper-for-reset,
+    #ai-container .input-wraper-for-reset [class*="coz-bg-max"],
+    #ai-container [class*="coz-bg-max"] {
+      background-color: #ffffff !important;
+      background-image: none !important;
+    }
+
+    /* 输入文字用纯黑，光标同步为黑色 */
+    #ai-container textarea,
+    #ai-container input,
+    #ai-container [contenteditable="true"] {
+      color: #000000 !important;
+      caret-color: #000000 !important;
+    }
+
+    /* 占位文字“发送消息”加深，保持可辨识 */
+    #ai-container textarea::placeholder,
+    #ai-container input::placeholder {
+      color: rgba(0, 0, 0, 0.5) !important;
     }
 
     /* 强制隐藏底部输入框中的“选择文件”相关文字区域 */
