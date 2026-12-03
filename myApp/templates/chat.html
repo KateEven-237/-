@@ -4,64 +4,82 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>知耘 AI 助手</title>
-  <!-- 扣子 Chat SDK -->
   <script src="https://lf-cdn.coze.cn/obj/unpkg/flow-platform/chat-app-sdk/1.2.0-beta.19/libs/cn/index.js"></script>
   <style>
-    /* ============ 基础：整页白底，不再用农田背景图 ============ */
     * { box-sizing: border-box; }
     html, body {
       margin: 0; padding: 0; height: 100%;
-      background: #ffffff;
-      color: #1f2328;
+      background: #fff; color: #1f2328;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
                    "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
       -webkit-font-smoothing: antialiased;
     }
-    body { display: flex; flex-direction: column; overflow: hidden; }
+    body { display: flex; overflow: hidden; }
 
-    /* ============ 顶部栏 ============ */
-    .zy-topbar {
-      flex: 0 0 auto;
-      height: 58px;
-      display: flex; align-items: center; gap: 14px;
-      padding: 0 20px;
-      border-bottom: 1px solid #f0f1f3;
-      background: rgba(255, 255, 255, .92);
-      backdrop-filter: saturate(1.2) blur(8px);
-      z-index: 20;
+    /* ================= 左侧会话栏 ================= */
+    .zy-side {
+      flex: 0 0 250px; width: 250px; height: 100%;
+      display: flex; flex-direction: column;
+      background: #fbfbfc;
+      border-right: 1px solid #edeef1;
+      padding: 14px 10px 10px;
     }
-    .zy-back {
-      display: inline-flex; align-items: center; gap: 6px;
-      height: 34px; padding: 0 14px;
-      border: 1px solid #e8eaed; border-radius: 999px;
-      background: #fff; color: #3f4750;
-      font-size: 13px; cursor: pointer; text-decoration: none;
-      transition: .18s;
-    }
-    .zy-back:hover { background: #f6f8f9; border-color: #d9dde2; color: #1f2328; }
-    .zy-brand { display: flex; align-items: center; gap: 9px; }
+    .zy-brand { display: flex; align-items: center; gap: 9px; padding: 2px 6px 14px; }
     .zy-brand img { width: 26px; height: 26px; border-radius: 8px; object-fit: contain; }
     .zy-brand b { font-size: 15px; font-weight: 700; color: #14261a; letter-spacing: .2px; }
-    .zy-brand span { font-size: 12px; color: #98a2ac; margin-left: 2px; }
-    .zy-newchat {
-      margin-left: auto;
-      display: inline-flex; align-items: center; gap: 6px;
-      height: 34px; padding: 0 16px;
-      border: 1px solid #e8eaed; border-radius: 999px;
-      background: #fff; color: #3f4750; font-size: 13px;
-      cursor: pointer; transition: .18s;
-    }
-    .zy-newchat:hover { background: #f6f8f9; border-color: #d9dde2; }
+    .zy-brand i { font-style: normal; font-size: 11px; color: #a4abb3; }
 
-    /* ============ 助手容器 ============ */
-    #ai-container {
-      flex: 1 1 auto;
-      min-height: 0;
-      width: 100%;
-      background: #ffffff;
+    .zy-new {
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      height: 38px; width: 100%; margin-bottom: 16px;
+      border: 1px solid #e4e6ea; border-radius: 12px;
+      background: #fff; color: #2f3842; font-size: 13.5px; cursor: pointer;
+      transition: .16s;
     }
+    .zy-new:hover { background: #f5f6f8; border-color: #d8dbe0; }
 
-    /* 扣子主题变量：改成白底 + 深灰字 + 浅灰气泡 */
+    .zy-groups { flex: 1 1 auto; overflow-y: auto; min-height: 0; }
+    .zy-group { margin-bottom: 14px; }
+    .zy-glabel {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 11.5px; color: #9aa0a8; padding: 4px 8px 6px;
+    }
+    .zy-item {
+      display: flex; align-items: center; gap: 6px;
+      padding: 8px 10px; margin: 1px 0;
+      border-radius: 10px; font-size: 13.5px; color: #2f3842;
+      cursor: pointer; transition: .14s;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .zy-item:hover { background: #eff1f4; }
+    .zy-item.active { background: #e9edf5; }
+    .zy-empty { font-size: 12.5px; color: #aab2ba; padding: 8px 10px; line-height: 1.7; }
+
+    .zy-sidefoot {
+      flex: 0 0 auto; border-top: 1px solid #edeef1; padding-top: 10px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .zy-avatar {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: #e6efe8; color: #2f6b45;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 700;
+    }
+    .zy-user { font-size: 13px; color: #3f4750; flex: 1 1 auto;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .zy-home {
+      font-size: 12px; color: #7b828a; text-decoration: none;
+      border: 1px solid #e4e6ea; border-radius: 999px; padding: 4px 10px;
+      background: #fff;
+    }
+    .zy-home:hover { color: #1f2328; border-color: #d8dbe0; background: #f5f6f8; }
+
+    /* ================= 右侧对话区 ================= */
+    .zy-main { flex: 1 1 auto; min-width: 0; height: 100%;
+      display: flex; flex-direction: column; background: #fff; }
+    #ai-container { flex: 1 1 auto; min-height: 0; width: 100%; background: #fff; }
+
+    /* 扣子主题变量 */
     #ai-container .coze-chat-sdk {
       --coz-bg-primary: #ffffff;
       --coz-bg-plus: #ffffff;
@@ -74,138 +92,119 @@
       --coz-mg-secondary: #eef1f4;
       --coz-mg-secondary-hovered: #e6eaee;
       --coz-stroke-primary: #e9ebee;
-      background: #ffffff !important;
+      background: #fff !important;
     }
 
-    /* ============ 消息区：居中、限宽 ============ */
+    /* 消息列居中限宽 */
     #ai-container .coze-chat-message-wrapper {
-      max-width: 860px !important;
-      margin-left: auto !important;
-      margin-right: auto !important;
-      padding-left: 8px !important;
-      padding-right: 8px !important;
+      max-width: 820px !important;
+      margin-left: auto !important; margin-right: auto !important;
+      padding-left: 8px !important; padding-right: 8px !important;
     }
-    #ai-container .message-group-wrapper { max-width: 100% !important; }
-
-    /* 正文排版 */
     #ai-container .chat-uikit-text-content,
     #ai-container .flow-markdown-body {
-      font-size: 15px !important;
-      line-height: 1.78 !important;
-      color: #1f2328 !important;
+      font-size: 15px !important; line-height: 1.78 !important; color: #1f2328 !important;
     }
 
-    /* 助手气泡：去掉灰底，回归"纯文字" */
+    /* 助手：无气泡 */
     #ai-container [class*="bg-[var(--coz-mg-primary)]"] {
-      background: transparent !important;
-      padding: 2px 0 6px !important;
-      border-radius: 0 !important;
-      box-shadow: none !important;
+      background: transparent !important; padding: 2px 0 6px !important;
+      border-radius: 0 !important; box-shadow: none !important;
     }
-
-    /* 用户气泡：浅灰圆角 */
+    /* 用户：浅灰圆角 */
     #ai-container .chat-uikit-message-box-bg-primary {
-      background: #eef1f4 !important;
-      border-radius: 18px !important;
-      padding: 10px 16px !important;
-      box-shadow: none !important;
+      background: #eef1f4 !important; border-radius: 18px !important;
+      padding: 10px 16px !important; box-shadow: none !important;
     }
-
-    /* 头像缩小 */
     #ai-container .coze-chat-sdk-semi-avatar {
-      width: 30px !important; height: 30px !important;
-      border-radius: 10px !important;
+      width: 30px !important; height: 30px !important; border-radius: 10px !important;
     }
 
-    /* ============ 输入区：胶囊输入框 ============ */
+    /* 输入区胶囊 */
     #ai-container .coz-bg-max.coz-stroke-plus {
-      border-radius: 24px !important;
-      border: 1px solid #e6e8eb !important;
-      box-shadow: 0 8px 28px rgba(17, 32, 24, .07) !important;
-      background: #fff !important;
-      width: min(780px, calc(100% - 48px)) !important;
-      max-width: 780px !important;
+      border-radius: 24px !important; border: 1px solid #e6e8eb !important;
+      box-shadow: 0 8px 28px rgba(17, 32, 24, .07) !important; background: #fff !important;
+      width: min(740px, calc(100% - 48px)) !important; max-width: 740px !important;
     }
     #ai-container [data-testid="bot.ide.chat_area.chat_input.textarea"] {
-      font-size: 14.5px !important;
-      line-height: 1.6 !important;
-      color: #1f2328 !important;
+      font-size: 14.5px !important; line-height: 1.6 !important; color: #1f2328 !important;
     }
-    #ai-container [data-testid="bot.ide.chat_area.chat_input.textarea"]::placeholder {
-      color: #a8b0b9 !important;
-    }
+    #ai-container [class*="flex-[1]"][class*="justify-end"] { justify-content: center !important; }
 
-    /* 隐藏扣子自带水印、顶栏、多余上传文字（保留 onboarding 欢迎面板） */
+    /* 隐藏扣子自带 header / footer / 调试按钮 */
     #ai-container header,
     #ai-container .coze-chat-sdk > div:has(> svg),
     #ai-container footer,
     #ai-container [data-testid="bot-edit-debug-chat-clear-button"],
-    [class*="powered"], [class*="Powered"] { display: none !important; }
+    [class*="powered"] { display: none !important; }
     .coze-chat-input-upload-text, .coze-chat-input-upload-status { display: none !important; }
-    .coze-chat-header-close, .coze-chat-close-btn, .coze-chat-close,
-    [data-testid*="close"], [aria-label*="关闭"] { display: none !important; }
 
-    /* 思考过程：压小、变淡、加左侧标记，让回答更突出 */
+    /* ================= 思考过程：可折叠 ================= */
     #ai-container .coze-chat-message-wrapper div.my-\[8px\] {
-      position: relative;
-      margin: 0 0 12px !important;
-      padding: 10px 14px 10px 16px !important;
+      position: relative; margin: 0 0 12px !important;
+      padding: 8px 14px !important;
       background: #fafbfc !important;
       border-left: 2px solid #e2e7ec !important;
       border-radius: 4px 12px 12px 4px !important;
-      max-height: 108px;
-      overflow: hidden;
-      font-size: 12.5px !important;
-      line-height: 1.7 !important;
-      color: #9aa4ae !important;
-      font-style: italic;
-      mask-image: linear-gradient(#000 72%, rgba(0, 0, 0, .35));
-      -webkit-mask-image: linear-gradient(#000 72%, rgba(0, 0, 0, .35));
+      font-size: 12.5px !important; line-height: 1.7 !important;
+      color: #9aa4ae !important; font-style: italic;
+      cursor: pointer; user-select: none;
+      max-height: 30px; overflow: hidden;
+      transition: max-height .22s ease, background .18s ease;
+    }
+    #ai-container .coze-chat-message-wrapper div.my-\[8px\]:hover { background: #f5f7f9 !important; }
+    #ai-container .coze-chat-message-wrapper div.my-\[8px\].zy-open {
+      max-height: 420px; overflow: auto;
     }
     #ai-container .coze-chat-message-wrapper div.my-\[8px\]::before {
-      content: "思考过程";
-      display: block;
-      font-style: normal;
-      font-size: 11px;
-      letter-spacing: .5px;
-      color: #b6bec6;
-      margin-bottom: 4px;
+      content: "▸ 思考过程";
+      display: block; font-style: normal; font-size: 11.5px;
+      letter-spacing: .4px; color: #9aa4ae; margin-bottom: 4px;
+    }
+    #ai-container .coze-chat-message-wrapper div.my-\[8px\].zy-open::before {
+      content: "▾ 思考过程";
     }
     #ai-container .coze-chat-message-wrapper div.my-\[8px\] span {
-      color: #9aa4ae !important;
-      font-size: 12.5px !important;
+      color: #9aa4ae !important; font-size: 12.5px !important;
     }
 
-    /* 输入区居中（扣子默认右对齐） */
-    #ai-container [class*="flex-[1]"][class*="justify-end"] {
-      justify-content: center !important;
+    /* 滚动条 */
+    .zy-groups::-webkit-scrollbar, #ai-container ::-webkit-scrollbar { width: 8px; }
+    .zy-groups::-webkit-scrollbar-thumb, #ai-container ::-webkit-scrollbar-thumb {
+      background: #e3e6ea; border-radius: 8px;
     }
-
-    /* 滚动条细一点 */
-    #ai-container ::-webkit-scrollbar { width: 8px; height: 8px; }
-    #ai-container ::-webkit-scrollbar-thumb { background: #e3e6ea; border-radius: 8px; }
-    #ai-container ::-webkit-scrollbar-track { background: transparent; }
   </style>
 </head>
 <body>
-  <div class="zy-topbar">
-    <a class="zy-back" href="/myApp/home/">← 返回首页</a>
+  <!-- ============ 左侧会话栏 ============ -->
+  <aside class="zy-side">
     <div class="zy-brand">
       <img src="/static/assets/images/zhiyunlogo2.png" alt="知耘">
-      <b>知耘 AI 助手</b><span>农业智能问答</span>
+      <div><b>知耘 AI</b> <i>助手</i></div>
     </div>
-    <button class="zy-newchat" id="zyNewChat">＋ 新对话</button>
-  </div>
 
-  <div id="ai-container"></div>
+    <button class="zy-new" id="zyNewChat">＋ 开启新对话</button>
+
+    <div class="zy-groups" id="zyGroups">
+      <div class="zy-empty">还没有提问记录<br>问点什么，这里会留下足迹</div>
+    </div>
+
+    <div class="zy-sidefoot">
+      <div class="zy-avatar" id="zyAvatar">{{ userInfo.username|default:"访"|slice:":1" }}</div>
+      <div class="zy-user" id="zyUser">{{ userInfo.username|default:"访客" }}</div>
+      <a class="zy-home" href="/myApp/home/">返回首页</a>
+    </div>
+  </aside>
+
+  <!-- ============ 对话区 ============ -->
+  <main class="zy-main">
+    <div id="ai-container"></div>
+  </main>
 
   <script>
+    /* ============ 1. 初始化扣子 SDK ============ */
     const cozeSDK = new CozeWebSDK.WebChatClient({
-      config: {
-        type: "bot",
-        bot_id: "7714267863091167268",
-        isIframe: false,
-      },
+      config: { type: "bot", bot_id: "7714267863091167268", isIframe: false },
       auth: {
         type: "token",
         token: "pat_eL8TWSJhojIK3HoEm7burOTnL52P1wIixp2ibQyVjFRukRoKlYUFhtnfW6LIqbu8",
@@ -215,43 +214,139 @@
         base: { lang: "zh-CN" },
         chatBot: {
           el: document.getElementById("ai-container"),
-          width: "100%",
-          height: "100%",
-          uploadable: true,
+          width: "100%", height: "100%", uploadable: true
         },
         asstBtn: { isNeed: false }
       }
     });
+    try { cozeSDK.showChatBot && cozeSDK.showChatBot(); } catch (e) {}
+    cozeSDK.on && cozeSDK.on("error", (e) => console.error("助手加载失败", e));
 
-    try {
-      if (typeof cozeSDK.showChatBot === "function") cozeSDK.showChatBot();
-    } catch (e) { console.error("展示聊天界面失败：", e); }
+    /* ============ 2. 思考过程：点击折叠/展开 ============ */
+    document.addEventListener("click", function (e) {
+      const think = e.target.closest("#ai-container div.my-\\[8px\\]");
+      if (think) { think.classList.toggle("zy-open"); }
+    }, true);
 
-    cozeSDK.on("ready", () => console.log("AI助手已就绪"));
-    cozeSDK.on("error", (err) => console.error("加载失败：", err));
-
-    // 新对话
+    /* ============ 3. 新对话 ============ */
+    function startNewChat() {
+      const before = document.querySelectorAll('.coze-chat-message-wrapper').length;
+      const btn = document.querySelector('[data-testid="bot-edit-debug-chat-clear-button"]');
+      if (!btn) return false;
+      btn.click();
+      setTimeout(function () {
+        const after = document.querySelectorAll('.coze-chat-message-wrapper').length;
+        if (before > 0 && after >= before) location.reload();   // 没清掉就刷新兜底
+      }, 900);
+      return true;
+    }
     document.getElementById("zyNewChat").addEventListener("click", function () {
-      try {
-        if (typeof cozeSDK.destroy === "function") {
-          cozeSDK.destroy();
-          window.location.reload();
-          return;
-        }
-      } catch (e) {}
-      window.location.reload();
+      if (!startNewChat()) location.reload();
+      setTimeout(renderHistory, 400);
     });
 
-    // 兜底：聊天 UI 被关闭时返回首页
-    document.addEventListener("click", function (e) {
-      const btn = e.target.closest(
-        ".coze-chat-header-close, .coze-chat-close-btn, .coze-chat-close, [aria-label*='关闭'], [data-testid*='close']"
-      );
-      if (btn && document.getElementById("ai-container").contains(btn)) {
-        e.preventDefault();
-        window.location.href = "/myApp/home/";
+    /* ============ 4. 本地历史记录 ============ */
+    const KEY = "zy_chat_history";
+    const MAX = 40;
+
+    function loadHistory() {
+      try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { return []; }
+    }
+    function saveHistory(list) {
+      try { localStorage.setItem(KEY, JSON.stringify(list.slice(0, MAX))); } catch (e) {}
+    }
+    function pushHistory(text, ts) {
+      text = (text || "").trim().replace(/\s+/g, " ");
+      if (!text || text.length > 120) return;
+      const list = loadHistory();
+      const i = list.findIndex(function (x) { return x.q === text; });
+      if (i >= 0) {
+        list[i].t = ts || list[i].t;     // 已存在：只更新时间，排在前面
+        const item = list.splice(i, 1)[0];
+        list.unshift(item);
+      } else {
+        list.unshift({ q: text, t: ts || Date.now() });
+      }
+      saveHistory(list);
+      renderHistory();
+    }
+
+    function bucketOf(ts) {
+      const now = Date.now(), d = now - ts;
+      if (d < 24 * 3600 * 1000) return "今天";
+      if (d < 7 * 24 * 3600 * 1000) return "7 天内";
+      if (d < 30 * 24 * 3600 * 1000) return "30 天内";
+      return "更早";
+    }
+
+    function renderHistory() {
+      const box = document.getElementById("zyGroups");
+      const list = loadHistory();
+      if (!list.length) {
+        box.innerHTML = '<div class="zy-empty">还没有提问记录<br>问点什么，这里会留下足迹</div>';
+        return;
+      }
+      const groups = {};
+      list.forEach(function (it) {
+        const b = bucketOf(it.t);
+        (groups[b] = groups[b] || []).push(it);
+      });
+      const order = ["今天", "7 天内", "30 天内", "更早"];
+      let html = "";
+      order.forEach(function (name) {
+        if (!groups[name]) return;
+        html += '<div class="zy-group"><div class="zy-glabel"><span>' + name + '</span></div>';
+        groups[name].forEach(function (it, i) {
+          html += '<div class="zy-item" data-q="' + encodeURIComponent(it.q) + '" title="' +
+                  it.q.replace(/"/g, "&quot;") + '">' + it.q + '</div>';
+        });
+        html += '</div>';
+      });
+      box.innerHTML = html;
+    }
+
+    // 点击历史项：把问题填回输入框
+    document.getElementById("zyGroups").addEventListener("click", function (e) {
+      const item = e.target.closest(".zy-item");
+      if (!item) return;
+      const q = decodeURIComponent(item.getAttribute("data-q"));
+      const ta = document.querySelector('[data-testid="bot.ide.chat_area.chat_input.textarea"]');
+      if (!ta) return;
+      ta.focus();
+      const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set;
+      setter.call(ta, q);
+      ta.dispatchEvent(new Event("input", { bubbles: true }));
+      document.querySelectorAll(".zy-item.active").forEach(function (el) { el.classList.remove("active"); });
+      item.classList.add("active");
+    });
+
+    /* 监听新出现的用户提问，写入历史 */
+    const mo = new MutationObserver(function (muts) {
+      for (const m of muts) {
+        for (const node of m.addedNodes) {
+          if (node.nodeType !== 1) continue;
+          const t = node.querySelector
+            ? node.querySelector('[data-testid="chat_area.message.text-input-message-content"]')
+            : null;
+          if (t && t.innerText) pushHistory(t.innerText);
+        }
       }
     });
+    mo.observe(document.getElementById("ai-container"), { childList: true, subtree: true });
+
+    /* 首次进入：把已有对话里的用户提问补录进来（按从早到晚补时间戳） */
+    setTimeout(function () {
+      const els = document.querySelectorAll(
+        '[data-testid="chat_area.message.text-input-message-content"]');
+      const now = Date.now();
+      els.forEach(function (el, i) {
+        if (el.innerText) pushHistory(el.innerText, now - (els.length - i) * 1000);
+      });
+      renderHistory();
+    }, 3000);
+
+
+    renderHistory();
   </script>
 </body>
 </html>
