@@ -11,8 +11,22 @@ from django.views.decorators.csrf import csrf_exempt
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FC_PATH = os.path.join(ROOT, "localData", "forecasts.json")
+KEY_FILE = os.path.join(ROOT, "localData", "ark_api_key.txt")
 
-ARK_KEY = os.environ.get("ARK_API_KEY", "").strip()
+
+def _load_ark_key():
+    """优先读环境变量，其次读项目里的密钥文件，方便别人拷走项目后直接用。"""
+    env_key = os.environ.get("ARK_API_KEY", "").strip()
+    if env_key:
+        return env_key
+    try:
+        with open(KEY_FILE, encoding="utf-8") as f:
+            return f.read().strip()
+    except Exception:
+        return ""
+
+
+ARK_KEY = _load_ark_key()
 ARK_MODEL = os.environ.get("ARK_MODEL", "doubao-seed-2-1-lite-260915").strip()
 ARK_BASE = os.environ.get("ARK_BASE_URL", "https://ark.cn-beijing.volces.com/api/v3").rstrip("/")
 
@@ -162,7 +176,7 @@ def mascot_chat_api(request):
         return JsonResponse({"ok": False, "error": "仅支持 POST 请求"},
                             json_dumps_params={"ensure_ascii": False})
     if not ARK_KEY:
-        return JsonResponse({"ok": False, "error": "服务端未配置 ARK_API_KEY，暂时没法调用 AI"},
+        return JsonResponse({"ok": False, "error": "这台电脑没有配置 AI Key：请把 Key 写入 localData/ark_api_key.txt，或设置环境变量 ARK_API_KEY 后重启项目"},
                             json_dumps_params={"ensure_ascii": False})
 
     try:
