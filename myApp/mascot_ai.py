@@ -11,8 +11,22 @@ from django.views.decorators.csrf import csrf_exempt
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FC_PATH = os.path.join(ROOT, "localData", "forecasts.json")
+KEY_FILE = os.path.join(ROOT, "localData", "ark_api_key.txt")
 
-ARK_KEY = os.environ.get("ARK_API_KEY", "").strip()
+
+def _load_ark_key():
+    """优先读环境变量，其次读项目里的密钥文件，方便别人拷走项目后直接用。"""
+    env_key = os.environ.get("ARK_API_KEY", "").strip()
+    if env_key:
+        return env_key
+    try:
+        with open(KEY_FILE, encoding="utf-8") as f:
+            return f.read().strip()
+    except Exception:
+        return ""
+
+
+ARK_KEY = _load_ark_key()
 ARK_MODEL = os.environ.get("ARK_MODEL", "doubao-seed-2-1-lite-260915").strip()
 ARK_BASE = os.environ.get("ARK_BASE_URL", "https://ark.cn-beijing.volces.com/api/v3").rstrip("/")
 
@@ -48,6 +62,45 @@ def _matched_names(msg, names):
         if n in msg and n not in hits:
             hits.append(n)
     return hits[:2]
+
+
+def _soil_context():
+    """读取可视化大屏环境监测的最新土壤传感器数据。"""
+    try:
+        from myApp import mqtt_service
+        d = mqtt_service.get_latest_soil_data()
+    except Exception as exc:
+        return "【大屏环境监测】暂时读不到传感器数据（%s）。" % exc
+
+    status = d.get("status") or "disconnected"
+
+    def fmt(v, unit="", nd=1):
+        if v is None:
+            return "暂无"
+        try:
+            return "%.*f%s" % (nd, float(v), unit)
+        except (TypeError, ValueError):
+            return "暂无"
+
+    label = {"connected": "在线", "expired": "数据已过期", "disconnected": "离线"}.get(status, status)
+    lines = ["【大屏环境监测（土壤传感器）】", "状态：%s" % label]
+    if status == "connected":
+        lines.append("温度：%s；土壤湿度：%s；空气湿度：%s；土壤pH：%s；CO2：%s" % (
+            fmt(d.get("temperature"), "℃"),
+            fmt(d.get("humidity"), "%"),
+            fmt(d.get("air_humidity"), "%"),
+            fmt(d.get("ph"), "", 2),
+            fmt(d.get("co2"), " ppm", 0),
+        ))
+        if d.get("last_update"):
+            lines.append("最后更新：%s" % d["last_update"])
+    elif status == "expired":
+        lines.append("传感器数据已超过 2 分钟没更新，只能作为过期参考，回答时要说明这一点。")
+        if d.get("last_update"):
+            lines.append("最后更新：%s" % d["last_update"])
+    else:
+        lines.append("传感器当前离线，没有可用的实时读数，回答时不要编造数值。")
+    return "\n".join(lines)
 
 
 def _context(msg):
@@ -87,6 +140,8 @@ def _context(msg):
 
     if not _matched_names(msg, names):
         lines.append("用户这轮没点名具体品种，需要时可以让用户说出品种名，不要自己编数据。")
+
+    lines.append(_soil_context())
     return "\n".join(lines)
 
 
@@ -96,6 +151,8 @@ SYSTEM_HEADER = (
     "回复里禁止使用任何 emoji、表情符号或颜文字，只输出纯文字。\n"
     "涉及行情、销量、预测时，只能依据下面给出的平台数据回答；"
     "数据里没有的就直说没有，不要编造。价格单位是元/公斤，成交量是公斤，预测是月度预测。\n"
+    "涉及土壤、温度、湿度、pH、CO2 等环境问题时，以大屏环境监测数据为准；"
+    "传感器离线或数据过期要如实说明。\n"
     "不要输出 Markdown 表格，最多用分号分隔的短句。\n\n"
     "【平台数据】\n"
 )
@@ -119,7 +176,7 @@ def mascot_chat_api(request):
         return JsonResponse({"ok": False, "error": "仅支持 POST 请求"},
                             json_dumps_params={"ensure_ascii": False})
     if not ARK_KEY:
-        return JsonResponse({"ok": False, "error": "服务端未配置 ARK_API_KEY，暂时没法调用 AI"},
+        return JsonResponse({"ok": False, "error": "这台电脑没有配置 AI Key：请把 Key 写入 localData/ark_api_key.txt，或设置环境变量 ARK_API_KEY 后重启项目"},
                             json_dumps_params={"ensure_ascii": False})
 
     try:

@@ -1,6 +1,8 @@
 .venv/
 venv/
 .env
+# 本机 AI Key，不要提交到仓库
+localData/ark_api_key.txt
 .idea/
 .screenshots/
 __pycache__/
