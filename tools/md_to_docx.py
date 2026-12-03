@@ -150,5 +150,19 @@ if code_buf:
     add_code("\n".join(code_buf))
 flush_table()
 
+# 兜底：去掉任何残留的 markdown 反引号
+bt = chr(96)
+for p in doc.paragraphs:
+    for r in p.runs:
+        if bt in r.text:
+            r.text = r.text.replace(bt, "")
+for t in doc.tables:
+    for row in t.rows:
+        for cell in row.cells:
+            for p in cell.paragraphs:
+                for r in p.runs:
+                    if bt in r.text:
+                        r.text = r.text.replace(bt, "")
+
 doc.save(OUT)
 print("已生成:", OUT)
