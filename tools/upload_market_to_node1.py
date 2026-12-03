@@ -126,12 +126,26 @@ def main():
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--skip-spark", action="store_true")
     ap.add_argument("--out", default=os.path.join(ROOT, "spark", "tempData_market.csv"))
+    ap.add_argument("--input", metavar="CSV",
+                    help="直接用指定 CSV 上传（跳过从数据库导出），用于上传手工修改的文件")
     args = ap.parse_args()
 
-    n = export_csv(args.out)
-    if n == 0:
-        print("没有可导出的数据")
-        return
+    if args.input:
+        if not os.path.isfile(args.input):
+            print("文件不存在:", args.input)
+            return
+        args.out = args.input
+        with open(args.input, encoding="utf-8-sig") as f:
+            n = max(0, sum(1 for _ in f) - 1)
+        print("[1/5] 使用指定文件：%s（%d 行，跳过数据库导出）" % (args.input, n))
+        if n == 0:
+            print("文件里没有数据行")
+            return
+    else:
+        n = export_csv(args.out)
+        if n == 0:
+            print("没有可导出的数据")
+            return
     if args.dry_run:
         print("dry-run：未上传")
         return
