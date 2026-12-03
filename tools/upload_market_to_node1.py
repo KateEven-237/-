@@ -29,6 +29,8 @@ USER = os.environ.get("NODE1_USER", "root")
 PWD = os.environ.get("NODE1_PWD", "123456")
 
 REMOTE_DIR = "/home/hadoop/zy"
+SPARK_TIMEOUT = 420
+
 REMOTE_CSV = REMOTE_DIR + "/tempData_market.csv"
 HDFS_CSV = "/user/hadoop/tempData_market.csv"
 LOCAL_JOB = os.path.join(ROOT, "spark", "sparkMarket.py")
@@ -104,13 +106,22 @@ def run_spark():
     client = paramiko.SSHClient()
     client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
     client.connect(HOST, PORT, USER, PWD, timeout=15)
-    cmd = ("su - hadoop -c '%scd %s && spark-submit --master local[2] "
-           "--driver-memory 1500m sparkMarket.py 2>&1 | tail -30'"
-           % (SPARK_ENV, REMOTE_DIR))
-    print("[4/5] 运行 sparkMarket.py（约 2~5 分钟）…")
-    _, out, _ = client.exec_command(cmd, timeout=2400)
+
+    # 用 timeout 包一层：Spark 偶尔在写完表后卡在退出阶段，
+    # 只要日志里出现「全部完成」就算成功，不让调用方干等。
+    log = "/tmp/sparkMarket.log"
+    cmd = ("su - hadoop -c '%scd %s && timeout %d spark-submit --master local[2] "
+           "--driver-memory 1500m sparkMarket.py > %s 2>&1; echo EXIT=$?; tail -25 %s'"
+           % (SPARK_ENV, REMOTE_DIR, SPARK_TIMEOUT, log, log))
+    print("[4/5] 运行 sparkMarket.py（通常 1~2 分钟，最多等 %d 秒）…" % SPARK_TIMEOUT)
+    _, out, _ = client.exec_command(cmd, timeout=SPARK_TIMEOUT + 120)
     text = out.read().decode("utf-8", "replace")
-    print(text[-1500:] if text else "(无输出)")
+    done = "全部完成" in text
+    print(text[-1200:] if text else "(无输出)")
+    if not done:
+        print("      ⚠ 日志里没有看到「全部完成」，可能存在未完成的分区")
+    else:
+        print("      ✓ 作业已产出数据（即使进程仍被 timeout 收尾，表也已写完）")
 
     _, out, _ = client.exec_command(
         "mysql -uroot -proot -N -e \"SELECT 'market_daily',COUNT(*) FROM bigdata.market_daily "

@@ -10,6 +10,7 @@
 运行：spark-submit --master local[2] --driver-memory 1500m sparkVolume.py
 """
 import os
+import sys
 
 from pyspark.sql import SparkSession
 from pyspark.sql import functions as F
@@ -77,6 +78,8 @@ def main():
     save(tot, "market_volume_total")
 
     print("销量聚合完成，输入记录数 =", total)
+    sys.stdout.flush()
+    os._exit(0)
 
 
 if __name__ == "__main__":

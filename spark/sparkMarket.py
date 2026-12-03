@@ -15,6 +15,7 @@
   spark-submit --master local[2] --driver-memory 1500m sparkMarket.py
 """
 import os
+import sys
 from pyspark.sql import SparkSession
 from pyspark.sql import functions as F
 from pyspark.sql.types import (DoubleType, StringType, StructField, StructType)
@@ -131,6 +132,8 @@ def main():
     save(cat, "market_category")
 
     print("全部完成，输入记录数 =", total)
+    sys.stdout.flush()
+    os._exit(0)   # Spark JVM 退出阶段偶发挂起，写完数据直接退
 
 
 if __name__ == "__main__":
