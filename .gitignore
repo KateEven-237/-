@@ -29,3 +29,6 @@ backup/
 # 临时测试文件
 spark/_*.csv
 spark/_*.py
+
+# 截图
+shots/

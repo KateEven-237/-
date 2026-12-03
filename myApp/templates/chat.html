@@ -1,118 +1,210 @@
 <!DOCTYPE html>
-<html>
+<html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <title>知耘AI智能助手</title>
-  <!-- 引入扣子Chat SDK -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>知耘 AI 助手</title>
+  <!-- 扣子 Chat SDK -->
   <script src="https://lf-cdn.coze.cn/obj/unpkg/flow-platform/chat-app-sdk/1.2.0-beta.19/libs/cn/index.js"></script>
   <style>
-    /* 确保AI助手占满整个页面 */
-    body, html {
-      margin: 0;
-      padding: 0;
-      height: 100vh;
-      overflow: hidden; /* 隐藏滚动条 */
+    /* ============ 基础：整页白底，不再用农田背景图 ============ */
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; height: 100%;
+      background: #ffffff;
+      color: #1f2328;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+                   "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
     }
+    body { display: flex; flex-direction: column; overflow: hidden; }
+
+    /* ============ 顶部栏 ============ */
+    .zy-topbar {
+      flex: 0 0 auto;
+      height: 58px;
+      display: flex; align-items: center; gap: 14px;
+      padding: 0 20px;
+      border-bottom: 1px solid #f0f1f3;
+      background: rgba(255, 255, 255, .92);
+      backdrop-filter: saturate(1.2) blur(8px);
+      z-index: 20;
+    }
+    .zy-back {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 34px; padding: 0 14px;
+      border: 1px solid #e8eaed; border-radius: 999px;
+      background: #fff; color: #3f4750;
+      font-size: 13px; cursor: pointer; text-decoration: none;
+      transition: .18s;
+    }
+    .zy-back:hover { background: #f6f8f9; border-color: #d9dde2; color: #1f2328; }
+    .zy-brand { display: flex; align-items: center; gap: 9px; }
+    .zy-brand img { width: 26px; height: 26px; border-radius: 8px; object-fit: contain; }
+    .zy-brand b { font-size: 15px; font-weight: 700; color: #14261a; letter-spacing: .2px; }
+    .zy-brand span { font-size: 12px; color: #98a2ac; margin-left: 2px; }
+    .zy-newchat {
+      margin-left: auto;
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 34px; padding: 0 16px;
+      border: 1px solid #e8eaed; border-radius: 999px;
+      background: #fff; color: #3f4750; font-size: 13px;
+      cursor: pointer; transition: .18s;
+    }
+    .zy-newchat:hover { background: #f6f8f9; border-color: #d9dde2; }
+
+    /* ============ 助手容器 ============ */
     #ai-container {
+      flex: 1 1 auto;
+      min-height: 0;
       width: 100%;
-      height: 100vh;
+      background: #ffffff;
     }
 
-    /* 页面背景：本地农田图，完整显示、不裁切 */
-    body {
-      background: #0b0f0c url('/static/assets/images/chat-bg.png') center center / contain no-repeat;
+    /* 扣子主题变量：改成白底 + 深灰字 + 浅灰气泡 */
+    #ai-container .coze-chat-sdk {
+      --coz-bg-primary: #ffffff;
+      --coz-bg-plus: #ffffff;
+      --coz-bg-max: #ffffff;
+      --coz-fg-primary: #1f2328;
+      --coz-fg-secondary: #6b7480;
+      --coz-fg-dim: #a8b0b9;
+      --coz-mg-primary: transparent;
+      --coz-mg-card: #f6f7f9;
+      --coz-mg-secondary: #eef1f4;
+      --coz-mg-secondary-hovered: #e6eaee;
+      --coz-stroke-primary: #e9ebee;
+      background: #ffffff !important;
     }
 
-    /* 让扣子聊天层透出背景图 */
-    #ai-container {
+    /* ============ 消息区：居中、限宽 ============ */
+    #ai-container .coze-chat-message-wrapper {
+      max-width: 860px !important;
+      margin-left: auto !important;
+      margin-right: auto !important;
+      padding-left: 8px !important;
+      padding-right: 8px !important;
+    }
+    #ai-container .message-group-wrapper { max-width: 100% !important; }
+
+    /* 正文排版 */
+    #ai-container .chat-uikit-text-content,
+    #ai-container .flow-markdown-body {
+      font-size: 15px !important;
+      line-height: 1.78 !important;
+      color: #1f2328 !important;
+    }
+
+    /* 助手气泡：去掉灰底，回归"纯文字" */
+    #ai-container [class*="bg-[var(--coz-mg-primary)]"] {
       background: transparent !important;
+      padding: 2px 0 6px !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
     }
 
-    /* 强制隐藏底部输入框中的“选择文件”相关文字区域 */
-    .coze-chat-input-upload-text,
-    .coze-chat-input-upload-status {
-      display: none !important;
+    /* 用户气泡：浅灰圆角 */
+    #ai-container .chat-uikit-message-box-bg-primary {
+      background: #eef1f4 !important;
+      border-radius: 18px !important;
+      padding: 10px 16px !important;
+      box-shadow: none !important;
     }
 
-    /* 隐藏右上角关闭“X”按钮，只保留左上角返回入口 */
-    .coze-chat-header-close,
-    .coze-chat-close-btn,
-    .coze-chat-close,
-    [data-testid*="close"],
-    [aria-label*="关闭"] {
-      display: none !important;
+    /* 头像缩小 */
+    #ai-container .coze-chat-sdk-semi-avatar {
+      width: 30px !important; height: 30px !important;
+      border-radius: 10px !important;
     }
 
-    /* 右上角 Logo，覆盖原来关闭按钮区域 */
-    .ai-logo-top-right {
-      position: fixed;
-      top: 10px;
-      right: 4px;
-      z-index: 9999;
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
+    /* ============ 输入区：胶囊输入框 ============ */
+    #ai-container .coz-bg-max.coz-stroke-plus {
+      border-radius: 24px !important;
+      border: 1px solid #e6e8eb !important;
+      box-shadow: 0 8px 28px rgba(17, 32, 24, .07) !important;
+      background: #fff !important;
+      width: min(780px, calc(100% - 48px)) !important;
+      max-width: 780px !important;
+    }
+    #ai-container [data-testid="bot.ide.chat_area.chat_input.textarea"] {
+      font-size: 14.5px !important;
+      line-height: 1.6 !important;
+      color: #1f2328 !important;
+    }
+    #ai-container [data-testid="bot.ide.chat_area.chat_input.textarea"]::placeholder {
+      color: #a8b0b9 !important;
+    }
+
+    /* 隐藏扣子自带水印、顶栏、多余上传文字（保留 onboarding 欢迎面板） */
+    #ai-container header,
+    #ai-container .coze-chat-sdk > div:has(> svg),
+    #ai-container footer,
+    #ai-container [data-testid="bot-edit-debug-chat-clear-button"],
+    [class*="powered"], [class*="Powered"] { display: none !important; }
+    .coze-chat-input-upload-text, .coze-chat-input-upload-status { display: none !important; }
+    .coze-chat-header-close, .coze-chat-close-btn, .coze-chat-close,
+    [data-testid*="close"], [aria-label*="关闭"] { display: none !important; }
+
+    /* 思考过程：压小、变淡、加左侧标记，让回答更突出 */
+    #ai-container .coze-chat-message-wrapper div.my-\[8px\] {
+      position: relative;
+      margin: 0 0 12px !important;
+      padding: 10px 14px 10px 16px !important;
+      background: #fafbfc !important;
+      border-left: 2px solid #e2e7ec !important;
+      border-radius: 4px 12px 12px 4px !important;
+      max-height: 108px;
       overflow: hidden;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
-      background: #fff;
+      font-size: 12.5px !important;
+      line-height: 1.7 !important;
+      color: #9aa4ae !important;
+      font-style: italic;
+      mask-image: linear-gradient(#000 72%, rgba(0, 0, 0, .35));
+      -webkit-mask-image: linear-gradient(#000 72%, rgba(0, 0, 0, .35));
+    }
+    #ai-container .coze-chat-message-wrapper div.my-\[8px\]::before {
+      content: "思考过程";
+      display: block;
+      font-style: normal;
+      font-size: 11px;
+      letter-spacing: .5px;
+      color: #b6bec6;
+      margin-bottom: 4px;
+    }
+    #ai-container .coze-chat-message-wrapper div.my-\[8px\] span {
+      color: #9aa4ae !important;
+      font-size: 12.5px !important;
     }
 
-    .ai-logo-top-right img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
+    /* 输入区居中（扣子默认右对齐） */
+    #ai-container [class*="flex-[1]"][class*="justify-end"] {
+      justify-content: center !important;
     }
 
-    /* 左上角返回首页按钮样式 */
-    .ai-back-home {
-      position: fixed;
-      top: 12px;
-      left: 16px;
-      z-index: 9999;
-      display: inline-flex;
-      align-items: center;
-      padding: 6px 12px;
-      border-radius: 999px;
-      border: none;
-      background: rgba(0, 0, 0, 0.55);
-      color: #fff;
-      font-size: 14px;
-      cursor: pointer;
-      backdrop-filter: blur(6px);
-      transition: all 0.2s ease;
-    }
-
-    .ai-back-home:hover {
-      background: rgba(0, 0, 0, 0.75);
-      transform: translateY(-1px);
-    }
-
-    .ai-back-home span {
-      margin-left: 4px;
-    }
+    /* 滚动条细一点 */
+    #ai-container ::-webkit-scrollbar { width: 8px; height: 8px; }
+    #ai-container ::-webkit-scrollbar-thumb { background: #e3e6ea; border-radius: 8px; }
+    #ai-container ::-webkit-scrollbar-track { background: transparent; }
   </style>
 </head>
 <body>
-  <!-- 右上角 Logo，覆盖原关闭“X”位置 -->
-  <div class="ai-logo-top-right">
-    <img src="/static/assets/images/zhiyunlogo2.png" alt="知耘logo">
+  <div class="zy-topbar">
+    <a class="zy-back" href="/myApp/home/">← 返回首页</a>
+    <div class="zy-brand">
+      <img src="/static/assets/images/zhiyunlogo2.png" alt="知耘">
+      <b>知耘 AI 助手</b><span>农业智能问答</span>
+    </div>
+    <button class="zy-newchat" id="zyNewChat">＋ 新对话</button>
   </div>
 
-  <!-- 左上角返回首页按钮 -->
-  <button class="ai-back-home" onclick="window.location.href='/myApp/home/';">
-    ←<span>返回首页</span>
-  </button>
-
-  <!-- AI助手容器 -->
   <div id="ai-container"></div>
 
   <script>
-    // 初始化扣子Chat SDK（独立页面专用配置）
     const cozeSDK = new CozeWebSDK.WebChatClient({
       config: {
-        type: "bot", // 或 "app"（根据你的项目类型选择）
-        bot_id: "7714267863091167268", // 知耘AI智能体ID
-        isIframe: false, // 非iframe模式，独立页面必须设为false
+        type: "bot",
+        bot_id: "7714267863091167268",
+        isIframe: false,
       },
       auth: {
         type: "token",
@@ -120,96 +212,46 @@
         onRefreshToken: () => "pat_eL8TWSJhojIK3HoEm7burOTnL52P1wIixp2ibQyVjFRukRoKlYUFhtnfW6LIqbu8"
       },
       ui: {
-        base: {
-          lang: "zh-CN", // 中文显示
-        },
+        base: { lang: "zh-CN" },
         chatBot: {
-          el: document.getElementById("ai-container"), // 绑定容器
-          width: "100%", // 占满宽度
-          height: "100%", // 占满高度
-          uploadable: true, // 启用文件上传按钮
-          // 仍然通过 CSS 隐藏多余的“选择文件/未选择文件”文字
-          // conversations: { isNeed: false } // 如需隐藏会话列表可开启
+          el: document.getElementById("ai-container"),
+          width: "100%",
+          height: "100%",
+          uploadable: true,
         },
-        // 关闭右下角悬浮球，只保留主聊天窗口
-        asstBtn: {
-          isNeed: false
-        }
+        asstBtn: { isNeed: false }
       }
     });
 
-    // 尝试立即展示聊天界面（独立全屏页更稳定）
     try {
-      if (typeof cozeSDK.showChatBot === "function") {
-        cozeSDK.showChatBot();
-      }
-    } catch (e) {
-      console.error("自动展示聊天界面失败：", e);
-    }
+      if (typeof cozeSDK.showChatBot === "function") cozeSDK.showChatBot();
+    } catch (e) { console.error("展示聊天界面失败：", e); }
 
-    // 仅用于调试：监听准备就绪和错误事件
-    cozeSDK.on("ready", () => {
-      console.log("AI助手已就绪");
+    cozeSDK.on("ready", () => console.log("AI助手已就绪"));
+    cozeSDK.on("error", (err) => console.error("加载失败：", err));
+
+    // 新对话
+    document.getElementById("zyNewChat").addEventListener("click", function () {
+      try {
+        if (typeof cozeSDK.destroy === "function") {
+          cozeSDK.destroy();
+          window.location.reload();
+          return;
+        }
+      } catch (e) {}
+      window.location.reload();
     });
 
-    cozeSDK.on("error", (err) => {
-      console.error("加载失败：", err);
-    });
-
-    // 监听聊天界面右上角关闭按钮，自动返回到上一个页面（点击“X”时触发）
+    // 兜底：聊天 UI 被关闭时返回首页
     document.addEventListener("click", function (e) {
-      // 适配多种可能的关闭按钮选择器 / 结构
-      const closeBtn = e.target.closest(
-        ".coze-chat-header-close, .coze-chat-close-btn, .coze-chat-close, [aria-label*=\"关闭\"], [data-testid*=\"close\"]"
+      const btn = e.target.closest(
+        ".coze-chat-header-close, .coze-chat-close-btn, .coze-chat-close, [aria-label*='关闭'], [data-testid*='close']"
       );
-
-      // 只处理 AI 容器内部的关闭事件，避免误伤其他页面元素
-      if (closeBtn && document.getElementById("ai-container").contains(closeBtn)) {
+      if (btn && document.getElementById("ai-container").contains(btn)) {
         e.preventDefault();
-        // 优先返回到历史中的上一个页面
-        if (window.history.length > 1) {
-          window.history.back();
-        } else {
-          // 如果没有历史记录，就回到首页
-          window.location.href = "/myApp/home/";
-        }
+        window.location.href = "/myApp/home/";
       }
     });
-
-    // 兜底方案：监听聊天容器 DOM 变化，如果聊天 UI 被关闭/移除，则自动返回上一页
-    (function () {
-      const container = document.getElementById("ai-container");
-      if (!container || typeof MutationObserver === "undefined") {
-        return;
-      }
-
-      let navigatedOnClose = false;
-
-      const observer = new MutationObserver(function () {
-        if (navigatedOnClose) return;
-
-        // 判断容器内是否还有 coze 的聊天主元素（iframe 或根节点）
-        const hasChat =
-          container.querySelector("iframe") ||
-          container.querySelector('[class*="coze-chat"], [data-testid*="chat"]');
-
-        // 如果已经没有聊天内容了，说明用户很可能点击了关闭
-        if (!hasChat) {
-          navigatedOnClose = true;
-          if (window.history.length > 1) {
-            window.history.back();
-          } else {
-            window.location.href = "/myApp/home/";
-          }
-        }
-      });
-
-      observer.observe(container, {
-        childList: true,
-        subtree: true,
-        attributes: true,
-      });
-    })();
   </script>
 </body>
 </html>
