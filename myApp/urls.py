@@ -1,5 +1,6 @@
 from django.contrib import admin
 from django.urls import path,include
+from myApp import chat_views
 from myApp import views, agri_pages
 from myApp import realtime_views
 from myApp import volume_views
@@ -45,4 +46,12 @@ urlpatterns = [
     path('chat/', views.chat, name='chat'),
     path('api/sales-forecast/', agri_pages.sales_api, name='sales_forecast_api'),
     path('api/market-forecast/', agri_pages.market_api, name='market_forecast_api'),
+
+    # 知耘 AI 会话接口
+    path('api/conv/list/', chat_views.conv_list, name='conv_list'),
+    path('api/conv/new/', chat_views.conv_new, name='conv_new'),
+    path('api/conv/<int:cid>/messages/', chat_views.conv_messages, name='conv_messages'),
+    path('api/conv/<int:cid>/send/', chat_views.conv_send, name='conv_send'),
+    path('api/conv/<int:cid>/rename/', chat_views.conv_rename, name='conv_rename'),
+    path('api/conv/<int:cid>/delete/', chat_views.conv_delete, name='conv_delete'),
 ]
