@@ -1,185 +1,269 @@
-{% extends "agri_base.html" %}
-{% block title %}数据可视化大屏 · 知耘智农{% endblock %}
-{% block head %}
-<style>
-    /* ===== 白绿科技风大屏 ===== */
-    body { background: linear-gradient(180deg, #eef7f0 0%, #e6f2ea 100%) !important; }
-    .content-wrap { background: transparent !important; }
-    .zd-board-bg {
-        background-image: radial-gradient(rgba(46,125,50,.10) 1px, transparent 1px);
-        background-size: 22px 22px;
-        padding: 4px 2px 10px;
-    }
-    /* 顶部大标题栏 */
-    .zd-header {
-        position: relative; display: flex; align-items: center; gap: 16px;
-        padding: 14px 22px; margin-bottom: 14px;
-        background: linear-gradient(180deg, rgba(46,125,50,.12), rgba(46,125,50,.03));
-        border: 1px solid rgba(46,125,50,.30);
-        border-radius: 4px;
-    }
-    .zd-header::before, .zd-header::after {
-        content: ''; position: absolute; width: 22px; height: 22px; border: 2px solid #2e7d32;
-    }
-    .zd-header::before { top: -1px; left: -1px; border-right: none; border-bottom: none; }
-    .zd-header::after { bottom: -1px; right: -1px; border-left: none; border-top: none; }
-    .zd-header .logo { width: 40px; height: 40px; }
-    .zd-header .head-center { flex: 1; display: flex; align-items: center; justify-content: center; gap: 18px; }
-    .zd-header .line { flex: 0 0 90px; height: 2px; background: linear-gradient(90deg, transparent, #43a047); position: relative; }
-    .zd-header .line.r { background: linear-gradient(90deg, #43a047, transparent); }
-    .zd-header .line::after { content: ''; position: absolute; right: 0; top: -3px; width: 8px; height: 8px; background: #43a047; transform: rotate(45deg); }
-    .zd-header .line.r::after { right: auto; left: 0; }
-    .zd-header h1 {
-        margin: 0; font-size: 25px; font-weight: 800; letter-spacing: 4px; color: #1b5e20;
-        text-shadow: 0 0 14px rgba(102,187,106,.5); white-space: nowrap;
-    }
-    .zd-header .head-right { text-align: right; }
-    .zd-header .clock { font-size: 21px; font-weight: 700; color: #2e7d32; font-family: 'Consolas', monospace; }
-    .zd-header .date { font-size: 11px; color: #5f766a; }
-    .zd-header .month-row { display: flex; align-items: center; gap: 6px; justify-content: flex-end; margin-top: 4px; }
-    .zd-header .month-row label { font-size: 11px; color: #5f766a; }
-    /* 三列布局 */
-    .zd-board { display: grid; grid-template-columns: minmax(0,1.02fr) minmax(0,1.38fr) minmax(0,1fr); gap: 14px; align-items: stretch; }
-    .zd-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; height: 100%; }
-    /* 各列最后一个面板拉伸填充，使三列上、下边界对齐 */
-    .zd-col > .zd-panel:last-child { flex: 1; display: flex; flex-direction: column; }
-    .zd-col > .zd-panel:last-child .zd-env-foot { margin-top: auto; padding-top: 8px; }
-    #volumeChart, #priceChangeChart { flex: 1; min-height: 280px; }
-    @media (max-width: 1200px) { .zd-board { grid-template-columns: 1fr; } }
-    /* 科技面板：白底 + 绿框 + 角标 + 斜切标题 */
-    .zd-panel {
-        position: relative; background: rgba(255,255,255,.94);
-        border: 1px solid rgba(46,125,50,.28); border-radius: 4px;
-        padding: 12px 14px 14px;
-        box-shadow: 0 4px 16px rgba(46,125,50,.06);
-    }
-    .zd-panel::before, .zd-panel::after {
-        content: ''; position: absolute; width: 16px; height: 16px; border: 2px solid #43a047; pointer-events: none;
-    }
-    .zd-panel::before { top: -1px; left: -1px; border-right: none; border-bottom: none; }
-    .zd-panel::after { bottom: -1px; right: -1px; border-left: none; border-top: none; }
-    .zd-panel-title {
-        display: flex; align-items: center; gap: 8px; margin-bottom: 12px;
-        padding-bottom: 8px; border-bottom: 1px dashed rgba(46,125,50,.25);
-    }
-    .zd-panel-title::before {
-        content: ''; width: 14px; height: 13px; flex-shrink: 0;
-        background: linear-gradient(135deg, #2e7d32, #66bb6a);
-        clip-path: polygon(0 0, 100% 0, 65% 100%, 0 100%);
-    }
-    .zd-panel-title h3 { margin: 0; font-size: 14px; font-weight: 700; color: #1b5e20; letter-spacing: 1px; }
-    .zd-panel-title .deco { margin-left: auto; display: flex; gap: 4px; align-items: center; }
-    .zd-panel-title .deco i { width: 6px; height: 6px; background: #a5d6a7; transform: skewX(-20deg); }
-    .zd-panel-title .deco i:first-child { background: #43a047; }
-    .zd-panel-title .right { margin-left: auto; font-size: 11px; color: #93a79b; font-weight: 400; }
-    .zd-panel-title .right + .deco { margin-left: 0; }
-    /* 数据总览 KPI 2×2 */
-    .zd-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .zd-kpi {
-        display: flex; align-items: center; gap: 10px; padding: 12px;
-        background: linear-gradient(135deg, rgba(46,125,50,.08), rgba(102,187,106,.04));
-        border: 1px solid rgba(46,125,50,.20); border-radius: 4px;
-    }
-    .zd-kpi .icon {
-        width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
-        background: linear-gradient(135deg, #2e7d32, #66bb6a); color: #fff;
-        display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 700;
-        box-shadow: 0 0 10px rgba(102,187,106,.35);
-    }
-    .zd-kpi .label { font-size: 11px; color: #5f766a; }
-    .zd-kpi .value { font-size: 18px; font-weight: 700; color: #1b5e20; line-height: 1.3; }
-    /* 图表高度 */
-    .zd-chart { width: 100%; height: 300px; }
-    /* 地图切换按钮 */
-    .zd-toggle { display: inline-flex; background: #eef5ef; border-radius: 6px; padding: 2px; }
-    .zd-toggle button { border: none; background: transparent; color: #5f766a; font-size: 11px; padding: 3px 10px; border-radius: 4px; cursor: pointer; }
-    .zd-toggle button.active { background: #2e7d32; color: #fff; }
-    /* 高热蔬菜 TOP10 排行条 */
-    .zd-top-item { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px dashed #eef2ef; }
-    .zd-top-item:last-child { border-bottom: none; }
-    .zd-top-item .rank { font-size: 11px; color: #93a79b; width: 32px; flex-shrink: 0; font-family: 'Consolas', monospace; }
-    .zd-top-item.top .rank { color: #2e7d32; font-weight: 700; }
-    .zd-top-item .img { width: 30px; height: 30px; border-radius: 6px; object-fit: cover; flex-shrink: 0; }
-    .zd-top-item .name { font-size: 12px; color: #2e5b3a; width: 62px; flex-shrink: 0; }
-    .zd-top-item .bar { flex: 1; height: 8px; background: #eef5ef; border-radius: 4px; overflow: hidden; }
-    .zd-top-item .bar i { display: block; height: 100%; width: 0; border-radius: 4px;
-        background: linear-gradient(90deg, #a5d6a7, #43a047); box-shadow: 0 0 6px rgba(102,187,106,.4);
-        transition: width .8s ease; }
-    .zd-top-item .val { font-size: 12px; font-weight: 700; color: #2e7d32; width: 38px; text-align: right; flex-shrink: 0; }
-    /* 热度饼图弹层 */
-    .zd-heat-wrap { position: relative; }
-    .zd-heat-popup { display: none; position: absolute; top: 8px; left: 8px; right: 8px; max-height: 180px; overflow: auto; background: #f7faf8; border: 1px solid #e2ede4; border-radius: 10px; padding: 12px 14px; z-index: 5; }
-    .zd-heat-popup h6 { margin: 0 0 6px; font-size: 13px; color: #1b5e20; }
-    .zd-heat-popup .body { font-size: 12px; color: #5f766a; line-height: 1.6; }
-    .zd-heat-popup .close { position: absolute; top: 6px; right: 10px; cursor: pointer; color: #8a94a6; border: none; background: none; font-size: 16px; }
-    /* 环境监测 */
-    .zd-env-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
-    .zd-env-status { font-size: 12px; color: #5f766a; }
-    .zd-reconnect { margin-left: auto; font-size: 11px; padding: 4px 12px; height: 28px; }
-    .zd-env-row {
-        display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin-bottom: 8px;
-        background: linear-gradient(135deg, rgba(46,125,50,.06), rgba(102,187,106,.02));
-        border: 1px solid rgba(46,125,50,.16); border-radius: 4px;
-    }
-    .zd-env-row:last-of-type { margin-bottom: 0; }
-    .zd-env-row .info { width: 96px; flex-shrink: 0; }
-    .zd-env-name { font-size: 12px; color: #2e5b3a; font-weight: 600; }
-    .zd-env-range { font-size: 10px; color: #93a79b; margin-top: 2px; }
-    .zd-env-range.warn { color: #e65100; }
-    .zd-env-value { font-size: 22px; font-weight: 700; color: #1b5e20; }
-    .zd-env-value.warn { color: #e65100; }
-    .zd-env-value.empty { color: #b0bec5; font-size: 20px; }
-    .zd-env-unit { font-size: 11px; color: #93a79b; margin-left: 3px; }
-    .zd-env-row .spark { flex: 1; height: 38px; min-width: 0; }
-    .zd-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #b0bec5; margin-right: 5px; }
-    .zd-dot.on { background: #43a047; box-shadow: 0 0 0 3px rgba(67,160,71,.15); }
-    .zd-dot.stale { background: #ffb300; box-shadow: 0 0 0 3px rgba(255,179,0,.15); }
-    .zd-env-foot { margin-top: 8px; font-size: 11px; color: #93a79b; }
-    .zd-map-error { margin-top: 6px; font-size: 12px; color: #e65100; text-align: center; }
-    .zd-map-error button { border: 1px solid #ef6c00; background: #fff; color: #ef6c00; border-radius: 4px; padding: 2px 10px; font-size: 12px; cursor: pointer; margin-left: 6px; }
-</style>
-{% endblock %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>数据可视化大屏 · 知耘智农</title>
+    <link rel="icon" href="/static/assets/images/zhiyunlogo2.png">
+    <link href="/static/assets/css/lib/font-awesome.min.css" rel="stylesheet">
+    <style>
+        /* ===== 墨绿科技风大屏（全屏，无侧边栏） ===== */
+        :root {
+            --bg-0: #04100b;
+            --bg-1: #071b13;
+            --panel: linear-gradient(160deg, rgba(10, 40, 28, .92), rgba(5, 22, 16, .9));
+            --panel-solid: #0a2419;
+            --line: rgba(47, 224, 138, .22);
+            --line-strong: rgba(47, 224, 138, .55);
+            --txt: #d9f7e7;
+            --txt-dim: #86b7a3;
+            --txt-faint: #5c8a76;
+            --accent: #2fe08a;
+            --accent-bright: #7dffb2;
+            --warn: #ffb74d;
+        }
+        * { box-sizing: border-box; }
+        html, body { height: 100%; }
+        body {
+            margin: 0;
+            padding: 14px 18px 18px;
+            min-height: 100vh;
+            color: var(--txt);
+            font-family: "Microsoft YaHei", "PingFang SC", system-ui, -apple-system, "Segoe UI", sans-serif;
+            background:
+                radial-gradient(ellipse at 15% 0%, rgba(28, 122, 80, .30), transparent 55%),
+                radial-gradient(ellipse at 85% 8%, rgba(16, 92, 64, .28), transparent 52%),
+                radial-gradient(ellipse at 55% 100%, rgba(20, 110, 74, .18), transparent 60%),
+                linear-gradient(180deg, #04120c 0%, #030c08 100%);
+            background-attachment: fixed;
+            overflow-x: hidden;
+        }
+        body::before {
+            content: '';
+            position: fixed; inset: 0; pointer-events: none; z-index: 0;
+            background-image:
+                linear-gradient(rgba(47, 224, 138, .045) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(47, 224, 138, .045) 1px, transparent 1px);
+            background-size: 46px 46px;
+            mask-image: radial-gradient(ellipse at 50% 30%, #000 20%, transparent 78%);
+            -webkit-mask-image: radial-gradient(ellipse at 50% 30%, #000 20%, transparent 78%);
+        }
+        #zdApp { position: relative; z-index: 1; }
 
-{% block content %}
-<div class="zd-board-bg">
-    <!-- 顶部大标题栏 -->
+        /* 顶部标题栏 */
+        .zd-header {
+            position: relative; display: flex; align-items: center; gap: 18px;
+            padding: 12px 22px; margin-bottom: 14px;
+            background: linear-gradient(180deg, rgba(18, 70, 48, .55), rgba(6, 26, 18, .35));
+            border: 1px solid var(--line);
+            border-radius: 6px;
+            box-shadow: 0 0 24px rgba(47, 224, 138, .10), inset 0 0 26px rgba(47, 224, 138, .05);
+        }
+        .zd-header::before, .zd-header::after {
+            content: ''; position: absolute; width: 26px; height: 26px; border: 2px solid var(--accent);
+            filter: drop-shadow(0 0 6px rgba(47, 224, 138, .8));
+        }
+        .zd-header::before { top: -1px; left: -1px; border-right: none; border-bottom: none; }
+        .zd-header::after { bottom: -1px; right: -1px; border-left: none; border-top: none; }
+        .zd-header .logo { width: 42px; height: 42px; filter: drop-shadow(0 0 8px rgba(125, 255, 178, .35)); }
+        .zd-header .head-center {
+            position: absolute; left: 50%; transform: translateX(-50%);
+            display: flex; align-items: center; justify-content: center; gap: 20px;
+        }
+        .zd-header .line { flex: 0 0 120px; height: 2px; position: relative;
+            background: linear-gradient(90deg, transparent, var(--accent)); box-shadow: 0 0 8px rgba(47,224,138,.6); }
+        .zd-header .line.r { background: linear-gradient(90deg, var(--accent), transparent); }
+        .zd-header .line::after { content: ''; position: absolute; right: 0; top: -3px; width: 8px; height: 8px;
+            background: var(--accent-bright); transform: rotate(45deg); box-shadow: 0 0 8px rgba(125,255,178,.9); }
+        .zd-header .line.r::after { right: auto; left: 0; }
+        @media (max-width: 1100px) { .zd-header .line { display: none; } .zd-header h1 { font-size: 21px; letter-spacing: 3px; } }
+        .zd-header h1 {
+            margin: 0; font-size: 26px; font-weight: 800; letter-spacing: 6px; color: #eafff4;
+            text-shadow: 0 0 12px rgba(47, 224, 138, .85), 0 0 32px rgba(47, 224, 138, .45);
+            white-space: nowrap;
+        }
+        .zd-header .head-right { text-align: right; min-width: 210px; margin-left: auto; }
+        .zd-header .clock { font-size: 22px; font-weight: 700; color: var(--accent-bright);
+            font-family: Consolas, "SF Mono", monospace; letter-spacing: 1px;
+            text-shadow: 0 0 10px rgba(125, 255, 178, .55); }
+        .zd-header .date { font-size: 11px; color: var(--txt-dim); margin-top: 2px; }
+        .zd-header .period { font-size: 11px; color: var(--accent); margin-top: 3px; letter-spacing: .5px; }
+        .zd-exit {
+            display: inline-flex; align-items: center; justify-content: center;
+            height: 30px; padding: 0 14px; margin-left: 14px;
+            font-size: 12px; color: var(--accent-bright); text-decoration: none;
+            border: 1px solid var(--line-strong); border-radius: 4px;
+            background: rgba(47, 224, 138, .08);
+            transition: background .18s ease, box-shadow .18s ease;
+            white-space: nowrap;
+        }
+        .zd-exit:hover { background: rgba(47, 224, 138, .18); box-shadow: 0 0 14px rgba(47, 224, 138, .45); }
+
+        /* 三列布局 */
+        .zd-board { display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(0, 1.38fr) minmax(0, 1fr); gap: 14px; align-items: stretch; }
+        .zd-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+        .zd-col > .zd-panel:last-child { flex: 1; display: flex; flex-direction: column; }
+        @media (max-width: 1200px) { .zd-board { grid-template-columns: 1fr; } }
+
+        /* 科技面板 */
+        .zd-panel {
+            position: relative;
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 6px;
+            padding: 12px 14px 14px;
+            box-shadow: 0 0 22px rgba(47, 224, 138, .07), inset 0 0 30px rgba(47, 224, 138, .035);
+        }
+        .zd-panel::before, .zd-panel::after {
+            content: ''; position: absolute; width: 16px; height: 16px;
+            border: 2px solid var(--accent); pointer-events: none;
+            filter: drop-shadow(0 0 5px rgba(47, 224, 138, .7));
+        }
+        .zd-panel::before { top: -1px; left: -1px; border-right: none; border-bottom: none; }
+        .zd-panel::after { bottom: -1px; right: -1px; border-left: none; border-top: none; }
+        .zd-panel-title {
+            display: flex; align-items: center; gap: 8px; margin-bottom: 12px;
+            padding-bottom: 8px; border-bottom: 1px solid rgba(47, 224, 138, .16);
+        }
+        .zd-panel-title::before {
+            content: ''; width: 14px; height: 13px; flex-shrink: 0;
+            background: linear-gradient(135deg, var(--accent), var(--accent-bright));
+            clip-path: polygon(0 0, 100% 0, 65% 100%, 0 100%);
+            box-shadow: 0 0 8px rgba(47, 224, 138, .6);
+        }
+        .zd-panel-title h3 { margin: 0; font-size: 14px; font-weight: 700; color: var(--txt); letter-spacing: 1.5px; }
+        .zd-panel-title .deco { margin-left: auto; display: flex; gap: 4px; align-items: center; }
+        .zd-panel-title .deco i { width: 6px; height: 6px; background: rgba(47, 224, 138, .35); transform: skewX(-20deg); }
+        .zd-panel-title .deco i:first-child { background: var(--accent); box-shadow: 0 0 6px rgba(47, 224, 138, .7); }
+        .zd-panel-title .right { margin-left: auto; font-size: 11px; color: var(--txt-faint); font-weight: 400; }
+        .zd-panel-title .right + .deco { margin-left: 0; }
+
+        /* 数据总览 KPI 2×2 */
+        .zd-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .zd-kpi {
+            display: flex; align-items: center; gap: 10px; padding: 12px;
+            background: linear-gradient(135deg, rgba(47, 224, 138, .10), rgba(47, 224, 138, .03));
+            border: 1px solid rgba(47, 224, 138, .16); border-radius: 4px;
+        }
+        .zd-kpi .icon {
+            width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
+            background: radial-gradient(circle at 30% 25%, rgba(125, 255, 178, .35), rgba(20, 90, 60, .9));
+            border: 1px solid rgba(125, 255, 178, .55);
+            color: var(--accent-bright);
+            display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 700;
+            box-shadow: 0 0 12px rgba(47, 224, 138, .35);
+        }
+        .zd-kpi .label { font-size: 11px; color: var(--txt-faint); }
+        .zd-kpi .value { font-size: 18px; font-weight: 700; color: var(--txt); line-height: 1.35;
+            text-shadow: 0 0 10px rgba(47, 224, 138, .35); }
+        .zd-kpis .zd-kpi:nth-child(1) .value { color: var(--accent-bright); }
+
+        /* 地图切换 */
+        .zd-toggle { display: inline-flex; background: rgba(47, 224, 138, .07); border: 1px solid rgba(47, 224, 138, .2); border-radius: 4px; padding: 2px; }
+        .zd-toggle button { border: none; background: transparent; color: var(--txt-faint); font-size: 11px;
+            padding: 3px 10px; border-radius: 3px; cursor: pointer; }
+        .zd-toggle button.active { background: rgba(47, 224, 138, .22); color: var(--accent-bright); box-shadow: 0 0 10px rgba(47, 224, 138, .35); }
+
+        /* 高热蔬菜 TOP10 */
+        .zd-top-item { display: flex; align-items: center; gap: 8px; padding: 7px 0;
+            border-bottom: 1px dashed rgba(47, 224, 138, .12); }
+        .zd-top-item:last-child { border-bottom: none; }
+        .zd-top-item .rank { font-size: 11px; color: var(--txt-faint); width: 32px; flex-shrink: 0; font-family: Consolas, monospace; }
+        .zd-top-item.top .rank { color: var(--accent-bright); font-weight: 700; text-shadow: 0 0 8px rgba(125,255,178,.5); }
+        .zd-top-item .img { width: 30px; height: 30px; border-radius: 6px; object-fit: cover; flex-shrink: 0;
+            border: 1px solid rgba(47, 224, 138, .3); }
+        .zd-top-item .name { font-size: 12px; color: var(--txt); width: 62px; flex-shrink: 0; }
+        .zd-top-item .bar { flex: 1; height: 8px; background: rgba(47, 224, 138, .10); border-radius: 4px; overflow: hidden; }
+        .zd-top-item .bar i { display: block; height: 100%; width: 0; border-radius: 4px;
+            background: linear-gradient(90deg, rgba(47, 224, 138, .35), var(--accent-bright));
+            box-shadow: 0 0 10px rgba(47, 224, 138, .65);
+            transition: width .8s ease; }
+        .zd-top-item .val { font-size: 12px; font-weight: 700; color: var(--accent-bright); width: 38px; text-align: right; flex-shrink: 0; }
+
+        /* 环境监测 */
+        .zd-env-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+        .zd-env-status { font-size: 12px; color: var(--txt-dim); }
+        .zd-btn {
+            border: 1px solid var(--line-strong); background: rgba(47, 224, 138, .10);
+            color: var(--accent-bright); border-radius: 4px; cursor: pointer;
+            font-size: 11px; padding: 4px 12px; height: 28px;
+            transition: background .18s ease, box-shadow .18s ease;
+        }
+        .zd-btn:hover { background: rgba(47, 224, 138, .22); box-shadow: 0 0 12px rgba(47, 224, 138, .4); }
+        .zd-reconnect { margin-left: auto; }
+        .zd-env-row {
+            display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin-bottom: 8px;
+            background: linear-gradient(135deg, rgba(47, 224, 138, .07), rgba(47, 224, 138, .015));
+            border: 1px solid rgba(47, 224, 138, .14); border-radius: 4px;
+        }
+        .zd-env-row:last-of-type { margin-bottom: 0; }
+        .zd-env-row .info { width: 96px; flex-shrink: 0; }
+        .zd-env-name { font-size: 12px; color: var(--txt); font-weight: 600; }
+        .zd-env-range { font-size: 10px; color: var(--txt-faint); margin-top: 2px; }
+        .zd-env-range.warn { color: var(--warn); }
+        .zd-env-value { font-size: 22px; font-weight: 700; color: var(--accent-bright);
+            text-shadow: 0 0 12px rgba(47, 224, 138, .45); }
+        .zd-env-value.warn { color: var(--warn); text-shadow: 0 0 12px rgba(255, 183, 77, .4); }
+        .zd-env-value.empty { color: #416a58; font-size: 20px; text-shadow: none; }
+        .zd-env-unit { font-size: 11px; color: var(--txt-faint); margin-left: 3px; }
+        .zd-env-row .spark { flex: 1; height: 38px; min-width: 0; }
+        .zd-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #3f6455; margin-right: 5px; }
+        .zd-dot.on { background: var(--accent-bright); box-shadow: 0 0 0 3px rgba(47, 224, 138, .18), 0 0 10px rgba(125, 255, 178, .8); }
+        .zd-dot.stale { background: var(--warn); box-shadow: 0 0 0 3px rgba(255, 183, 77, .18); }
+        .zd-env-foot { margin-top: 8px; font-size: 11px; color: var(--txt-faint); }
+        .zd-map-error { margin-top: 6px; font-size: 12px; color: var(--warn); text-align: center; }
+        .zd-map-error button { border: 1px solid rgba(255, 183, 77, .6); background: rgba(255, 183, 77, .08);
+            color: var(--warn); border-radius: 3px; padding: 2px 10px; font-size: 12px; cursor: pointer; margin-left: 6px; }
+
+        /* 图表容器 */
+        #cqMap { width: 100%; height: clamp(320px, 42vh, 520px); }
+        #categoryHeatChart { width: 100%; height: clamp(200px, 24vh, 280px); }
+        #volumeChart, #priceChangeChart { flex: 1; min-height: 250px; }
+        .zd-empty { color: var(--txt-faint); font-size: 13px; }
+    </style>
+</head>
+<body>
+<div id="zdApp">
+    <!-- 顶部标题栏 -->
     <div class="zd-header">
         <img class="logo" src="/static/assets/images/zhiyunlogo2.png" alt="知耘智农">
         <div class="head-center">
             <span class="line"></span>
-            <h1>知耘智农 · 数据可视化大屏</h1>
+            <h1>数据可视化大屏</h1>
             <span class="line r"></span>
         </div>
         <div class="head-right">
             <div class="clock" id="clockNow">--:--:--</div>
             <div class="date"><span id="dateNow">--</span> · 重庆 <span id="weatherNow">--</span> <span id="tempNow">--</span></div>
-            <div class="date" style="margin-top:4px;color:#2e7d32;">数据周期：2026 年 {{ current_month_label }}（最新）</div>
+            <div class="period">数据周期：2026 年 {{ current_month_label }}（最新）</div>
         </div>
+        <a class="zd-exit" href="/myApp/home/">退出大屏</a>
     </div>
 
     <div class="zd-board">
-        <!-- 左列：数据总览 / 热度等级 / 环境监测 -->
+        <!-- 左列：数据总览 / 品类热度 / 环境监测 -->
         <div class="zd-col">
             <div class="zd-panel">
                 <div class="zd-panel-title"><h3>数据总览</h3><span class="deco"><i></i><i></i><i></i></span></div>
                 <div class="zd-kpis">
                     <div class="zd-kpi"><span class="icon">¥</span><div><div class="label">本月均价(元/公斤)</div><div class="value" id="kAvgPrice">--</div></div></div>
                     <div class="zd-kpi"><span class="icon">★</span><div><div class="label">本月热度最高</div><div class="value" id="kTopHot">--</div></div></div>
-                    <div class="zd-kpi"><span class="icon">Σ</span><div><div class="label">全年总成交量</div><div class="value" id="kTotalVol">--</div></div></div>
+                    <div class="zd-kpi"><span class="icon">Σ</span><div><div class="label">本月总成交量</div><div class="value" id="kTotalVol">--</div></div></div>
                     <div class="zd-kpi"><span class="icon">◉</span><div><div class="label">环境监测状态</div><div class="value" id="kEnvStatus">--</div></div></div>
                 </div>
             </div>
 
             <div class="zd-panel">
                 <div class="zd-panel-title"><h3>品类热度对比</h3><span class="right">{{ current_month_label }} · 平均热度</span><span class="deco"><i></i><i></i><i></i></span></div>
-                <div id="categoryHeatChart" style="width:100%;height:248px;"></div>
+                <div id="categoryHeatChart"></div>
             </div>
 
             <div class="zd-panel">
                 <div class="zd-panel-title"><h3>环境监测数据</h3><span class="deco"><i></i><i></i><i></i></span></div>
                 <div class="zd-env-head">
                     <span class="zd-env-status"><span class="zd-dot" id="envDot"></span><span id="envStatusText">连接中…</span></span>
-                    <button class="zy-btn zd-reconnect" id="reconnectBtn" type="button">重新连接</button>
+                    <button class="zd-btn zd-reconnect" id="reconnectBtn" type="button">重新连接</button>
                 </div>
                 <div class="zd-env-row">
                     <div class="info"><div class="zd-env-name">空气温度</div><div class="zd-env-range" id="rangeTemperature">适宜 10~32℃</div></div>
@@ -220,19 +304,19 @@
                     </span>
                     <span class="deco"><i></i><i></i><i></i></span>
                 </div>
-                <div id="cqMap" style="width:100%;height:430px;"></div>
-                <div class="zd-map-error" id="mapError" style="display:none;">实时气象获取失败，已显示全部区县边界 <button id="mapRetry" type="button">重试</button></div>
+                <div id="cqMap"></div>
+                <div class="zd-map-error" id="mapError" style="display:none;"><span id="mapErrorText">实时气象获取失败，已显示全部区县边界</span> <button id="mapRetry" type="button">重试</button></div>
             </div>
             <div class="zd-panel">
-                <div class="zd-panel-title"><h3>成交量分析</h3><span class="right">全年 · 自动轮播</span><span class="deco"><i></i><i></i><i></i></span></div>
-                <div id="volumeChart" style="width:100%;height:300px;"></div>
+                <div class="zd-panel-title"><h3>成交量分析</h3><span class="right">{{ current_month_label }} · 自动轮播</span><span class="deco"><i></i><i></i><i></i></span></div>
+                <div id="volumeChart"></div>
             </div>
         </div>
 
-        <!-- 右列：高热榜 / 价值矩阵 -->
+        <!-- 右列：高热榜 / 价格涨跌 -->
         <div class="zd-col">
             <div class="zd-panel">
-                <div class="zd-panel-title"><h3>高热蔬菜榜 TOP10</h3><span class="deco"><i></i><i></i><i></i></span></div>
+                <div class="zd-panel-title"><h3>高热蔬菜榜 TOP10</h3><span class="right">{{ current_month_label }} · 热度</span><span class="deco"><i></i><i></i><i></i></span></div>
                 {% for item in popularity_top10 %}
                 <div class="zd-top-item {% if forloop.counter0 < 3 %}top{% endif %}" data-pop="{{ item.popularity }}">
                     <span class="rank">No.{{ item.rank }}</span>
@@ -242,19 +326,18 @@
                     <span class="val">{{ item.popularity }}</span>
                 </div>
                 {% empty %}
-                <div style="color:#93a79b;font-size:13px;">暂无数据</div>
+                <div class="zd-empty">暂无数据</div>
                 {% endfor %}
             </div>
             <div class="zd-panel">
-                <div class="zd-panel-title"><h3>本月价格涨跌榜</h3><span class="right">环比上月 · 涨橙跌绿</span><span class="deco"><i></i><i></i><i></i></span></div>
-                <div id="priceChangeChart" style="width:100%;height:330px;"></div>
+                <div class="zd-panel-title"><h3>本月价格涨跌榜</h3><span class="right">环比上月</span><span class="deco"><i></i><i></i><i></i></span></div>
+                <div id="priceChangeChart"></div>
             </div>
         </div>
     </div>
 </div>
-{% endblock %}
 
-{% block scripts %}
+<script src="/static/assets/js/echarts.js"></script>
 <script>
 (function () {
     'use strict';
@@ -266,8 +349,23 @@
     var heatLevelPie = JSON.parse('{{ heat_level_pie|escapejs }}');
     var heatLevelDetail = JSON.parse('{{ heat_level_detail|escapejs }}');
 
-    var PALETTE = ['#2e7d32', '#66bb6a', '#26a69a', '#9ccc65', '#ffb300', '#8d6e63', '#5c6bc0', '#78909c'];
-    var AXIS = { color: '#93a79b', split: '#eef2ef' };
+    var NEON = {
+        bright: '#7dffb2',
+        mid: '#2fe08a',
+        deep: '#0f9b5f',
+        dim: '#7fa898',
+        line: 'rgba(47,224,138,.10)',
+        up: '#ffb74d',
+        down: '#33d17a'
+    };
+    var AXIS = { color: NEON.dim, split: NEON.line, line: 'rgba(47,224,138,.25)' };
+    var TOOLTIP = {
+        backgroundColor: 'rgba(6, 26, 18, .94)',
+        borderColor: 'rgba(47, 224, 138, .45)',
+        borderWidth: 1,
+        textStyle: { color: '#d9f7e7', fontSize: 12 },
+        extraCssText: 'box-shadow: 0 0 16px rgba(47,224,138,.25); border-radius:4px;'
+    };
 
     // ---------- KPI ----------
     document.getElementById('kAvgPrice').textContent = summaryCard.avg_price || '--';
@@ -275,7 +373,7 @@
     var totalVol = (volumeChartData.volumes || []).reduce(function (a, b) { return a + (Number(b) || 0); }, 0);
     document.getElementById('kTotalVol').textContent = totalVol ? (totalVol / 1e7).toFixed(1) + ' 万吨' : '--';
 
-    // ---------- TOP10 排行条宽度 ----------
+    // ---------- TOP10 排行条 ----------
     var topItems = document.querySelectorAll('.zd-top-item');
     var maxPop = 0;
     topItems.forEach(function (t) { maxPop = Math.max(maxPop, parseFloat(t.dataset.pop) || 0); });
@@ -304,12 +402,13 @@
             document.getElementById('tempNow').textContent = cw.temperature + '℃';
         }).catch(function () {});
 
-    // ---------- 重庆气象地图（38 区县 · 后端代理真实气象 · 失败降级显示完整边界） ----------
+    // ---------- 重庆气象地图（38 区县） ----------
     (function initMap() {
         var chart = echarts.init(document.getElementById('cqMap'));
         var metric = 'temperature', weather = null, geoReady = false;
         var errEl = document.getElementById('mapError');
-        chart.showLoading({ text: '加载地图与气象…', color: '#2e7d32', textColor: '#5f766a', maskColor: 'rgba(255,255,255,.6)' });
+        var errText = document.getElementById('mapErrorText');
+        chart.showLoading({ text: '加载地图与气象…', color: NEON.mid, textColor: NEON.dim, maskColor: 'rgba(4,16,11,.55)' });
 
         function render() {
             if (!geoReady) return;
@@ -321,8 +420,12 @@
             var vmax = vals.length ? Math.ceil(Math.max.apply(null, vals)) : (isTemp ? 35 : 100);
             if (vmax - vmin < 2) vmax = vmin + 2;
             chart.setOption({
+                backgroundColor: 'transparent',
                 tooltip: {
                     trigger: 'item',
+                    backgroundColor: TOOLTIP.backgroundColor,
+                    borderColor: TOOLTIP.borderColor,
+                    textStyle: TOOLTIP.textStyle,
                     formatter: function (p) {
                         var d = p.data || {};
                         if (d.temperature === undefined) return '<strong>' + p.name + '</strong><br/>气象数据暂不可用';
@@ -332,17 +435,22 @@
                 visualMap: {
                     show: !!weather, min: vmin, max: vmax,
                     text: [isTemp ? '温度高' : '湿度高', isTemp ? '温度低' : '湿度低'],
-                    textStyle: { color: '#5f766a', fontSize: 11 },
-                    inRange: { color: isTemp ? ['#a5d6a7', '#ffd54f', '#e57373'] : ['#c8e6c9', '#4db6ac', '#0288d1'] },
+                    textStyle: { color: NEON.dim, fontSize: 11 },
+                    inRange: { color: isTemp
+                        ? ['#0b3a2a', '#1f9e6e', '#7dffb2', '#ffd166']
+                        : ['#0a2c22', '#16876a', '#3ad0c0', '#8ad6ff'] },
                     right: 6, bottom: 6, itemHeight: 90
                 },
                 series: [{
                     type: 'map', map: 'chongqing', roam: true,
                     zoom: 1.12, top: 14, bottom: 26,
-                    label: { show: true, fontSize: 9, color: '#6b8577' },
+                    label: { show: true, fontSize: 9, color: '#9fd8bd' },
                     labelLayout: { hideOverlap: true },
-                    itemStyle: { borderColor: '#a5d6a7', areaColor: '#f4f6f4' },
-                    emphasis: { label: { show: true, fontSize: 10, color: '#1b5e20' }, itemStyle: { areaColor: '#fff9c4' } },
+                    itemStyle: { borderColor: 'rgba(47,224,138,.45)', areaColor: '#0b2419' },
+                    emphasis: {
+                        label: { show: true, fontSize: 10, color: '#04120c', fontWeight: 'bold' },
+                        itemStyle: { areaColor: NEON.bright, borderColor: '#eafff4' }
+                    },
                     data: weather ? weather.map(function (w) {
                         return { name: w.name, value: isTemp ? w.temperature : w.humidity, temperature: w.temperature, humidity: w.humidity };
                     }) : []
@@ -351,18 +459,24 @@
         }
 
         function loadWeather() {
+            errEl.style.display = 'none';
             fetch('/myApp/api/cq-weather/').then(function (r) { return r.json(); })
                 .then(function (res) {
                     if (res.success && res.data && res.data.length) {
                         weather = res.data;
-                        errEl.style.display = 'none';
+                        if (res.source === 'estimate') {
+                            errText.textContent = '实时气象暂不可用，当前显示气候参考值';
+                            errEl.style.display = 'block';
+                        }
                     } else {
                         weather = null;
+                        errText.textContent = '实时气象获取失败，已显示全部区县边界';
                         errEl.style.display = 'block';
                     }
                     render();
                 }).catch(function () {
                     weather = null;
+                    errText.textContent = '实时气象获取失败，已显示全部区县边界';
                     errEl.style.display = 'block';
                     render();
                 });
@@ -388,7 +502,7 @@
         window.addEventListener('resize', function () { chart.resize(); });
     })();
 
-    // ---------- 成交量分析（保留轮播） ----------
+    // ---------- 成交量分析 ----------
     (function initVolume() {
         if (!volumeChartData || !volumeChartData.names || !volumeChartData.names.length) return;
         var chart = echarts.init(document.getElementById('volumeChart'));
@@ -406,19 +520,32 @@
         }
         var idx = 0, init = win(0);
         chart.setOption({
-            color: ['#2e7d32', '#ffb300'],
-            grid: { left: '4%', right: '4%', top: '16%', bottom: '14%', containLabel: true },
-            tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
-            legend: { data: ['成交量', '订单量'], textStyle: { color: '#5f766a', fontSize: 11 }, top: 0 },
-            xAxis: { type: 'category', data: init.names, axisLabel: { color: AXIS.color, rotate: 30, fontSize: 10 }, axisLine: { lineStyle: { color: '#c8d6cc' } } },
+            backgroundColor: 'transparent',
+            color: [NEON.mid, NEON.up],
+            grid: { left: '4%', right: '4%', top: '18%', bottom: '14%', containLabel: true },
+            tooltip: {
+                trigger: 'axis', axisPointer: { type: 'shadow' },
+                backgroundColor: TOOLTIP.backgroundColor, borderColor: TOOLTIP.borderColor,
+                textStyle: TOOLTIP.textStyle
+            },
+            legend: { data: ['成交量', '订单量'], textStyle: { color: NEON.dim, fontSize: 11 }, top: 0 },
+            xAxis: { type: 'category', data: init.names,
+                axisLabel: { color: AXIS.color, rotate: 30, fontSize: 10 },
+                axisLine: { lineStyle: { color: AXIS.line } } },
             yAxis: [
-                { type: 'value', name: '成交量', nameTextStyle: { color: AXIS.color, fontSize: 10 }, axisLabel: { color: AXIS.color, fontSize: 10 }, splitLine: { lineStyle: { color: AXIS.split } } },
-                { type: 'value', name: '订单量', nameTextStyle: { color: AXIS.color, fontSize: 10 }, axisLabel: { color: AXIS.color, fontSize: 10 }, splitLine: { show: false } }
+                { type: 'value', name: '成交量', nameTextStyle: { color: NEON.dim, fontSize: 10 },
+                  axisLabel: { color: AXIS.color, fontSize: 10 }, splitLine: { lineStyle: { color: AXIS.split } } },
+                { type: 'value', name: '订单量', nameTextStyle: { color: NEON.dim, fontSize: 10 },
+                  axisLabel: { color: AXIS.color, fontSize: 10 }, splitLine: { show: false } }
             ],
             series: [
                 { name: '成交量', type: 'bar', barWidth: 14, data: init.vols,
-                  itemStyle: { borderRadius: [5, 5, 0, 0], color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: '#66bb6a' }, { offset: 1, color: '#2e7d32' }]) } },
-                { name: '订单量', type: 'line', yAxisIndex: 1, smooth: true, symbolSize: 5, lineStyle: { width: 2 }, data: init.orders }
+                  itemStyle: { borderRadius: [5, 5, 0, 0],
+                      color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                          { offset: 0, color: NEON.bright }, { offset: 1, color: NEON.deep }]),
+                      shadowColor: 'rgba(47,224,138,.45)', shadowBlur: 8 } },
+                { name: '订单量', type: 'line', yAxisIndex: 1, smooth: true, symbolSize: 5,
+                  lineStyle: { width: 2, color: NEON.up }, itemStyle: { color: NEON.up }, data: init.orders }
             ]
         });
         if (total > showN) {
@@ -431,60 +558,78 @@
         window.addEventListener('resize', function () { chart.resize(); });
     })();
 
-    // ---------- 品类热度对比（横向条形） ----------
+    // ---------- 品类热度对比 ----------
     (function initCategoryHeat() {
         if (!categoryHeat || !categoryHeat.length) return;
         var chart = echarts.init(document.getElementById('categoryHeatChart'));
         chart.setOption({
+            backgroundColor: 'transparent',
             grid: { left: '2%', right: '14%', top: '6%', bottom: '4%', containLabel: true },
-            tooltip: { trigger: 'item', formatter: function (p) {
-                var d = categoryHeat[p.dataIndex];
-                return '<strong>' + d.category + '</strong><br/>平均热度：' + d.avg_pop + '<br/>品种数：' + d.count + ' 种';
-            } },
-            xAxis: { type: 'value', max: 5, axisLabel: { color: AXIS.color, fontSize: 10 }, splitLine: { lineStyle: { color: AXIS.split } } },
+            tooltip: {
+                trigger: 'item',
+                backgroundColor: TOOLTIP.backgroundColor, borderColor: TOOLTIP.borderColor,
+                textStyle: TOOLTIP.textStyle,
+                formatter: function (p) {
+                    var d = categoryHeat[p.dataIndex];
+                    return '<strong>' + d.category + '</strong><br/>平均热度：' + d.avg_pop + '<br/>品种数：' + d.count + ' 种';
+                }
+            },
+            xAxis: { type: 'value', max: 5, axisLabel: { color: AXIS.color, fontSize: 10 },
+                splitLine: { lineStyle: { color: AXIS.split } } },
             yAxis: { type: 'category', data: categoryHeat.map(function (d) { return d.category; }),
-                axisLabel: { color: '#2e5b3a', fontSize: 11 }, axisLine: { lineStyle: { color: '#c8d6cc' } } },
+                axisLabel: { color: '#bfe9d6', fontSize: 11 }, axisLine: { lineStyle: { color: AXIS.line } } },
             series: [{ type: 'bar', barWidth: 16,
                 data: categoryHeat.map(function (d) { return d.avg_pop; }),
-                label: { show: true, position: 'right', color: '#2e7d32', fontSize: 11, fontWeight: 600 },
+                label: { show: true, position: 'right', color: NEON.bright, fontSize: 11, fontWeight: 600 },
                 itemStyle: { borderRadius: [0, 5, 5, 0],
-                    color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [{ offset: 0, color: '#a5d6a7' }, { offset: 1, color: '#2e7d32' }]) }
+                    color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [
+                        { offset: 0, color: 'rgba(47,224,138,.35)' }, { offset: 1, color: NEON.bright }]),
+                    shadowColor: 'rgba(47,224,138,.4)', shadowBlur: 8 }
             }]
         });
         window.addEventListener('resize', function () { chart.resize(); });
     })();
 
-    // ---------- 本月价格涨跌榜（双向条形：涨橙跌绿） ----------
+    // ---------- 本月价格涨跌榜 ----------
     (function initPriceChange() {
         var items = (priceChange.gainers || []).concat(priceChange.losers || []);
         if (!items.length) return;
-        var data = items.slice().reverse(); // 顶部涨幅最大，底部跌幅最大
+        var data = items.slice().reverse();
         var chart = echarts.init(document.getElementById('priceChangeChart'));
         chart.setOption({
+            backgroundColor: 'transparent',
             grid: { left: '2%', right: '12%', top: '4%', bottom: '4%', containLabel: true },
-            tooltip: { trigger: 'item', formatter: function (p) {
-                return '<strong>' + p.name + '</strong><br/>环比上月：' + (p.value > 0 ? '+' : '') + p.value + '%';
-            } },
+            tooltip: {
+                trigger: 'item',
+                backgroundColor: TOOLTIP.backgroundColor, borderColor: TOOLTIP.borderColor,
+                textStyle: TOOLTIP.textStyle,
+                formatter: function (p) {
+                    return '<strong>' + p.name + '</strong><br/>环比上月：' + (p.value > 0 ? '+' : '') + p.value + '%';
+                }
+            },
             xAxis: { type: 'value', axisLabel: { color: AXIS.color, fontSize: 10, formatter: '{value}%' },
                 splitLine: { lineStyle: { color: AXIS.split } } },
             yAxis: { type: 'category', data: data.map(function (d) { return d.name; }),
-                axisLabel: { color: '#2e5b3a', fontSize: 11 }, axisLine: { lineStyle: { color: '#c8d6cc' } } },
+                axisLabel: { color: '#bfe9d6', fontSize: 11 }, axisLine: { lineStyle: { color: AXIS.line } } },
             series: [{ type: 'bar', barWidth: 15,
                 data: data.map(function (d) {
                     var up = d.pct >= 0;
                     return { value: d.pct,
-                        label: { show: true, position: up ? 'right' : 'left', fontSize: 10, color: up ? '#ef6c00' : '#2e7d32',
+                        label: { show: true, position: up ? 'right' : 'left', fontSize: 10,
+                            color: up ? NEON.up : NEON.down,
                             formatter: (up ? '+' : '') + d.pct + '%' },
-                        itemStyle: { color: up ? '#ef6c00' : '#43a047', borderRadius: up ? [0, 5, 5, 0] : [5, 0, 0, 5] } };
+                        itemStyle: { color: up ? NEON.up : NEON.down,
+                            borderRadius: up ? [0, 5, 5, 0] : [5, 0, 0, 5],
+                            shadowColor: up ? 'rgba(255,183,77,.35)' : 'rgba(51,209,122,.35)',
+                            shadowBlur: 8 } };
                 })
             }]
         });
         window.addEventListener('resize', function () { chart.resize(); });
     })();
 
-    // ---------- 环境监测（STM32 → MQTT 实时数据） ----------
+    // ---------- 环境监测 ----------
     (function initEnv() {
-        // key: [显示元素ID, 迷你图元素ID, 适宜下限, 适宜上限, 小数位]
         var SENSORS = {
             temperature: ['envTemperature', 'sparkTemperature', 10, 32, 1],
             air_humidity: ['envAirHumidity', 'sparkAirHumidity', 40, 85, 1],
@@ -511,12 +656,14 @@
         function drawSpark(key) {
             var data = history[key];
             sparks[key].setOption({
+                backgroundColor: 'transparent',
                 grid: { left: 0, right: 0, top: 2, bottom: 2 },
                 xAxis: { type: 'category', show: false, data: data.map(function (_, i) { return i; }) },
-                yAxis: { type: 'value', show: false, min: function (v) { return v.min * 0.95; }, max: function (v) { return v.max * 1.05; } },
+                yAxis: { type: 'value', show: false,
+                    min: function (v) { return v.min * 0.95; }, max: function (v) { return v.max * 1.05; } },
                 series: [{ type: 'line', data: data, showSymbol: false, smooth: true,
-                    lineStyle: { width: 1.5, color: '#66bb6a' },
-                    areaStyle: { color: 'rgba(102,187,106,.12)' } }]
+                    lineStyle: { width: 1.5, color: NEON.bright },
+                    areaStyle: { color: 'rgba(47,224,138,.16)' } }]
             }, true);
         }
 
@@ -573,4 +720,5 @@
     })();
 })();
 </script>
-{% endblock %}
+</body>
+</html>

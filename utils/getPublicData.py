@@ -83,7 +83,8 @@ def getvegetableRatio():
     return vegetableRatio
 
 def getvegetableRepurchNum():
-    vegetableRepurchNum = querys("select * from vegetableRepurchNum",[],'select')
+    # Spark 写出的表名是全小写 vegetablerepurchNum；Linux 下 MySQL 表名区分大小写
+    vegetableRepurchNum = querys("select * from vegetablerepurchNum",[],'select')
 
     return vegetableRepurchNum
 

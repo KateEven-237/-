@@ -1,0 +1,231 @@
+/*
+ * 动态按钮样式
+ * 为各种按钮添加统一的动态效果
+ */
+
+/* ============================================
+   通用动态按钮样式
+   ============================================ */
+
+/* 获取数据按钮 - 蔬菜简览页面 */
+a.btn.btn-default[href*="getdata"],
+button.btn.btn-default#submitBtn {
+    position: relative !important;
+    overflow: hidden !important;
+    background: linear-gradient(135deg, rgba(46, 125, 50, 0.9) 0%, rgba(76, 175, 80, 0.85) 100%) !important;
+    color: #fff !important;
+    border: 1px solid rgba(255, 255, 255, 0.2) !important;
+    border-radius: 24px !important;
+    padding: 10px 24px !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+    cursor: pointer !important;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    box-shadow: 0 4px 12px rgba(76, 175, 80, 0.25), 0 0 0 0 rgba(76, 175, 80, 0.4) !important;
+    text-decoration: none !important;
+    display: inline-block !important;
+}
+
+/* 按钮内部光晕效果 */
+a.btn.btn-default[href*="getdata"]::before,
+button.btn.btn-default#submitBtn::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0;
+    height: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.3);
+    transform: translate(-50%, -50%);
+    transition: width 0.6s ease, height 0.6s ease;
+    z-index: 0;
+}
+
+/* 按钮文字和图标 */
+a.btn.btn-default[href*="getdata"] span,
+a.btn.btn-default[href*="getdata"],
+button.btn.btn-default#submitBtn {
+    position: relative;
+    z-index: 1;
+}
+
+/* 悬停效果 */
+a.btn.btn-default[href*="getdata"]:hover,
+button.btn.btn-default#submitBtn:hover {
+    background: linear-gradient(135deg, rgba(46, 125, 50, 1) 0%, rgba(76, 175, 80, 0.95) 100%);
+    transform: translateY(-2px) scale(1.05);
+    box-shadow: 0 6px 20px rgba(76, 175, 80, 0.4), 0 0 0 4px rgba(76, 175, 80, 0.2);
+    border-color: rgba(255, 255, 255, 0.4);
+    color: #fff !important;
+}
+
+/* 悬停时内部光晕扩散 */
+a.btn.btn-default[href*="getdata"]:hover::before,
+button.btn.btn-default#submitBtn:hover::before {
+    width: 300px;
+    height: 300px;
+}
+
+/* 点击效果 */
+a.btn.btn-default[href*="getdata"]:active,
+button.btn.btn-default#submitBtn:active {
+    transform: translateY(0) scale(0.98);
+    box-shadow: 0 2px 8px rgba(76, 175, 80, 0.3);
+}
+
+/* 禁用状态 */
+button.btn.btn-default#submitBtn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none !important;
+}
+
+button.btn.btn-default#submitBtn:disabled:hover {
+    transform: none !important;
+    box-shadow: 0 4px 12px rgba(76, 175, 80, 0.25), 0 0 0 0 rgba(76, 175, 80, 0.4);
+}
+
+/* 按钮脉冲动画 */
+@keyframes buttonPulse {
+    0%, 100% {
+        box-shadow: 0 4px 12px rgba(76, 175, 80, 0.25), 0 0 0 0 rgba(76, 175, 80, 0.4);
+    }
+    50% {
+        box-shadow: 0 4px 12px rgba(76, 175, 80, 0.25), 0 0 0 4px rgba(76, 175, 80, 0.1);
+    }
+}
+
+/* 页面加载时的轻微脉冲效果 */
+a.btn.btn-default[href*="getdata"],
+button.btn.btn-default#submitBtn {
+    animation: buttonPulse 2s ease-in-out infinite;
+}
+
+/* ============================================
+   月份选择按钮样式 - 蔬菜词云图页面
+   ============================================ */
+
+.month-item {
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* 月份按钮内部光晕 */
+.month-item::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0;
+    height: 0;
+    border-radius: 50%;
+    background: rgba(76, 175, 80, 0.2);
+    transform: translate(-50%, -50%);
+    transition: width 0.5s ease, height 0.5s ease;
+    z-index: 0;
+}
+
+.month-item span,
+.month-item {
+    position: relative;
+    z-index: 1;
+}
+
+/* 悬停效果增强 */
+.month-item:hover {
+    background: rgba(76, 175, 80, 0.15) !important;
+    transform: translateX(5px) scale(1.05) !important;
+    border-color: rgba(76, 175, 80, 0.5) !important;
+    box-shadow: 0 4px 12px rgba(76, 175, 80, 0.2) !important;
+    color: #2e7d32 !important;
+    font-weight: 600 !important;
+}
+
+/* 悬停时内部光晕扩散 */
+.month-item:hover::before {
+    width: 200px;
+    height: 200px;
+}
+
+/* 激活状态增强 */
+.month-item.active {
+    background: linear-gradient(135deg, #4caf50 0%, #2e7d32 100%) !important;
+    color: #ffffff !important;
+    font-weight: 600 !important;
+    box-shadow: 0 6px 20px rgba(76, 175, 80, 0.4), 0 0 0 2px rgba(76, 175, 80, 0.3) !important;
+    border-color: #2e7d32 !important;
+    transform: scale(1.05) !important;
+    animation: activePulse 2s ease-in-out infinite !important;
+}
+
+/* 激活状态脉冲动画 */
+@keyframes activePulse {
+    0%, 100% {
+        box-shadow: 0 6px 20px rgba(76, 175, 80, 0.4), 0 0 0 2px rgba(76, 175, 80, 0.3);
+    }
+    50% {
+        box-shadow: 0 6px 20px rgba(76, 175, 80, 0.5), 0 0 0 4px rgba(76, 175, 80, 0.2);
+    }
+}
+
+/* 激活状态的勾选标记动画 - 如果已有::before，则使用::after */
+.month-item.active::after {
+    content: '✓';
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%) scale(0);
+    font-size: 18px;
+    color: #fff;
+    font-weight: bold;
+    animation: checkmarkAppear 0.3s ease-out 0.2s forwards;
+    z-index: 2;
+}
+
+/* 如果原样式使用::before，则覆盖它 */
+.month-item.active::before {
+    content: '✓' !important;
+    position: absolute !important;
+    left: 12px !important;
+    top: 50% !important;
+    transform: translateY(-50%) scale(1) !important;
+    font-size: 18px !important;
+    color: #fff !important;
+    font-weight: bold !important;
+    z-index: 2 !important;
+    width: auto !important;
+    height: auto !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+}
+
+@keyframes checkmarkAppear {
+    to {
+        transform: translateY(-50%) scale(1);
+    }
+}
+
+/* 点击时的动画效果 */
+.month-item:active {
+    transform: scale(0.95);
+}
+
+/* ============================================
+   响应式调整
+   ============================================ */
+
+@media (max-width: 768px) {
+    a.btn.btn-default[href*="getdata"],
+    button.btn.btn-default#submitBtn {
+        padding: 8px 20px;
+        font-size: 13px;
+    }
+    
+    .month-item {
+        padding: 10px 14px;
+        font-size: 14px;
+    }
+}
+

@@ -1,0 +1,325 @@
+/*
+ * 平板设备响应式布局
+ * 使平板设备（768px-1024px）使用类似电脑的布局，而不是移动端布局
+ * 使用弹性布局和网格布局实现自动适应
+ */
+
+/* ============================================
+   平板设备范围：768px - 1024px
+   ============================================ */
+
+/* 平板横屏和竖屏（768px - 1024px） */
+@media (min-width: 768px) and (max-width: 1024px) {
+  
+  /* ========== 全局布局 ========== */
+  body {
+    font-size: 14px;
+  }
+
+  /* 内容区域保持电脑布局 */
+  .content-wrap {
+    margin-left: 0 !important;
+    padding: 15px !important;
+    width: 100% !important;
+  }
+
+  /* 侧边栏在平板上可以隐藏或缩小 */
+  .sidebar {
+    width: 200px !important;
+  }
+
+  .sidebar.sidebar-hide-to-small {
+    transform: translateX(-100%);
+  }
+
+  /* 头部保持显示 */
+  .header {
+    width: 100% !important;
+    left: 0 !important;
+    padding: 0 15px !important;
+  }
+
+  /* ========== 卡片布局 - 使用弹性布局 ========== */
+  .card {
+    margin-bottom: 15px !important;
+    width: 100% !important;
+  }
+
+  /* 使用flexbox实现响应式卡片网格 */
+  .row {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    margin-left: -7.5px !important;
+    margin-right: -7.5px !important;
+  }
+
+  .row > [class*="col-"] {
+    padding-left: 7.5px !important;
+    padding-right: 7.5px !important;
+  }
+
+  /* 平板上的列宽调整 - 保持多列布局 */
+  .col-lg-12 {
+    flex: 0 0 100% !important;
+    max-width: 100% !important;
+  }
+
+  .col-lg-6 {
+    flex: 0 0 50% !important;
+    max-width: 50% !important;
+  }
+
+  .col-lg-4 {
+    flex: 0 0 33.333333% !important;
+    max-width: 33.333333% !important;
+  }
+
+  .col-lg-3 {
+    flex: 0 0 25% !important;
+    max-width: 25% !important;
+  }
+
+  .col-lg-8 {
+    flex: 0 0 66.666667% !important;
+    max-width: 66.666667% !important;
+  }
+
+  .col-lg-5 {
+    flex: 0 0 41.666667% !important;
+    max-width: 41.666667% !important;
+  }
+
+  /* ========== Dashboard 特定布局 ========== */
+  .dash-layout .row {
+    display: flex !important;
+    flex-wrap: wrap !important;
+  }
+
+  /* 图表容器自适应 */
+  .chart-container {
+    width: 100% !important;
+    height: auto !important;
+    min-height: 250px !important;
+  }
+
+  /* 标题区域 */
+  .hero-card {
+    margin-top: 0 !important;
+  }
+
+  .title-main {
+    font-size: 32px !important;
+  }
+
+  /* 热度列表和推荐列表保持网格布局 */
+  .popularity-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  .recommend-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  /* 时间面板保持网格布局 */
+  .time-panel {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 12px !important;
+  }
+
+  .time-highlight {
+    grid-column: span 2 !important;
+  }
+
+  /* ========== 表格布局 ========== */
+  .table-responsive {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+
+  table {
+    width: 100% !important;
+    font-size: 13px !important;
+  }
+
+  /* ========== 表单布局 ========== */
+  .form-group {
+    margin-bottom: 15px !important;
+  }
+
+  .form-control {
+    font-size: 14px !important;
+    padding: 8px 12px !important;
+  }
+
+  /* ========== 按钮布局 ========== */
+  .btn {
+    padding: 8px 16px !important;
+    font-size: 14px !important;
+  }
+
+  /* ========== 导航和菜单 ========== */
+  .navbar {
+    padding: 8px 15px !important;
+  }
+
+  .navbar-nav {
+    flex-direction: row !important;
+  }
+
+  /* ========== 确保内容不会溢出 ========== */
+  .container-fluid {
+    padding-left: 15px !important;
+    padding-right: 15px !important;
+  }
+
+  /* ========== 图片自适应 ========== */
+  img {
+    max-width: 100% !important;
+    height: auto !important;
+  }
+
+  /* ========== 地图和图表容器 ========== */
+  #cqSoilMap,
+  #valueMatrixChart,
+  #volumeChart,
+  #heatPieChart {
+    width: 100% !important;
+    height: 400px !important;
+    min-height: 300px !important;
+  }
+
+  /* ========== 环境监测数据网格 ========== */
+  #soilDataContainer > div {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 15px !important;
+  }
+
+  /* ========== 响应式文字大小 ========== */
+  h1 {
+    font-size: 28px !important;
+  }
+
+  h2 {
+    font-size: 24px !important;
+  }
+
+  h3 {
+    font-size: 20px !important;
+  }
+
+  h4 {
+    font-size: 18px !important;
+  }
+
+  /* ========== 卡片头部和内容 ========== */
+  .card-header {
+    padding: 15px 18px !important;
+    font-size: 16px !important;
+  }
+
+  .card-body {
+    padding: 15px 18px !important;
+  }
+
+  /* ========== 确保flex布局正常工作 ========== */
+  .d-flex {
+    display: flex !important;
+  }
+
+  .flex-wrap {
+    flex-wrap: wrap !important;
+  }
+
+  .flex-column {
+    flex-direction: column !important;
+  }
+
+  .align-items-center {
+    align-items: center !important;
+  }
+
+  .justify-content-between {
+    justify-content: space-between !important;
+  }
+
+  .justify-content-center {
+    justify-content: center !important;
+  }
+}
+
+/* ============================================
+   平板竖屏优化（768px - 900px）
+   ============================================ */
+@media (min-width: 768px) and (max-width: 900px) {
+  
+  /* 稍微调整列宽，让内容更紧凑 */
+  .col-lg-3 {
+    flex: 0 0 50% !important;
+    max-width: 50% !important;
+  }
+
+  .col-lg-4 {
+    flex: 0 0 50% !important;
+    max-width: 50% !important;
+  }
+
+  .col-lg-6 {
+    flex: 0 0 100% !important;
+    max-width: 100% !important;
+  }
+
+  /* 图表高度稍微减小 */
+  .chart-container {
+    min-height: 220px !important;
+  }
+
+  #cqSoilMap,
+  #valueMatrixChart,
+  #volumeChart,
+  #heatPieChart {
+    height: 350px !important;
+    min-height: 300px !important;
+  }
+}
+
+/* ============================================
+   平板横屏优化（900px - 1024px）
+   ============================================ */
+@media (min-width: 900px) and (max-width: 1024px) {
+  
+  /* 横屏时可以使用更多列 */
+  .col-lg-3 {
+    flex: 0 0 25% !important;
+    max-width: 25% !important;
+  }
+
+  .col-lg-4 {
+    flex: 0 0 33.333333% !important;
+    max-width: 33.333333% !important;
+  }
+
+  /* 图表可以使用更大高度 */
+  .chart-container {
+    min-height: 280px !important;
+  }
+
+  #cqSoilMap,
+  #valueMatrixChart,
+  #volumeChart,
+  #heatPieChart {
+    height: 450px !important;
+    min-height: 400px !important;
+  }
+}
+
+/* ============================================
+   确保在小屏幕设备上（<768px）才使用移动端布局
+   ============================================ */
+@media (max-width: 767px) {
+  /* 这里可以添加移动端特定的样式 */
+  /* 但平板设备不会应用这些样式 */
+}
+

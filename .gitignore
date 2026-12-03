@@ -1,8 +1,10 @@
 .venv/
+venv/
 .env
 .idea/
 .screenshots/
 __pycache__/
+logs/edge-ui/
 *.py[cod]
 *.log
 db.sqlite3

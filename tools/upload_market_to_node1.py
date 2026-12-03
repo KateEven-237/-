@@ -1,0 +1,147 @@
+# -*- coding: utf-8 -*-
+"""路线 B 的一键上传：行情 CSV -> node1 -> HDFS -> sparkMarket.py 聚合。
+
+用法：
+  python tools/upload_market_to_node1.py --dry-run    # 只导出
+  python tools/upload_market_to_node1.py              # 全流程
+  python tools/upload_market_to_node1.py --skip-spark # 只上传
+"""
+import argparse
+import os
+import sys
+from datetime import datetime
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "system.settings")
+
+import django  # noqa: E402
+
+django.setup()
+
+import paramiko  # noqa: E402
+import pymysql  # noqa: E402
+from utils.liveData import classify  # noqa: E402
+
+HOST = os.environ.get("NODE1_HOST", "192.168.88.101")
+PORT = int(os.environ.get("NODE1_PORT", 22))
+USER = os.environ.get("NODE1_USER", "root")
+PWD = os.environ.get("NODE1_PWD", "123456")
+
+REMOTE_DIR = "/home/hadoop/zy"
+REMOTE_CSV = REMOTE_DIR + "/tempData_market.csv"
+HDFS_CSV = "/user/hadoop/tempData_market.csv"
+LOCAL_JOB = os.path.join(ROOT, "spark", "sparkMarket.py")
+
+DB = {"host": "127.0.0.1", "port": 3306, "user": "root", "password": "217291",
+      "database": "noveldata", "charset": "utf8mb4"}
+
+SPARK_ENV = (
+    "export JAVA_HOME=/export/server/jdk1.8.0_361; "
+    "export HADOOP_HOME=/export/server/hadoop-3.3.6; "
+    "export HADOOP_CONF_DIR=/export/server/hadoop-3.3.6/etc/hadoop; "
+    "export SPARK_HOME=/export/server/spark-3.2.0-bin-hadoop3.2; "
+    "export PATH=$JAVA_HOME/bin:$SPARK_HOME/bin:$PATH; "
+)
+
+
+def export_csv(path):
+    """导出 Spark 需要的 7 列行情 CSV。"""
+    conn = pymysql.connect(**DB)
+    with conn.cursor() as cur:
+        cur.execute("""
+            SELECT product, place, price, unit, quote_date, source
+            FROM market_quote
+            WHERE (source='cnhnb_cq' OR place LIKE '重庆%%')
+              AND price > 0 AND price < 100
+              AND CHAR_LENGTH(product) >= 2
+            ORDER BY quote_date, product
+        """)
+        rows = cur.fetchall()
+    conn.close()
+    if not rows:
+        return 0
+
+    import csv
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["product", "category", "place", "price", "unit", "quote_date", "source"])
+        for product, place, price, unit, qdate, source in rows:
+            name, cat = classify(product)
+            w.writerow([product, cat, place or "", "%.2f" % float(price),
+                        unit or "元/斤", qdate.strftime("%Y-%m-%d"), source])
+    print("[1/5] 导出完成：%d 行，%.0f KB -> %s"
+          % (len(rows), os.path.getsize(path) / 1024.0, path))
+    return len(rows)
+
+
+def upload(local_csv):
+    client = paramiko.SSHClient()
+    client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+    client.connect(HOST, PORT, USER, PWD, timeout=15)
+    sftp = client.open_sftp()
+    sftp.put(local_csv, REMOTE_CSV)
+    sftp.put(LOCAL_JOB, REMOTE_DIR + "/sparkMarket.py")
+    sftp.close()
+    print("[2/5] 已上传 CSV 和 sparkMarket.py 到 node1")
+
+    _, out, _ = client.exec_command(
+        "chown hadoop:hadoop %s %s && ls -lh %s"
+        % (REMOTE_CSV, REMOTE_DIR + "/sparkMarket.py", REMOTE_CSV), timeout=60)
+    print("      " + out.read().decode("utf-8", "replace").strip())
+
+    _, out, err = client.exec_command(
+        "su - hadoop -c 'hdfs dfs -put -f %s %s && hdfs dfs -ls -h %s'"
+        % (REMOTE_CSV, HDFS_CSV, HDFS_CSV), timeout=300)
+    print("[3/5] HDFS 写入：\n" + out.read().decode("utf-8", "replace").strip())
+    e = err.read().decode("utf-8", "replace").strip()
+    if e:
+        print("      stderr:", e[:300])
+    client.close()
+
+
+def run_spark():
+    client = paramiko.SSHClient()
+    client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+    client.connect(HOST, PORT, USER, PWD, timeout=15)
+    cmd = ("su - hadoop -c '%scd %s && spark-submit --master local[2] "
+           "--driver-memory 1500m sparkMarket.py 2>&1 | tail -30'"
+           % (SPARK_ENV, REMOTE_DIR))
+    print("[4/5] 运行 sparkMarket.py（约 2~5 分钟）…")
+    _, out, _ = client.exec_command(cmd, timeout=2400)
+    text = out.read().decode("utf-8", "replace")
+    print(text[-1500:] if text else "(无输出)")
+
+    _, out, _ = client.exec_command(
+        "mysql -uroot -proot -N -e \"SELECT 'market_daily',COUNT(*) FROM bigdata.market_daily "
+        "UNION ALL SELECT 'market_month',COUNT(*) FROM bigdata.market_month "
+        "UNION ALL SELECT 'market_top',COUNT(*) FROM bigdata.market_top\" 2>/dev/null", timeout=90)
+    print("[5/5] 结果表行数：")
+    print(out.read().decode("utf-8", "replace").strip())
+    client.close()
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--skip-spark", action="store_true")
+    ap.add_argument("--out", default=os.path.join(ROOT, "spark", "tempData_market.csv"))
+    args = ap.parse_args()
+
+    n = export_csv(args.out)
+    if n == 0:
+        print("没有可导出的数据")
+        return
+    if args.dry_run:
+        print("dry-run：未上传")
+        return
+    upload(args.out)
+    if args.skip_spark:
+        print("--skip-spark：未运行作业")
+        return
+    run_spark()
+    print("\n完成：%s" % datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+
+
+if __name__ == "__main__":
+    main()

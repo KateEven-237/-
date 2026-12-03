@@ -149,27 +149,40 @@ def changePwd(userInfo,passwordInfo):
 
 
 def getChartOneData():
-    vegetableHotCountList=list(getvegetableHotCount())
-    vegetablePRangeList = list(getvegetablePRange())
-    vegetablePeopleTopList = list(getvegetablePeopleTop())
-
+    """作物产品分析：数据来自 Spark 输出的 market_category / market_band / market_top。"""
+    # 1) 品类分布（各品类的品种数）
     pieData = []
-    for i in vegetableHotCountList:
-        if i[0]!=None and i[0]<=5:
-         pieData.append({
-             'name':i[0],
-             'value':i[1]
-         })
+    try:
+        rows = querys("SELECT category, products FROM market_category ORDER BY cnt DESC",
+                      [], 'select') or []
+        pieData = [{'name': r[0], 'value': int(r[1] or 0)} for r in rows if r[0]]
+    except Exception:
+        pieData = []
 
+    # 2) 价格区间分布
+    bands = ["0-5 元", "5-10 元", "10-20 元", "20-50 元", "50 元以上"]
+    m = {}
+    try:
+        rows = querys("SELECT band, cnt FROM market_band", [], 'select') or []
+        m = {r[0]: int(r[1] or 0) for r in rows}
+    except Exception:
+        m = {}
+    x1Data1 = bands
+    y1Data2 = [m.get(b, 0) for b in bands]
 
-    x1Data1 = [x[0] for x in vegetablePRangeList]
-    y1Data2 = [x[1] for x in vegetablePRangeList]
+    # 3) 覆盖天数最多的品种 + 其均价
+    x2Data1, y2Data1, y2Data2 = [], [], []
+    try:
+        rows = querys("SELECT product, days, avg_price FROM market_top "
+                      "ORDER BY days DESC LIMIT 10", [], 'select') or []
+        for name, days, price in rows:
+            x2Data1.append(name)
+            y2Data1.append(int(days or 0))
+            y2Data2.append(float(price or 0))
+    except Exception:
+        pass
 
-    x2Data1 = [x[2] for x in vegetablePeopleTopList]
-    y2Data1 = [x[14] for x in vegetablePeopleTopList]
-    y2Data2 = [x[12] for x in vegetablePeopleTopList]
-
-    return pieData,x1Data1,y1Data2,x2Data1,y2Data1,y2Data2
+    return pieData, x1Data1, y1Data2, x2Data1, y2Data1, y2Data2
 
 
 def getChartTwoData():
@@ -245,6 +258,31 @@ def getChartTirData():
     return mapRData,x1Data1,y1Data2,y1Data1,x2Data1,y2Data1,y2Data2
 
 
+# 品种名清洗：CSV 里有些名字是「品种+别名」拼接出来的，展示时统一到规范名
+_NAME_CLEAN = {
+    "黄瓜水果黄瓜": "水果黄瓜",
+    "鲜百合甜百合": "甜百合",
+    "辣椒薄皮椒": "薄皮椒",
+    "萝卜白萝卜": "白萝卜",
+}
+
+# 品种 -> 本地商品图（自托管，避免外链破图）
+_LOCAL_IMG = {}
+try:
+    import json as _json
+    _img_path = os.path.join(os.path.dirname(os.path.dirname(__file__)),
+                             "utils", "product_images_local.json")
+    with open(_img_path, encoding="utf-8") as _f:
+        _LOCAL_IMG = _json.load(_f)
+except Exception:
+    _LOCAL_IMG = {}
+
+
+def clean_name(name):
+    name = (name or "").strip()
+    return _NAME_CLEAN.get(name, name)
+
+
 def load_chongqing_csv():
     """读取重庆蔬菜 CSV 数据（容错编码）。"""
     csv_file_path = os.path.join(os.path.dirname(os.path.dirname(__file__)),
@@ -257,6 +295,8 @@ def load_chongqing_csv():
                 reader = csv.DictReader(f)
                 for row in reader:
                     if any((row.get(k) or '').strip() for k in row.keys()):
+                        row[' _raw_name'] = row.get('name', '')
+                        row['name'] = clean_name(row.get('name', ''))
                         rows.append(row)
             if rows:
                 break
@@ -277,7 +317,7 @@ def getHomeChartDataNew():
     for row in rows:
         name = row.get('name', '').strip()
         category = row.get('category', '').strip()
-        img_url = row.get('img', '').strip()
+        img_url = _LOCAL_IMG.get(name) or row.get('img', '').strip()
         try:
             # 只处理2025年的数据
             year = int(float(row.get('year', 0) or 0))
@@ -576,8 +616,11 @@ def get_decision_advice_data(vegetable_name=None):
             with open(json_path, 'r', encoding='utf-8') as f:
                 json_data = json.load(f)
             
-            recommended_names = json_data.get('重点推荐', [])
-            stable_names = json_data.get('稳产保底', [])
+            recommended_names = [clean_name(n) for n in json_data.get('重点推荐', [])]
+            stable_names = [clean_name(n) for n in json_data.get('稳产保底', [])]
+            # 清洗后可能出现重名，去重保序
+            recommended_names = list(dict.fromkeys(recommended_names))
+            stable_names = list(dict.fromkeys(stable_names))
             
             if recommended_names or stable_names:
                 print(f"✓ 从 JSON 文件读取推荐结果: 重点推荐 {len(recommended_names)} 个, 稳产保底 {len(stable_names)} 个")
@@ -603,7 +646,7 @@ def get_decision_advice_data(vegetable_name=None):
                     category = row.get('category', '').strip()
                     if name not in category_by_name and category:
                         category_by_name[name] = category
-                    img = row.get('img', '').strip()
+                    img = _LOCAL_IMG.get(clean_name(row.get('name', ''))) or row.get('img', '').strip()
                     if name not in img_by_name and img:
                         img_by_name[name] = img
                 
@@ -739,7 +782,7 @@ def get_decision_advice_data(vegetable_name=None):
             category_by_name[name] = category
         
         # 记录图片信息
-        img = row.get('img', '').strip()
+        img = _LOCAL_IMG.get(clean_name(row.get('name', ''))) or row.get('img', '').strip()
         if name not in img_by_name and img:
             img_by_name[name] = img
         

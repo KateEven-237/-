@@ -118,8 +118,23 @@ def home(request):
         "forecast": [None] * (len(actual) - 1) + [actual[-1] if actual else None] + price_fc,
     }
 
-    top = latest.nlargest(10, "volume")[["name", "volume"]]
+    top = latest.nlargest(50, "volume")[["name", "volume"]]
     chart_volume = {"labels": top["name"].tolist(), "values": [int(v) for v in top["volume"]]}
+
+    # TOP50 图文卡片：图片 + 成交条，每页 10 个，前端轮播
+    max_vol = float(top["volume"].max()) if not top.empty else 1.0
+    vol_items = []
+    for rank, (_, row) in enumerate(top.iterrows(), start=1):
+        veg_name = str(row["name"])
+        img_path = os.path.join(ROOT, "static", "vegImg", veg_name + ".jpg")
+        vol_items.append({
+            "rank": rank,
+            "name": veg_name,
+            "img": ("/static/vegImg/%s.jpg" % veg_name) if os.path.exists(img_path) else "",
+            "volumeText": "%.1f 万公斤" % (float(row["volume"]) / 1e4),
+            "pct": round(float(row["volume"]) / max(max_vol, 1e-9) * 100, 1),
+        })
+    vol_pages = [vol_items[i:i + 10] for i in range(0, len(vol_items), 10)]
 
     cat = latest.groupby("category")["volume"].sum().sort_values(ascending=False)
     chart_category = [{"name": str(k), "value": int(v)} for k, v in cat.items()]
@@ -148,6 +163,7 @@ def home(request):
         "kpis": kpis,
         "chart_price": json.dumps(chart_price, ensure_ascii=False),
         "chart_volume": json.dumps(chart_volume, ensure_ascii=False),
+        "vol_pages": vol_pages,
         "chart_category": json.dumps(chart_category, ensure_ascii=False),
         "recommendations": recs[:12],
         "meta": meta,

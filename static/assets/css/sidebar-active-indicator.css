@@ -1,0 +1,322 @@
+/*
+ * 侧边栏激活状态左侧指示条样式
+ * 增强选中按钮左侧的视觉指示效果
+ */
+
+/* 确保激活状态的链接有相对定位，以便::before伪元素正确定位 */
+.sidebar .nano-content > ul li.active > a,
+.sidebar .nano-content > ul > li > ul > li.active > a,
+.sidebar .nano-content > ul > li > ul > li > ul > li.active > a {
+    position: relative !important;
+}
+
+/* 主菜单项激活状态的左侧指示条 - 绿色系 */
+.sidebar .nano-content > ul li.active > a::before {
+    background: linear-gradient(180deg, #4CAF50 0%, #2e7d32 100%) !important;
+    content: "" !important;
+    height: 100% !important;
+    left: 0 !important;
+    position: absolute !important;
+    top: 0 !important;
+    width: 4px !important;
+    z-index: 10 !important;
+    border-radius: 0 2px 2px 0 !important;
+    box-shadow: 0 0 8px rgba(76, 175, 80, 0.5) !important;
+    transition: all 0.3s ease !important;
+}
+
+/* 子菜单项激活状态的左侧指示条 - 绿色系 */
+.sidebar .nano-content > ul > li > ul > li.active > a::before {
+    background: linear-gradient(180deg, #4CAF50 0%, #2e7d32 100%) !important;
+    content: "" !important;
+    height: 100% !important;
+    left: 0 !important;
+    position: absolute !important;
+    top: 0 !important;
+    width: 4px !important;
+    z-index: 10 !important;
+    border-radius: 0 2px 2px 0 !important;
+    box-shadow: 0 0 8px rgba(76, 175, 80, 0.5) !important;
+    transition: all 0.3s ease !important;
+}
+
+/* 三级菜单项激活状态的左侧指示条 - 绿色系 */
+.sidebar .nano-content > ul > li > ul > li > ul > li.active > a::before {
+    background: linear-gradient(180deg, #4CAF50 0%, #2e7d32 100%) !important;
+    content: "" !important;
+    height: 100% !important;
+    left: 0 !important;
+    position: absolute !important;
+    top: 0 !important;
+    width: 4px !important;
+    z-index: 10 !important;
+    border-radius: 0 2px 2px 0 !important;
+    box-shadow: 0 0 8px rgba(76, 175, 80, 0.5) !important;
+    transition: all 0.3s ease !important;
+}
+
+/* 激活状态时的文字颜色增强 - 绿色系 */
+.sidebar .nano-content > ul li.active > a,
+.sidebar .nano-content > ul > li > ul > li.active > a,
+.sidebar .nano-content > ul > li > ul > li > ul > li.active > a {
+    color: #2e7d32 !important;
+    font-weight: 600 !important;
+    background: linear-gradient(90deg, rgba(76, 175, 80, 0.12) 0%, rgba(76, 175, 80, 0.05) 100%) !important;
+}
+
+/* 激活状态悬停时的增强效果 - 主菜单 - 绿色系 */
+.sidebar .nano-content > ul li.active:hover > a {
+    background: linear-gradient(90deg, rgba(76, 175, 80, 0.18) 0%, rgba(76, 175, 80, 0.08) 100%) !important;
+    transform: translateX(2px) !important;
+}
+
+.sidebar .nano-content > ul li.active:hover > a::before {
+    width: 5px !important;
+    box-shadow: 0 0 16px rgba(76, 175, 80, 0.8) !important;
+}
+
+.sidebar .nano-content > ul li.active:hover > a i {
+    transform: scale(1.1) !important;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+/* 激活状态悬停时的增强效果 - 子菜单 - 绿色系 */
+.sidebar .nano-content > ul > li > ul > li.active:hover > a {
+    background: linear-gradient(90deg, rgba(76, 175, 80, 0.18) 0%, rgba(76, 175, 80, 0.08) 100%) !important;
+    transform: translateX(2px) !important;
+}
+
+.sidebar .nano-content > ul > li > ul > li.active:hover > a::before {
+    width: 5px !important;
+    box-shadow: 0 0 16px rgba(76, 175, 80, 0.8) !important;
+}
+
+.sidebar .nano-content > ul > li > ul > li.active:hover > a i {
+    transform: scale(1.1) !important;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+/* 激活状态悬停时的增强效果 - 三级菜单 - 绿色系 */
+.sidebar .nano-content > ul > li > ul > li > ul > li.active:hover > a {
+    background: linear-gradient(90deg, rgba(76, 175, 80, 0.18) 0%, rgba(76, 175, 80, 0.08) 100%) !important;
+    transform: translateX(2px) !important;
+}
+
+.sidebar .nano-content > ul > li > ul > li > ul > li.active:hover > a::before {
+    width: 5px !important;
+    box-shadow: 0 0 16px rgba(76, 175, 80, 0.8) !important;
+}
+
+.sidebar .nano-content > ul > li > ul > li > ul > li.active:hover > a i {
+    transform: scale(1.1) !important;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+/* 激活状态时的图标颜色 - 绿色系 */
+.sidebar .nano-content > ul li.active > a i,
+.sidebar .nano-content > ul > li > ul > li.active > a i,
+.sidebar .nano-content > ul > li > ul > li > ul > li.active > a i {
+    color: #2e7d32 !important;
+}
+
+/* ============================================
+   悬停时的动态效果增强
+   ============================================ */
+
+/* 确保所有菜单项链接有相对定位，以便伪元素正确定位 */
+.sidebar .nano-content > ul li > a,
+.sidebar .nano-content > ul > li > ul > li > a,
+.sidebar .nano-content > ul > li > ul > li > ul > li > a {
+    position: relative !important;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    overflow: hidden !important;
+}
+
+/* 主菜单项悬停效果 - 绿色系 */
+.sidebar .nano-content > ul li:not(.active):hover > a {
+    background: linear-gradient(90deg, rgba(76, 175, 80, 0.1) 0%, rgba(76, 175, 80, 0.05) 100%) !important;
+    color: #2e7d32 !important;
+    transform: translateX(3px) !important;
+    padding-left: 23px !important;
+}
+
+/* 主菜单项悬停时的左侧指示条 - 绿色系 */
+.sidebar .nano-content > ul li:not(.active):hover > a::before {
+    background: linear-gradient(180deg, #4CAF50 0%, #2e7d32 100%) !important;
+    content: "" !important;
+    height: 100% !important;
+    left: 0 !important;
+    position: absolute !important;
+    top: 0 !important;
+    width: 4px !important;
+    z-index: 5 !important;
+    border-radius: 0 3px 3px 0 !important;
+    box-shadow: 0 0 12px rgba(76, 175, 80, 0.6) !important;
+    animation: slideInLeftHover 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+/* 主菜单项悬停时的图标动画 - 绿色系 */
+.sidebar .nano-content > ul li:not(.active):hover > a i {
+    color: #2e7d32 !important;
+    transform: scale(1.15) translateX(2px) !important;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+/* 子菜单项悬停效果 - 绿色系 */
+.sidebar .nano-content > ul > li > ul > li:not(.active):hover > a {
+    background: linear-gradient(90deg, rgba(76, 175, 80, 0.1) 0%, rgba(76, 175, 80, 0.05) 100%) !important;
+    color: #2e7d32 !important;
+    transform: translateX(3px) !important;
+    padding-left: 53px !important;
+}
+
+/* 子菜单项悬停时的左侧指示条 - 绿色系 */
+.sidebar .nano-content > ul > li > ul > li:not(.active):hover > a::before {
+    background: linear-gradient(180deg, #4CAF50 0%, #2e7d32 100%) !important;
+    content: "" !important;
+    height: 100% !important;
+    left: 0 !important;
+    position: absolute !important;
+    top: 0 !important;
+    width: 4px !important;
+    z-index: 5 !important;
+    border-radius: 0 3px 3px 0 !important;
+    box-shadow: 0 0 12px rgba(76, 175, 80, 0.6) !important;
+    animation: slideInLeftHover 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+/* 子菜单项悬停时的图标动画 - 绿色系 */
+.sidebar .nano-content > ul > li > ul > li:not(.active):hover > a i {
+    color: #2e7d32 !important;
+    transform: scale(1.15) translateX(2px) !important;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+/* 三级菜单项悬停效果 - 绿色系 */
+.sidebar .nano-content > ul > li > ul > li > ul > li:not(.active):hover > a {
+    background: linear-gradient(90deg, rgba(76, 175, 80, 0.1) 0%, rgba(76, 175, 80, 0.05) 100%) !important;
+    color: #2e7d32 !important;
+    transform: translateX(3px) !important;
+    padding-left: 70.5px !important;
+}
+
+/* 三级菜单项悬停时的左侧指示条 - 绿色系 */
+.sidebar .nano-content > ul > li > ul > li > ul > li:not(.active):hover > a::before {
+    background: linear-gradient(180deg, #4CAF50 0%, #2e7d32 100%) !important;
+    content: "" !important;
+    height: 100% !important;
+    left: 0 !important;
+    position: absolute !important;
+    top: 0 !important;
+    width: 4px !important;
+    z-index: 5 !important;
+    border-radius: 0 3px 3px 0 !important;
+    box-shadow: 0 0 12px rgba(76, 175, 80, 0.6) !important;
+    animation: slideInLeftHover 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+/* 三级菜单项悬停时的图标动画 - 绿色系 */
+.sidebar .nano-content > ul > li > ul > li > ul > li:not(.active):hover > a i {
+    color: #2e7d32 !important;
+    transform: scale(1.15) translateX(2px) !important;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+/* 悬停时的文字加粗效果 */
+.sidebar .nano-content > ul li:not(.active):hover > a,
+.sidebar .nano-content > ul > li > ul > li:not(.active):hover > a,
+.sidebar .nano-content > ul > li > ul > li > ul > li:not(.active):hover > a {
+    font-weight: 500 !important;
+}
+
+/* 悬停动画：左侧指示条滑入 */
+@keyframes slideInLeftHover {
+    0% {
+        width: 0;
+        opacity: 0;
+        transform: scaleY(0.5);
+    }
+    50% {
+        transform: scaleY(1.1);
+    }
+    100% {
+        width: 4px;
+        opacity: 1;
+        transform: scaleY(1);
+    }
+}
+
+/* 图标脉冲动画（可选，更动态） */
+@keyframes iconPulse {
+    0%, 100% {
+        transform: scale(1) translateX(0);
+    }
+    50% {
+        transform: scale(1.2) translateX(3px);
+    }
+}
+
+/* 悬停时的背景光晕效果 - 绿色系 */
+.sidebar .nano-content > ul li:not(.active):hover > a::after {
+    content: "" !important;
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    background: radial-gradient(circle at left center, rgba(76, 175, 80, 0.15) 0%, transparent 70%) !important;
+    pointer-events: none !important;
+    z-index: 1 !important;
+    opacity: 0 !important;
+    animation: fadeInGlow 0.3s ease-out forwards !important;
+}
+
+@keyframes fadeInGlow {
+    to {
+        opacity: 1;
+    }
+}
+
+/* 确保标签项不应用悬停效果 */
+.sidebar .nano-content > ul li.label:hover > a {
+    background: transparent !important;
+    transform: none !important;
+    padding-left: 20px !important;
+}
+
+.sidebar .nano-content > ul li.label:hover > a::before,
+.sidebar .nano-content > ul li.label:hover > a::after {
+    display: none !important;
+}
+
+/* 确保激活状态的链接有足够的padding，避免文字被指示条遮挡 */
+.sidebar .nano-content > ul li.active > a {
+    padding-left: 20px !important;
+}
+
+.sidebar .nano-content > ul > li > ul > li.active > a {
+    padding-left: 50px !important;
+}
+
+.sidebar .nano-content > ul > li > ul > li > ul > li.active > a {
+    padding-left: 67.5px !important;
+}
+
+/* 动画效果：激活状态时的指示条出现动画 */
+@keyframes slideInLeft {
+    from {
+        width: 0;
+        opacity: 0;
+    }
+    to {
+        width: 4px;
+        opacity: 1;
+    }
+}
+
+.sidebar .nano-content > ul li.active > a::before,
+.sidebar .nano-content > ul > li > ul > li.active > a::before,
+.sidebar .nano-content > ul > li > ul > li > ul > li.active > a::before {
+    animation: slideInLeft 0.3s ease-out !important;
+}
+

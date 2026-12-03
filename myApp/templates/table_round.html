@@ -1,0 +1,348 @@
+{% extends "agri_base.html" %}
+{% block title %}蔬菜简览 · 知耘智农{% endblock %}
+
+{% block head %}
+<style>
+    .rd-pagehead { display:flex; align-items:center; justify-content:space-between;
+        background:#fff; border-radius:18px; padding:16px 22px; margin-bottom:16px;
+        box-shadow:0 4px 18px rgba(20,60,40,.06); }
+    .rd-pagehead h1 { font-size:20px; font-weight:800; color:#1b5e20; margin:0; }
+    .rd-crumb { font-size:12.5px; color:#94a89c; }
+    .rd-crumb b { color:#1f7a4d; font-weight:600; }
+
+    .rd-cards { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:16px; }
+    .rd-card { background:#fff; border-radius:18px; padding:16px 20px;
+        box-shadow:0 4px 18px rgba(20,60,40,.06); }
+    .rd-card .lb { font-size:12.5px; color:#7b8f83; margin-bottom:7px; }
+    .rd-card .vl { font-size:23px; font-weight:800; color:#1f7a4d; line-height:1.1; }
+    .rd-card .vl small { font-size:12px; color:#8aa294; font-weight:400; margin-left:4px; }
+
+    .rd-panel { background:#fff; border-radius:18px; padding:18px 20px; margin-bottom:16px;
+        box-shadow:0 4px 18px rgba(20,60,40,.06); }
+    .rd-filter { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+    .rd-sel, .rd-inp { height:42px; border:1px solid #e3ebe6; background:#fbfdfc; border-radius:13px;
+        padding:0 14px; font-size:13px; color:#2b3a31; outline:none; transition:.18s; }
+    .rd-sel { min-width:124px; cursor:pointer; }
+    .rd-inp { min-width:210px; }
+    .rd-sel:focus, .rd-inp:focus { border-color:#7fc39a; background:#fff;
+        box-shadow:0 0 0 3px rgba(46,125,50,.10); }
+    .rd-btn { height:42px; padding:0 20px; border:0; border-radius:13px; background:#1f7a4d;
+        color:#fff; font-size:13px; font-weight:600; cursor:pointer; transition:.18s; }
+    .rd-btn:hover { background:#196340; }
+    .rd-count { margin-left:auto; font-size:12.5px; color:#7b8f83; }
+
+    /* ---------- 日历 ---------- */
+    .cal-wrap { position:relative; }
+    .cal-btn { display:flex; align-items:center; gap:7px; height:42px; min-width:150px;
+        border:1px solid #e3ebe6; background:#fbfdfc; border-radius:13px; padding:0 14px;
+        font-size:13px; color:#2b3a31; cursor:pointer; transition:.18s; }
+    .cal-btn:hover { border-color:#7fc39a; background:#fff; }
+    .cal-pop { position:absolute; top:50px; left:0; width:334px; background:#fff;
+        border-radius:18px; box-shadow:0 16px 40px rgba(16,50,34,.16); padding:14px;
+        display:none; z-index:60; }
+    .cal-pop.open { display:block; }
+    .cal-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+    .cal-title { font-size:14.5px; font-weight:800; color:#1b5e20; cursor:pointer; }
+    .cal-nav { width:32px; height:32px; border:0; border-radius:11px; background:#f0f7f2;
+        color:#2e7d32; font-size:17px; cursor:pointer; }
+    .cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:5px; }
+    .cal-wd { text-align:center; font-size:11.5px; color:#a4b6aa; padding:3px 0; }
+    .cal-day { text-align:center; font-size:12.5px; color:#c8d4cc; padding:7px 0;
+        border-radius:10px; cursor:default; }
+    .cal-day.ok { color:#2b3a31; cursor:pointer; }
+    .cal-day.ok:hover { background:#eef7f1; }
+    .cal-day.sel { background:#1f7a4d; color:#fff; font-weight:700; }
+    .cal-day.today { box-shadow:inset 0 0 0 1.5px #7fc39a; }
+    .cal-month { text-align:center; font-size:12.5px; padding:10px 0; border-radius:11px;
+        color:#c8d4cc; }
+    .cal-month:not(.dis) { color:#2b3a31; cursor:pointer; }
+    .cal-month:not(.dis):hover { background:#eef7f1; }
+    .cal-foot { display:flex; justify-content:space-between; align-items:center;
+        margin-top:10px; padding-top:10px; border-top:1px solid #f0f5f2; }
+    .cal-foot a { font-size:12.5px; color:#1f7a4d; font-weight:600; cursor:pointer; }
+
+    /* ---------- 表格 ---------- */
+    table.rd-table { width:100%; border-collapse:separate; border-spacing:0; font-size:13px; }
+    table.rd-table th { background:#f5faf7; color:#4b5f53; font-weight:700; text-align:left;
+        padding:12px 12px; white-space:nowrap; }
+    table.rd-table th:first-child { border-radius:12px 0 0 12px; }
+    table.rd-table th:last-child { border-radius:0 12px 12px 0; }
+    table.rd-table td { padding:11px 12px; border-bottom:1px solid #f2f7f4; color:#31453a; }
+    table.rd-table tbody tr:hover td { background:#f9fdfb; }
+    .rd-img { width:54px; height:54px; object-fit:cover; border-radius:13px;
+        border:1px solid #eef3f0; display:block; }
+    .rd-name { color:#1f7a4d; font-weight:700; }
+    .rd-price { color:#d9480f; font-weight:700; }
+    .rd-muted { color:#8aa294; }
+
+    .rd-pager { display:flex; justify-content:space-between; align-items:center;
+        padding-top:16px; font-size:13px; color:#6b7f73; }
+    .rd-pager a { padding:9px 18px; border-radius:12px; background:#eef5f0; color:#1f7a4d;
+        font-weight:600; text-decoration:none; transition:.18s; }
+    .rd-pager a:hover { background:#e2f0e8; }
+    .rd-pager a.dis { background:#f5f7f6; color:#b9c6bf; pointer-events:none; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="rd-pagehead">
+    <h1>蔬菜简览</h1>
+    <div style="display:flex;align-items:center;gap:16px;">
+        <a href="/myApp/realtime/" style="font-size:12.5px;color:#1f7a4d;font-weight:600;text-decoration:none;">
+            查看实时明细 →
+        </a>
+        <div class="rd-crumb">数据总览 / <b>蔬菜简览</b></div>
+    </div>
+</div>
+
+<div class="rd-cards">
+    <div class="rd-card"><div class="lb">收录行情</div>
+        <div class="vl">{{ total_count }}<small>条</small></div></div>
+    <div class="rd-card"><div class="lb">筛选结果</div>
+        <div class="vl">{{ total }}<small>条</small></div></div>
+    <div class="rd-card"><div class="lb">最新采集</div>
+        <div class="vl" style="font-size:16px;">{{ last_collected }}</div></div>
+    <div class="rd-card"><div class="lb">当前均价</div>
+        <div class="vl">{{ avg_price }}<small>元/斤</small></div></div>
+</div>
+
+<div class="rd-panel">
+    <form class="rd-filter" method="get" action="/myApp/table/" id="fForm">
+        <select name="scope" class="rd-sel" onchange="this.form.submit()">
+            <option value="cq" {% if scope == 'cq' %}selected{% endif %}>重庆专区</option>
+            <option value="all" {% if scope != 'cq' %}selected{% endif %}>全国行情</option>
+        </select>
+
+        <div class="cal-wrap" id="calWrap">
+            <button type="button" class="cal-btn" id="calBtn">
+                <i class="ti-calendar"></i>
+                <span id="calLabel">{% if selected_date %}{{ selected_date }}{% else %}全部日期{% endif %}</span>
+            </button>
+            <input type="hidden" name="date" id="dateInput" value="{{ selected_date }}">
+            <div class="cal-pop" id="calPop">
+                <div class="cal-head">
+                    <button type="button" class="cal-nav" id="calPrev">&lsaquo;</button>
+                    <span class="cal-title" id="calTitle"></span>
+                    <button type="button" class="cal-nav" id="calNext">&rsaquo;</button>
+                </div>
+                <div class="cal-body" id="calBody"></div>
+                <div class="cal-foot">
+                    <a id="calToday">今天（最新）</a>
+                    <a id="calClear">全部日期</a>
+                </div>
+            </div>
+        </div>
+
+        <select name="category" class="rd-sel" onchange="this.form.submit()">
+            <option value="">全部品类</option>
+            {% for c in categories %}
+            <option value="{{ c }}" {% if c == selected_category %}selected{% endif %}>{{ c }}</option>
+            {% endfor %}
+        </select>
+
+        <select name="product" class="rd-sel" onchange="this.form.submit()">
+            <option value="">全部品种</option>
+            {% for p in products %}
+            <option value="{{ p }}" {% if p == selected_product %}selected{% endif %}>{{ p }}</option>
+            {% endfor %}
+        </select>
+
+        <select name="price" class="rd-sel" onchange="this.form.submit()">
+            <option value="">全部价格</option>
+            <option value="0-5" {% if selected_price == '0-5' %}selected{% endif %}>5 元以下</option>
+            <option value="5-10" {% if selected_price == '5-10' %}selected{% endif %}>5 - 10 元</option>
+            <option value="10-20" {% if selected_price == '10-20' %}selected{% endif %}>10 - 20 元</option>
+            <option value="20-50" {% if selected_price == '20-50' %}selected{% endif %}>20 - 50 元</option>
+            <option value="50+" {% if selected_price == '50+' %}selected{% endif %}>50 元以上</option>
+        </select>
+
+        <input type="text" name="q" class="rd-inp" value="{{ selected_q }}"
+               placeholder="搜索品种 / 市场 / 产地">
+        <button type="submit" class="rd-btn">查询</button>
+        <span class="rd-count">共 {{ total }} 条</span>
+    </form>
+</div>
+
+<div class="rd-panel">
+    <div class="table-responsive">
+        <table class="rd-table">
+            <thead>
+                <tr>
+                    <th style="width:112px">行情日期</th>
+                    <th style="width:82px">图片</th>
+                    <th style="width:132px">品种</th>
+                    <th style="width:108px">品类</th>
+                    <th style="width:112px">价格</th>
+                    <th style="width:88px">涨跌</th>
+                    <th>市场 / 产地</th>
+                    <th style="width:104px">来源</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in rows %}
+                <tr>
+                    <td class="rd-muted">{{ r.date }}</td>
+                    <td>
+                        {% if r.img %}
+                        <img class="rd-img" src="{{ r.img }}" alt="{{ r.name }}" loading="lazy"
+                             onerror="this.style.display='none'">
+                        {% else %}
+                        <div class="rd-img" style="background:#f5f7f6;"></div>
+                        {% endif %}
+                    </td>
+                    <td class="rd-name">{{ r.name }}</td>
+                    <td>{{ r.category|default:"-" }}</td>
+                    <td class="rd-price">{{ r.price }}<span style="font-size:11px;color:#b08a78;"> 元/斤</span></td>
+                    <td class="rd-muted">{{ r.change|default:"-" }}</td>
+                    <td>{% if r.shop %}{{ r.shop }}{% else %}{{ r.region|default:"-" }}{% endif %}</td>
+                    <td class="rd-muted">{{ r.source|default:"-" }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="8" style="text-align:center;padding:44px;color:#8aa294;">没有符合条件的数据</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="rd-pager">
+        <div>共 {{ total }} 条，第 {{ page }} / {{ pages }} 页（每页 {{ page_size }} 条）</div>
+        <div style="display:flex;gap:9px;align-items:center;">
+            {% if page > 1 %}
+            <a href="/myApp/table/?{{ qs_prefix }}{% if qs_prefix %}&{% endif %}page={{ page|add:"-1" }}">上一页</a>
+            {% else %}<a class="dis">上一页</a>{% endif %}
+            {% if page < pages %}
+            <a href="/myApp/table/?{{ qs_prefix }}{% if qs_prefix %}&{% endif %}page={{ page|add:"1" }}">下一页</a>
+            {% else %}<a class="dis">下一页</a>{% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    var AVAILABLE = new Set({{ dates_json|safe }});
+    var LATEST = "{{ latest_date }}";
+    var byMonth = {};
+    AVAILABLE.forEach(function (d) {
+        var k = d.slice(0, 7);
+        (byMonth[k] = byMonth[k] || []).push(d);
+    });
+
+    var pop = document.getElementById('calPop');
+    var body = document.getElementById('calBody');
+    var title = document.getElementById('calTitle');
+    var label = document.getElementById('calLabel');
+    var input = document.getElementById('dateInput');
+    var form = document.getElementById('fForm');
+    if (!pop || !input) { return; }
+
+    var now = new Date();
+    var view = 'day';
+    var curYear, curMonth;
+    var selected = input.value || '';
+
+    if (selected) {
+        var p = selected.split('-');
+        curYear = parseInt(p[0], 10); curMonth = parseInt(p[1], 10);
+    } else {
+        var keys = Object.keys(byMonth).sort();
+        if (keys.length) {
+            var last = keys[keys.length - 1].split('-');
+            curYear = parseInt(last[0], 10); curMonth = parseInt(last[1], 10);
+        } else {
+            curYear = now.getFullYear(); curMonth = now.getMonth() + 1;
+        }
+    }
+
+    function pad(n) { return n < 10 ? '0' + n : '' + n; }
+
+    function render() {
+        if (view === 'month') {
+            title.textContent = curYear + ' 年';
+            var html = '<div class="cal-grid" style="grid-template-columns:repeat(4,1fr);gap:8px;">';
+            for (var m = 1; m <= 12; m++) {
+                var has = !!byMonth[curYear + '-' + pad(m)];
+                html += '<div class="cal-month' + (has ? '' : ' dis') + '" data-m="' + m + '">' + m + ' 月</div>';
+            }
+            html += '</div>';
+            body.innerHTML = html;
+            Array.prototype.forEach.call(body.querySelectorAll('.cal-month'), function (el) {
+                el.addEventListener('click', function () {
+                    if (el.classList.contains('dis')) return;
+                    curMonth = parseInt(el.getAttribute('data-m'), 10);
+                    view = 'day';
+                    render();
+                });
+            });
+            return;
+        }
+
+        title.textContent = curYear + ' 年 ' + curMonth + ' 月';
+        var first = new Date(curYear, curMonth - 1, 1);
+        var startWd = (first.getDay() + 6) % 7;
+        var days = new Date(curYear, curMonth, 0).getDate();
+        var h = '<div class="cal-grid">';
+        ['一', '二', '三', '四', '五', '六', '日'].forEach(function (w) {
+            h += '<div class="cal-wd">' + w + '</div>';
+        });
+        for (var i = 0; i < startWd; i++) h += '<div></div>';
+        for (var d = 1; d <= days; d++) {
+            var ds = curYear + '-' + pad(curMonth) + '-' + pad(d);
+            var cls = 'cal-day';
+            if (AVAILABLE.has(ds)) cls += ' ok';
+            if (ds === LATEST) cls += ' today';
+            if (ds === selected) cls += ' sel';
+            h += '<div class="' + cls + '" data-d="' + ds + '">' + d + '</div>';
+        }
+        h += '</div>';
+        body.innerHTML = h;
+
+        Array.prototype.forEach.call(body.querySelectorAll('.cal-day.ok'), function (el) {
+            el.addEventListener('click', function () {
+                input.value = el.getAttribute('data-d');
+                label.textContent = input.value;
+                pop.classList.remove('open');
+                if (form) form.submit();
+            });
+        });
+    }
+
+    document.getElementById('calBtn').addEventListener('click', function (e) {
+        e.stopPropagation();
+        pop.classList.toggle('open');
+        view = 'day';
+        render();
+    });
+    title.addEventListener('click', function () { view = (view === 'day' ? 'month' : 'day'); render(); });
+    document.getElementById('calPrev').addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (view === 'day') { curMonth--; if (curMonth < 1) { curMonth = 12; curYear--; } }
+        else { curYear--; }
+        render();
+    });
+    document.getElementById('calNext').addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (view === 'day') { curMonth++; if (curMonth > 12) { curMonth = 1; curYear++; } }
+        else { curYear++; }
+        render();
+    });
+    document.getElementById('calToday').addEventListener('click', function () {
+        if (!LATEST) return;
+        input.value = LATEST;
+        label.textContent = LATEST;
+        pop.classList.remove('open');
+        if (form) form.submit();
+    });
+    document.getElementById('calClear').addEventListener('click', function () {
+        input.value = '';
+        label.textContent = '全部日期';
+        pop.classList.remove('open');
+        if (form) form.submit();
+    });
+    document.addEventListener('click', function (e) {
+        if (!pop.contains(e.target) && e.target.id !== 'calBtn') pop.classList.remove('open');
+    });
+})();
+</script>
+{% endblock %}
