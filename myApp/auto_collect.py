@@ -163,8 +163,8 @@ def collect_cnhnb_cq(reason):
     _log("开始采集惠农网重庆行情（%s），库里最新 %s" % (reason, last))
     _run([sys.executable, "-u", "spider/cnhnb_hq_collector.py",
           "--region", "45084", "--source", "cnhnb_cq",
-          "--category", "0", "--veg-only",
-          "--start", "1", "--pages", "6", "--delay", "7"], 900)
+          "--category", "2003192",
+          "--start", "1", "--pages", "8", "--delay", "9"], 1200)
     new = _db_max_date("cnhnb_cq")
     _log("惠农网重庆行情完成，最新日期 %s -> %s" % (last, new))
     return new
