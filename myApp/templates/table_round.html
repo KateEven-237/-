@@ -175,8 +175,7 @@
                     <th style="width:112px">价格</th>
                     <th style="width:88px">涨跌</th>
                     <th>市场 / 产地</th>
-                    <th style="width:104px">来源</th>
-                </tr>
+                    <th style="width:104px">来源</th>                </tr>
             </thead>
             <tbody>
                 {% for r in rows %}
@@ -193,9 +192,21 @@
                     <td class="rd-name">{{ r.name }}</td>
                     <td>{{ r.category|default:"-" }}</td>
                     <td class="rd-price">{{ r.price }}<span style="font-size:11px;color:#b08a78;"> 元/斤</span></td>
-                    <td class="rd-muted">{{ r.change|default:"-" }}</td>
+                    <td class="rd-muted" style="white-space:nowrap;">
+                        {% if not r.change or r.change == "-" %}
+                            <span style="color:#c0ccc4;">-</span>
+                        {% elif "持平" in r.change %}
+                            <span style="color:#7b8f83;">持平</span>
+                        {% elif r.change|slice:":1" == "-" %}
+                            <span style="color:#2f9e44;font-weight:600;">↓ {{ r.change|slice:"1:" }}</span>
+                        {% elif r.change|slice:":1" == "+" %}
+                            <span style="color:#d9480f;font-weight:600;">↑ {{ r.change|slice:"1:" }}</span>
+                        {% else %}
+                            <span style="color:#7b8f83;">{{ r.change }}</span>
+                        {% endif %}
+                    </td>
                     <td>{% if r.shop %}{{ r.shop }}{% else %}{{ r.region|default:"-" }}{% endif %}</td>
-                    <td class="rd-muted">{{ r.source|default:"-" }}</td>
+                    <td class="rd-muted" style="white-space:nowrap;">{{ r.source_label|default:r.source|default:"-" }}</td>
                 </tr>
                 {% empty %}
                 <tr><td colspan="8" style="text-align:center;padding:44px;color:#8aa294;">没有符合条件的数据</td></tr>

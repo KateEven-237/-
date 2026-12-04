@@ -718,9 +718,9 @@
                                             <th>品种</th>
                                             <th style="width:90px">品类</th>
                                             <th style="width:120px">价格</th>
-                                            <th style="width:100px">涨跌</th>
-                                            <th style="width:200px">市场 / 产地</th>
-                                            <th style="width:100px">来源</th>
+                                            <th style="width:88px">涨跌</th>
+                                            <th style="width:190px">市场 / 产地</th>
+                                            <th style="width:110px">来源</th>
                                         </tr>
                                         </thead>
                                         <tbody id="tbody">
@@ -742,9 +742,21 @@
                                             <td>{{ r.category }}</td>
                                             <td style="color:#d9480f;font-weight:700;">{{ r.price|floatformat:2 }}
                                                 <span style="color:#7b8f83;font-weight:400;">{{ r.unit }}</span></td>
-                                            <td class="muted">{{ r.turnover|default:"-" }}</td>
+                                            <td class="muted" style="white-space:nowrap;">
+                                                {% if r.turnover == "-" or not r.turnover %}
+                                                    <span style="color:#c0ccc4;">-</span>
+                                                {% elif "持平" in r.turnover %}
+                                                    <span style="color:#7b8f83;">持平</span>
+                                                {% elif r.turnover|slice:":1" == "-" %}
+                                                    <span style="color:#2f9e44;font-weight:600;">↓ {{ r.turnover|slice:"1:" }}</span>
+                                                {% elif r.turnover|slice:":1" == "+" %}
+                                                    <span style="color:#d9480f;font-weight:600;">↑ {{ r.turnover|slice:"1:" }}</span>
+                                                {% else %}
+                                                    <span style="color:#7b8f83;">{{ r.turnover }}</span>
+                                                {% endif %}
+                                            </td>
                                             <td>{% if r.shop %}{{ r.shop }}{% else %}{{ r.region|default:"-" }}{% endif %}</td>
-                                            <td class="muted">{{ r.source|default:"-" }}</td>
+                                            <td class="muted" style="white-space:nowrap;">{{ r.source_label|default:r.source|default:"-" }}</td>
                                         </tr>
                                         {% empty %}
                                         <tr><td colspan="8" style="text-align:center;color:#93a79a;padding:30px;">暂无数据</td></tr>

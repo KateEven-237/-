@@ -13,6 +13,15 @@ import os
 import pymysql
 from django.conf import settings
 
+# 数据来源的中文名称（表格「来源」列使用）
+SOURCE_LABELS = {
+    "cnhnb_cq": "惠农网重庆",
+    "cnhnb": "惠农网全国",
+    "cqnync": "双福日报",
+    "pfsc": "农业农村部",
+    "realtime": "重点平台",
+}
+
 # 惠农网官方蔬菜分类树：13 个子类 / 422 个品种（spider/fetch_veg_tree.py 生成）
 VEG_TREE = {}
 _CATEGORY_BY_NAME = {}
@@ -94,46 +103,66 @@ def classify(title):
     return title, "其他蔬菜"
 
 
+def _change_text(cur_price, prev_price, prev_date, raw_text):
+    """涨跌：源站带明确方向就用源站；否则按上一交易日的同品种同产地价格算百分比。"""
+    txt = (raw_text or "").strip()
+    txt = txt.replace("↑", "+").replace("↓", "-").replace("▲", "+").replace("▼", "-")
+
+    # 源站给了明确涨跌方向，直接采用
+    if re.match(r"^[+\-]\s*\d", txt):
+        return txt.replace(" ", "")
+    if txt in ("持平", "平"):
+        return "持平"
+
+    # 其余情况（"-"、纯数字百分比、空）都用价格差自己算
+    if cur_price is not None and prev_price is not None and prev_date is not None:
+        try:
+            cur_price, prev_price = float(cur_price), float(prev_price)
+        except (TypeError, ValueError):
+            cur_price, prev_price = None, None
+        if cur_price is not None and prev_price and prev_price > 0:
+            pct = (cur_price - prev_price) / prev_price * 100.0
+            if abs(pct) < 0.005:
+                return "持平"
+            return ("+" if pct > 0 else "") + "%.2f%%" % pct
+
+    # 算不出来时退回源站原值
+    return txt if txt and txt not in ("-", "--", "—") else "-"
+
+
 def _load_market_quote(limit, source=None, cq=False, date=None):
-    """行情表（惠农网按品种/产地，或官方每日均价）。cq=True 只看重庆。"""
+    """行情表（惠农网按品种/产地，或官方每日均价）。cq=True 只看重庆。
+
+    用窗口函数取『同一品种+产地的上一条报价』，据此计算涨跌。
+    """
     try:
         conn = _conn()
     except Exception:
         return []
+
+    inner = ("SELECT product,place,price,unit,change_text,quote_date,url,source,"
+             "first_seen,last_seen,id,"
+             "LAG(price) OVER (PARTITION BY product,place ORDER BY quote_date) AS prev_price,"
+             "LAG(quote_date) OVER (PARTITION BY product,place ORDER BY quote_date) AS prev_date "
+             "FROM market_quote ")
+    outer = "SELECT * FROM (%s) t ORDER BY quote_date DESC, id DESC LIMIT %%s"
+
     try:
         with conn.cursor() as cur:
             if cq:
                 if date:
-                    cur.execute(
-                        "SELECT product,place,price,unit,change_text,quote_date,url,source,"
-                        "first_seen,last_seen FROM market_quote "
-                        "WHERE (source=%s OR place LIKE %s) AND quote_date=%s "
-                        "ORDER BY quote_date DESC, id DESC LIMIT %s",
-                        ("cnhnb_cq", "重庆%", date, limit)
-                    )
+                    cur.execute(outer % (inner + "WHERE (source=%s OR place LIKE %s) AND quote_date=%s"),
+                                ("cnhnb_cq", "重庆%", date, limit))
                 else:
-                    cur.execute(
-                        "SELECT product,place,price,unit,change_text,quote_date,url,source,"
-                        "first_seen,last_seen FROM market_quote "
-                        "WHERE (source=%s OR place LIKE %s) "
-                        "ORDER BY quote_date DESC, id DESC LIMIT %s",
-                        ("cnhnb_cq", "重庆%", limit)
-                    )
+                    cur.execute(outer % (inner + "WHERE (source=%s OR place LIKE %s)"),
+                                ("cnhnb_cq", "重庆%", limit))
             else:
                 if date:
-                    cur.execute(
-                        "SELECT product,place,price,unit,change_text,quote_date,url,source,"
-                        "first_seen,last_seen FROM market_quote "
-                        "WHERE (%s IS NULL OR source=%s) AND quote_date=%s "
-                        "ORDER BY quote_date DESC, id DESC LIMIT %s", (source, source, date, limit)
-                    )
+                    cur.execute(outer % (inner + "WHERE (%s IS NULL OR source=%s) AND quote_date=%s"),
+                                (source, source, date, limit))
                 else:
-                    cur.execute(
-                        "SELECT product,place,price,unit,change_text,quote_date,url,source,"
-                        "first_seen,last_seen FROM market_quote "
-                        "WHERE (%s IS NULL OR source=%s) "
-                        "ORDER BY quote_date DESC, id DESC LIMIT %s", (source, source, limit)
-                    )
+                    cur.execute(outer % (inner + "WHERE (%s IS NULL OR source=%s)"),
+                                (source, source, limit))
             raw = cur.fetchall() or []
     except Exception:
         return []
@@ -144,15 +173,21 @@ def _load_market_quote(limit, source=None, cq=False, date=None):
     for r in raw:
         name, category = classify(r["product"])
         seen = r["last_seen"] or datetime.combine(r["quote_date"], datetime.min.time())
+        cur_price = float(r["price"]) if r["price"] is not None else None
+        change = _change_text(cur_price, r.get("prev_price"), r.get("prev_date"),
+                              r["change_text"])
         rows.append({
             "item_id": "%s-%s" % (r["product"], r["place"]),
             "title": r["product"], "name": name, "category": category,
-            "price": float(r["price"]) if r["price"] is not None else None,
+            "price": cur_price,
             "unit": r["unit"] or "",
-            "turnover": r["change_text"] or "-",
+            "turnover": change,
+            "change": change,
             "turnover_num": 0.0,
             "shop": "", "region": r["place"] or "",
-            "url": r["url"] or "", "source": r.get("source") or "", "img": "",
+            "url": r["url"] or "", "source": r.get("source") or "",
+            "source_label": SOURCE_LABELS.get(r.get("source") or "", r.get("source") or "-"),
+            "img": "",
             "first_seen": r["first_seen"], "last_seen": seen,
             "is_new": False, "price_changes": 0,
             "date": (r["quote_date"] or seen.date()).strftime("%Y-%m-%d"),
