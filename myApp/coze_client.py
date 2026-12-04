@@ -74,7 +74,11 @@ def _messages(chat_id, conv_id):
 
 
 def ask(conv_id, question, user_key="zhiyun-web", timeout=90, interval=1.0):
-    """提问并等待回答，返回 (answer_text, conversation_id, reasoning_text)。"""
+    """提问并等待回答，返回 (answer_text, conversation_id, reasoning_text)。
+
+    只采纳 type=answer 的文本消息；function_call / tool_response / verbose
+    都是中间过程，绝不能当作回答返回（否则会把插件调用的 JSON 显示给用户）。
+    """
     chat_id, conv_id2 = _chat(conv_id, user_key, question)
     _log("chat %s 已发起，conversation=%s" % (chat_id, conv_id2))
 
@@ -83,7 +87,7 @@ def ask(conv_id, question, user_key="zhiyun-web", timeout=90, interval=1.0):
     while time.time() < deadline:
         info = _retrieve(chat_id, conv_id2)
         status = info.get("status")
-        if status in ("completed", "failed", "canceled", "requires_action"):
+        if status in ("completed", "failed", "canceled"):
             break
         time.sleep(interval)
 
@@ -103,10 +107,17 @@ def ask(conv_id, question, user_key="zhiyun-web", timeout=90, interval=1.0):
             reasoning += str(m["reasoning_content"])
         answer += str(m.get("content", ""))
 
-    if not answer:
-        for m in msgs:
-            if m.get("role") == "assistant" and str(m.get("content", "")).strip():
-                answer = str(m["content"])
+    if not answer.strip():
+        # 没有最终回答时，别把工具 JSON 抛给用户，给一句人话
+        types = {m.get("type") for m in msgs}
+        if "function_call" in types:
+            answer = ("抱歉，这次助手的工具调用没有返回最终结果"
+                      "（插件「zhiyun2_0」返回了异常内容）。请换一种问法，或稍后再试。")
+        elif status != "completed":
+            answer = "抱歉，这次回答超时了，请稍后再问一次。"
+        else:
+            answer = "抱歉，我没有生成有效回答，请换个说法再试一次。"
+
     return answer.strip(), conv_id2, reasoning.strip()
 
 
