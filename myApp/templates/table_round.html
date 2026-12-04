@@ -69,6 +69,10 @@
     table.rd-table th:last-child { border-radius:0 12px 12px 0; }
     table.rd-table td { padding:11px 12px; border-bottom:1px solid #f2f7f4; color:#31453a; }
     table.rd-table tbody tr:hover td { background:#f9fdfb; }
+    .rd-trend { font-size:15px; font-weight:700; letter-spacing:.5px; }
+    .rd-trend.up { color:#d9480f; }
+    .rd-trend.down { color:#2f9e44; }
+    .rd-trend.flat { color:#8eb4ff; }
     .rd-img { width:54px; height:54px; object-fit:cover; border-radius:13px;
         border:1px solid #eef3f0; display:block; }
     .rd-name { color:#1f7a4d; font-weight:700; }
@@ -174,8 +178,9 @@
                     <th style="width:108px">品类</th>
                     <th style="width:112px">价格</th>
                     <th style="width:88px">涨跌</th>
-                    <th>市场 / 产地</th>
-                    <th style="width:104px">来源</th>                </tr>
+                    <th style="width:196px">市场 / 产地</th>
+                    <th style="width:72px">走势</th>
+                    <th style="width:124px">来源</th>                </tr>
             </thead>
             <tbody>
                 {% for r in rows %}
@@ -206,6 +211,19 @@
                         {% endif %}
                     </td>
                     <td>{% if r.shop %}{{ r.shop }}{% else %}{{ r.region|default:"-" }}{% endif %}</td>
+                    <td>
+                        {% if not r.change or r.change == "-" %}
+                            <span class="rd-trend flat" title="暂无对比">→</span>
+                        {% elif "持平" in r.change %}
+                            <span class="rd-trend flat" title="价格持平">→</span>
+                        {% elif r.change|slice:":1" == "-" %}
+                            <span class="rd-trend down" title="{{ r.change }}">↘</span>
+                        {% elif r.change|slice:":1" == "+" %}
+                            <span class="rd-trend up" title="{{ r.change }}">↗</span>
+                        {% else %}
+                            <span class="rd-trend flat">→</span>
+                        {% endif %}
+                    </td>
                     <td class="rd-muted" style="white-space:nowrap;">
                         {% if r.url or r.source_url %}
                         <a href="{{ r.url|default:r.source_url }}" target="_blank" rel="noopener"
