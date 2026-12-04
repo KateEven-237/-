@@ -208,6 +208,59 @@
         font-size: 18px; line-height: 1; color: #93a79b; cursor: pointer;
     }
     .zy-chat-x:hover { color: #1b5e20; }
+    /* 农蛙自动建议气泡（预测/分析结果摘要） */
+    .zy-mascot-advice {
+        position: fixed; z-index: 2600; display: none;
+        width: 306px; max-width: calc(100vw - 16px);
+    }
+    .zy-mascot-advice.show { display: block; animation: zyAdviceIn .24s ease-out; }
+    @keyframes zyAdviceIn {
+        from { opacity: 0; transform: translateY(8px); }
+        to { opacity: 1; transform: none; }
+    }
+    .zy-advice-bubble {
+        position: relative; padding: 12px 14px 13px;
+        background: #ffffff; border: 1px solid #c8e6c9; border-radius: 16px;
+        box-shadow: 0 14px 30px rgba(27, 94, 32, .18);
+        font-size: 13px; color: #2e5b3a;
+    }
+    .zy-mascot-advice::before,
+    .zy-mascot-advice::after {
+        content: ''; position: absolute; width: 0; height: 0; border: 11px solid transparent;
+    }
+    .zy-mascot-advice::after { border-width: 9px; }
+    .zy-mascot-advice.zy-tail-left::before {
+        left: -22px; top: var(--tail-y, 50%); margin-top: -11px; border-right-color: #c8e6c9;
+    }
+    .zy-mascot-advice.zy-tail-left::after {
+        left: -18px; top: var(--tail-y, 50%); margin-top: -9px; border-right-color: #ffffff;
+    }
+    .zy-mascot-advice.zy-tail-right::before {
+        right: -22px; top: var(--tail-y, 50%); margin-top: -11px; border-left-color: #c8e6c9;
+    }
+    .zy-mascot-advice.zy-tail-right::after {
+        right: -18px; top: var(--tail-y, 50%); margin-top: -9px; border-left-color: #ffffff;
+    }
+    .zy-mascot-advice.zy-tail-top::before {
+        top: -22px; left: var(--tail-x, 50%); margin-left: -11px; border-bottom-color: #c8e6c9;
+    }
+    .zy-mascot-advice.zy-tail-top::after {
+        top: -18px; left: var(--tail-x, 50%); margin-left: -9px; border-bottom-color: #ffffff;
+    }
+    .zy-mascot-advice.zy-tail-bottom::before {
+        bottom: -22px; left: var(--tail-x, 50%); margin-left: -11px; border-top-color: #c8e6c9;
+    }
+    .zy-mascot-advice.zy-tail-bottom::after {
+        bottom: -18px; left: var(--tail-x, 50%); margin-left: -9px; border-top-color: #ffffff;
+    }
+    .zy-advice-x { position: absolute; top: 7px; right: 9px; border: none; background: transparent;
+        padding: 0 2px; font-size: 16px; line-height: 1; color: #93a79b; cursor: pointer; }
+    .zy-advice-x:hover { color: #1b5e20; }
+    .zy-advice-text { font-size: 13px; line-height: 1.7; color: #2e5b3a; padding-right: 12px; }
+    .zy-advice-text .adv-title { font-weight: 700; color: #1b5e20; margin-bottom: 3px; }
+    .zy-advice-text .adv-line { color: #4a6b57; }
+    .zy-advice-text .adv-strong { margin-top: 6px; padding-top: 6px; border-top: 1px dashed #d8e8dc;
+        color: #1b5e20; font-weight: 600; }
     .zy-chat-body {
         flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
         padding: 40px 12px 12px; background: #fbfefc;
@@ -343,6 +396,13 @@
     <button type="button" id="zyMascotChatBtn">对话</button>
     <button type="button" id="zyMascotActionBtn">动作<span class="zy-menu-arrow">▸</span></button>
     <div class="zy-mascot-submenu" id="zyMascotActions"></div>
+</div>
+
+<div class="zy-mascot-advice" id="zyMascotAdvice" role="status" aria-live="polite">
+    <div class="zy-advice-bubble">
+        <button type="button" class="zy-advice-x" id="zyAdviceClose" aria-label="关闭">×</button>
+        <div class="zy-advice-text" id="zyAdviceText"></div>
+    </div>
 </div>
 
 <div class="zy-mascot-chat" id="zyMascotChat" role="dialog" aria-label="农蛙助手">
@@ -814,6 +874,7 @@
 
     function openChat() {
         if (!chatEl) { return; }
+        closeAdvice();
         if (!chats.length) { loadChats(); }
         chatEl.style.display = 'flex';
         renderChat();
@@ -826,6 +887,45 @@
         if (chatEl) { chatEl.style.display = 'none'; }
         toggleHistory(false);
     }
+
+    // ---------- 农蛙自动建议气泡（预测/分析结果摘要） ----------
+    var adviceEl = document.getElementById('zyMascotAdvice');
+    var adviceText = document.getElementById('zyAdviceText');
+    var adviceCloseBtn = document.getElementById('zyAdviceClose');
+
+    function escHtml(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    }
+
+    function closeAdvice() {
+        if (adviceEl) { adviceEl.classList.remove('show'); }
+    }
+
+    function showAdvice(data) {
+        if (!adviceEl || !adviceText || !data) { return; }
+        var html = '';
+        if (data.title) { html += '<div class="adv-title">' + escHtml(data.title) + '</div>'; }
+        (data.lines || []).forEach(function (t) {
+            if (t) { html += '<div class="adv-line">' + escHtml(t) + '</div>'; }
+        });
+        if (data.advice) { html += '<div class="adv-strong">农蛙建议：' + escHtml(data.advice) + '</div>'; }
+        adviceText.innerHTML = html;
+        closeChat();
+        closeMenu();
+        adviceEl.classList.add('show');
+        placePanel(adviceEl, true);
+        playAction(MOVE_ACTIONS[1]);  // 弹窗时播放“说话”动作
+    }
+
+    if (adviceCloseBtn) {
+        adviceCloseBtn.addEventListener('click', function () { closeAdvice(); });
+    }
+    window.addEventListener('resize', function () {
+        if (adviceEl && adviceEl.classList.contains('show')) { placePanel(adviceEl, true); }
+    });
+    window.zyMascotAdvice = showAdvice;
 
     function newChat() {
         if (chatBusy) { return; }
@@ -1064,6 +1164,7 @@
         if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
             if (!moved) {
                 closeChat();  // 开始拖拽时收起聊天气泡
+                closeAdvice();
                 startDragAnim();
             }
             moved = true;

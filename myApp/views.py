@@ -569,12 +569,11 @@ def dashboard(request):
             'volume_chart': json.dumps({}, ensure_ascii=False),
             'value_matrix': json.dumps({}, ensure_ascii=False),
             'soil_map_data': json.dumps({'points': []}, ensure_ascii=False),
-            'popularity_top10': [],
-            'popularity_top10_json': json.dumps([], ensure_ascii=False),
+            'heat_pages': [],
             'heat_level_pie': json.dumps([], ensure_ascii=False),
             'heat_level_detail': json.dumps({}, ensure_ascii=False),
             'category_heat': json.dumps([], ensure_ascii=False),
-            'price_change': json.dumps({'gainers': [], 'losers': []}, ensure_ascii=False),
+            'price_change_pages': [],
             'month_options': list(range(1, 13)),
             'selected_month': datetime.now().month,
         }
@@ -692,11 +691,13 @@ def dashboard(request):
     heat_level_detail = display_buckets
 
     # 成交量数据（最新月份，按蔬菜名称聚合 volume 与 orders）
-    volume_agg = defaultdict(lambda: {'volume': 0.0, 'orders': 0.0})
+    volume_agg = defaultdict(lambda: {'volume': 0.0, 'orders': 0.0, 'category': '其他'})
     for r in selected_rows:
         name = r.get('name') or '未知'
         vol = r.get('volume')
         ords = r.get('orders')
+        if r.get('category'):
+            volume_agg[name]['category'] = r['category']
         if vol is not None:
             try:
                 volume_agg[name]['volume'] += float(vol)
@@ -717,35 +718,58 @@ def dashboard(request):
             continue
         volume_items.append({
             'name': name,
+            'category': vals['category'],
             'volume': round(total_vol, 2),
             'orders': round(total_orders, 2),
         })
 
-    # 按本月成交量降序；图表展示全部蔬菜，滚动窗口轮播；跑马灯只取前 20 个
+    # 按本月成交量降序；跑马灯只取前 20 个
     volume_items_sorted = sorted(volume_items, key=lambda x: x['volume'], reverse=True)
     top_for_ticker = volume_items_sorted[:20]
     volume_ticker = [f"{item['name']} · 月成交量 {item['volume']}" for item in top_for_ticker]
+
+    # 成交量图表按品类组织：品类内按成交量降序，前端逐条滑动窗口轮播
+    cat_groups = {}
+    for item in volume_items_sorted:
+        cat_groups.setdefault(item['category'], []).append(item)
+    volume_pages = []
+    for cat, items in cat_groups.items():
+        volume_pages.append({
+            'category': cat,
+            'names': [it['name'] for it in items],
+            'volumes': [it['volume'] for it in items],
+            'orders': [it['orders'] for it in items],
+            'total': round(sum(it['volume'] for it in items), 2),
+        })
+    volume_pages.sort(key=lambda p: p['total'], reverse=True)
+
     volume_chart = {
         'names': [item['name'] for item in volume_items_sorted],
         'volumes': [item['volume'] for item in volume_items_sorted],
         'orders': [item['orders'] for item in volume_items_sorted],
+        'pages': volume_pages,
     }
 
-    # ===== 高热蔬菜榜：取最新月份热度前 10 =====
-    popularity_top10 = []
-    for idx, r in enumerate(top10_sorted, start=1):
+    # ===== 蔬菜热度星级：按月热度从高到低，同星级按成交量降序，前端分页轮播 =====
+    heat_sorted = sorted(
+        selected_rows,
+        key=lambda r: ((r['popularity'] if r['popularity'] is not None else 0), (r['volume'] or 0)),
+        reverse=True
+    )
+    heat_items = []
+    for idx, r in enumerate(heat_sorted, start=1):
         veg_name = r.get('name') or '未知'
         local_path = os.path.join(BASE_DIR, 'static', 'vegImg', veg_name + '.jpg')
-        popularity_top10.append({
+        pop = r['popularity'] if r['popularity'] is not None else 0
+        heat_items.append({
             'rank': idx,
             'name': veg_name,
             'category': r.get('category') or '其他',
-            'popularity': round(
-                r.get('hot_score') if r.get('hot_score') is not None else (r.get('popularity') or 0),
-                2
-            ),
+            'popularity': pop,
             'img': ('/static/vegImg/%s.jpg' % veg_name) if os.path.exists(local_path) else '',
+            'bar': round(float(pop) / 5 * 100, 1) if pop else 0,
         })
+    heat_pages = [heat_items[i:i + 8] for i in range(0, len(heat_items), 8)]
 
     # 概要卡片
     avg_price = None
@@ -820,7 +844,7 @@ def dashboard(request):
          for c, v in cat_heat.items()],
         key=lambda x: x['avg_pop'])
 
-    # 本月价格涨跌榜（环比上一月均价，涨幅/跌幅各取 TOP5）
+    # 本月价格涨跌榜（环比上一月均价，全部品种按涨跌幅降序，前端分页轮播）
     prev_year, prev_month = (ref_year, selected_month - 1) if selected_month > 1 else (ref_year - 1, 12)
     cur_prices, prev_prices = {}, {}
     for r in parsed_rows:
@@ -842,10 +866,13 @@ def dashboard(request):
         prev = prev_prices.get(name)
         if prev:
             changes.append({'name': name, 'pct': round((cur - prev) / prev * 100, 1)})
-    price_change = {
-        'gainers': sorted([c for c in changes if c['pct'] > 0], key=lambda x: -x['pct'])[:5],
-        'losers': sorted([c for c in changes if c['pct'] < 0], key=lambda x: x['pct'])[:5],
-    }
+    changes.sort(key=lambda x: -x['pct'])
+    max_abs = max([abs(c['pct']) for c in changes] or [1]) or 1
+    for c in changes:
+        local_path = os.path.join(BASE_DIR, 'static', 'vegImg', c['name'] + '.jpg')
+        c['img'] = ('/static/vegImg/%s.jpg' % c['name']) if os.path.exists(local_path) else ''
+        c['bar'] = round(abs(c['pct']) / max_abs * 100, 1)
+    price_change_pages = [changes[i:i + 8] for i in range(0, len(changes), 8)]
 
     # 气象/土壤占位数据
     soil_map_data = {'points': []}
@@ -862,11 +889,10 @@ def dashboard(request):
         'volume_chart': json.dumps(volume_chart, ensure_ascii=False),
         'demand_data': json.dumps({}, ensure_ascii=False),
         'summary_card': json.dumps(summary_card, ensure_ascii=False),
-        'popularity_top10': popularity_top10,
-        'popularity_top10_json': json.dumps(popularity_top10, ensure_ascii=False),
+        'heat_pages': heat_pages,
         'value_matrix': json.dumps(value_matrix if value_points else {}, ensure_ascii=False),
         'category_heat': json.dumps(category_heat, ensure_ascii=False),
-        'price_change': json.dumps(price_change, ensure_ascii=False),
+        'price_change_pages': price_change_pages,
         'soil_map_data': json.dumps(soil_map_data, ensure_ascii=False),
         'month_options': month_options,
         'selected_month': selected_month,

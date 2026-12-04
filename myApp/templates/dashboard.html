@@ -180,6 +180,10 @@
             box-shadow: 0 0 10px rgba(47, 224, 138, .65);
             transition: width .8s ease; }
         .zd-top-item .val { font-size: 12px; font-weight: 700; color: var(--accent-bright); width: 38px; text-align: right; flex-shrink: 0; }
+        /* 蔬菜热度星级：分页轮播 */
+        .zd-heat-viewport { height: 352px; overflow: hidden; }
+        .zd-heat-track { display: flex; height: 100%; transition: transform .55s cubic-bezier(.4, 0, .2, 1); }
+        .zd-heat-page { flex: 0 0 100%; display: flex; flex-direction: column; justify-content: space-around; }
 
         /* 环境监测 */
         .zd-env-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
@@ -219,8 +223,31 @@
         /* 图表容器 */
         #cqMap { width: 100%; height: clamp(320px, 42vh, 520px); }
         #categoryHeatChart { width: 100%; height: clamp(200px, 24vh, 280px); }
-        #volumeChart, #priceChangeChart { flex: 1; min-height: 250px; }
+        #volumeChart { flex: 1; min-height: 250px; }
         .zd-empty { color: var(--txt-faint); font-size: 13px; }
+        .zd-panel-title .right b { color: var(--accent-bright); font-weight: 600; }
+
+        /* 本月价格涨跌：分页轮播 */
+        .zd-change-viewport { flex: 1 1 auto; overflow: hidden; min-height: 250px; }
+        .zd-change-track { display: flex; height: 100%; transition: transform .55s cubic-bezier(.4, 0, .2, 1); }
+        .zd-change-page { flex: 0 0 100%; display: flex; flex-direction: column; justify-content: space-around; }
+        .zd-change-item { display: flex; align-items: center; gap: 8px; padding: 5px 0;
+            border-bottom: 1px dashed rgba(47, 224, 138, .12); }
+        .zd-change-item:last-child { border-bottom: none; }
+        .zd-change-item .name { font-size: 12px; color: var(--txt); width: 62px; flex-shrink: 0;
+            overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .zd-change-item .img { width: 26px; height: 26px; border-radius: 6px; object-fit: cover;
+            flex-shrink: 0; border: 1px solid rgba(47, 224, 138, .3); }
+        .zd-change-item .bar { flex: 1; height: 8px; background: rgba(47, 224, 138, .10);
+            border-radius: 4px; overflow: hidden; }
+        .zd-change-item .bar i { display: block; height: 100%; border-radius: 4px; }
+        .zd-change-item .bar i.up { background: linear-gradient(90deg, rgba(255, 183, 77, .3), var(--warn));
+            box-shadow: 0 0 10px rgba(255, 183, 77, .5); }
+        .zd-change-item .bar i.down { background: linear-gradient(90deg, rgba(51, 209, 122, .3), #33d17a);
+            box-shadow: 0 0 10px rgba(51, 209, 122, .5); }
+        .zd-change-item .val { font-size: 12px; font-weight: 700; width: 52px; text-align: right; flex-shrink: 0; }
+        .zd-change-item .val.up { color: var(--warn); }
+        .zd-change-item .val.down { color: #33d17a; }
     </style>
 </head>
 <body>
@@ -308,7 +335,7 @@
                 <div class="zd-map-error" id="mapError" style="display:none;"><span id="mapErrorText">实时气象获取失败，已显示全部区县边界</span> <button id="mapRetry" type="button">重试</button></div>
             </div>
             <div class="zd-panel">
-                <div class="zd-panel-title"><h3>成交量分析</h3><span class="right">{{ current_month_label }} · 自动轮播</span><span class="deco"><i></i><i></i><i></i></span></div>
+                <div class="zd-panel-title"><h3>成交量分析</h3><span class="right">{{ current_month_label }} · <b id="volumeCatLabel">品类轮播</b></span><span class="deco"><i></i><i></i><i></i></span></div>
                 <div id="volumeChart"></div>
             </div>
         </div>
@@ -316,22 +343,44 @@
         <!-- 右列：高热榜 / 价格涨跌 -->
         <div class="zd-col">
             <div class="zd-panel">
-                <div class="zd-panel-title"><h3>高热蔬菜榜 TOP10</h3><span class="right">{{ current_month_label }} · 热度</span><span class="deco"><i></i><i></i><i></i></span></div>
-                {% for item in popularity_top10 %}
-                <div class="zd-top-item {% if forloop.counter0 < 3 %}top{% endif %}" data-pop="{{ item.popularity }}">
-                    <span class="rank">No.{{ item.rank }}</span>
-                    {% if item.img %}<img class="img" src="{{ item.img }}" alt="{{ item.name }}">{% endif %}
-                    <span class="name">{{ item.name }}</span>
-                    <div class="bar"><i></i></div>
-                    <span class="val">{{ item.popularity }}</span>
+                <div class="zd-panel-title"><h3>蔬菜热度星级</h3><span class="right">{{ current_month_label }} · 由高到低轮播</span><span class="deco"><i></i><i></i><i></i></span></div>
+                <div class="zd-heat-viewport">
+                    <div class="zd-heat-track" id="heatTrack">
+                        {% for page in heat_pages %}
+                        <div class="zd-heat-page">
+                            {% for item in page %}
+                            <div class="zd-top-item {% if item.popularity >= 5 %}top{% endif %}">
+                                <span class="rank">No.{{ item.rank }}</span>
+                                {% if item.img %}<img class="img" src="{{ item.img }}" alt="{{ item.name }}">{% endif %}
+                                <span class="name">{{ item.name }}</span>
+                                <div class="bar"><i style="width:{{ item.bar }}%"></i></div>
+                                <span class="val">{{ item.popularity|floatformat:0 }}星</span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% endfor %}
+                    </div>
                 </div>
-                {% empty %}
-                <div class="zd-empty">暂无数据</div>
-                {% endfor %}
+                {% if not heat_pages %}<div class="zd-empty">暂无数据</div>{% endif %}
             </div>
             <div class="zd-panel">
-                <div class="zd-panel-title"><h3>本月价格涨跌榜</h3><span class="right">环比上月</span><span class="deco"><i></i><i></i><i></i></span></div>
-                <div id="priceChangeChart"></div>
+                <div class="zd-panel-title"><h3>本月价格涨跌</h3><span class="right">环比上月 · 全部品种轮播</span><span class="deco"><i></i><i></i><i></i></span></div>
+                <div class="zd-change-viewport">
+                    <div class="zd-change-track" id="changeTrack">
+                        {% for page in price_change_pages %}
+                        <div class="zd-change-page">
+                            {% for it in page %}
+                            <div class="zd-change-item">
+                                {% if it.img %}<img class="img" src="{{ it.img }}" alt="{{ it.name }}">{% endif %}
+                                <span class="name">{{ it.name }}</span>
+                                <div class="bar"><i class="{% if it.pct >= 0 %}up{% else %}down{% endif %}" style="width:{{ it.bar }}%"></i></div>
+                                <span class="val {% if it.pct >= 0 %}up{% else %}down{% endif %}">{% if it.pct > 0 %}+{% endif %}{{ it.pct }}%</span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -344,8 +393,6 @@
     var summaryCard = JSON.parse('{{ summary_card|escapejs }}');
     var volumeChartData = JSON.parse('{{ volume_chart|escapejs }}');
     var categoryHeat = JSON.parse('{{ category_heat|escapejs }}');
-    var priceChange = JSON.parse('{{ price_change|escapejs }}');
-    var popularityTop10 = JSON.parse('{{ popularity_top10_json|default:"[]"|escapejs }}');
     var heatLevelPie = JSON.parse('{{ heat_level_pie|escapejs }}');
     var heatLevelDetail = JSON.parse('{{ heat_level_detail|escapejs }}');
 
@@ -372,15 +419,6 @@
     document.getElementById('kTopHot').textContent = summaryCard.top_hot || '--';
     var totalVol = (volumeChartData.volumes || []).reduce(function (a, b) { return a + (Number(b) || 0); }, 0);
     document.getElementById('kTotalVol').textContent = totalVol ? (totalVol / 1e7).toFixed(1) + ' 万吨' : '--';
-
-    // ---------- TOP10 排行条 ----------
-    var topItems = document.querySelectorAll('.zd-top-item');
-    var maxPop = 0;
-    topItems.forEach(function (t) { maxPop = Math.max(maxPop, parseFloat(t.dataset.pop) || 0); });
-    topItems.forEach(function (t) {
-        var v = parseFloat(t.dataset.pop) || 0;
-        t.querySelector('.bar i').style.width = (maxPop ? Math.max(v / maxPop * 100, 4) : 0) + '%';
-    });
 
     // ---------- 时钟 + 天气 ----------
     var WEATHER_MAP = { 0: '晴', 1: '多云', 2: '多云', 3: '阴', 45: '雾', 48: '雾', 51: '毛毛雨', 53: '毛毛雨', 55: '毛毛雨',
@@ -502,23 +540,27 @@
         window.addEventListener('resize', function () { chart.resize(); });
     })();
 
-    // ---------- 成交量分析 ----------
+    // ---------- 成交量分析：按品类分页轮播 ----------
     (function initVolume() {
-        if (!volumeChartData || !volumeChartData.names || !volumeChartData.names.length) return;
+        if (!volumeChartData || !volumeChartData.pages || !volumeChartData.pages.length) return;
         var chart = echarts.init(document.getElementById('volumeChart'));
-        var total = volumeChartData.names.length;
-        var showN = Math.min(8, total);
-        function win(start) {
-            var names = [], vols = [], orders = [];
-            for (var i = 0; i < showN; i++) {
-                var k = (start + i) % total;
-                names.push(volumeChartData.names[k]);
-                vols.push(volumeChartData.volumes[k]);
-                orders.push(volumeChartData.orders[k]);
+        var showN = 8;
+        var slides = [];
+        volumeChartData.pages.forEach(function (p) {
+            var steps = Math.max(1, p.names.length - showN + 1);
+            for (var s = 0; s < steps; s++) {
+                slides.push({
+                    category: p.category,
+                    names: p.names.slice(s, s + showN),
+                    volumes: p.volumes.slice(s, s + showN),
+                    orders: p.orders.slice(s, s + showN)
+                });
             }
-            return { names: names, vols: vols, orders: orders };
-        }
-        var idx = 0, init = win(0);
+        });
+        if (!slides.length) return;
+        var first = slides[0];
+        var label = document.getElementById('volumeCatLabel');
+        if (label) { label.textContent = first.category; }
         chart.setOption({
             backgroundColor: 'transparent',
             color: [NEON.mid, NEON.up],
@@ -529,7 +571,7 @@
                 textStyle: TOOLTIP.textStyle
             },
             legend: { data: ['成交量', '订单量'], textStyle: { color: NEON.dim, fontSize: 11 }, top: 0 },
-            xAxis: { type: 'category', data: init.names,
+            xAxis: { type: 'category', data: first.names,
                 axisLabel: { color: AXIS.color, rotate: 30, fontSize: 10 },
                 axisLine: { lineStyle: { color: AXIS.line } } },
             yAxis: [
@@ -539,20 +581,22 @@
                   axisLabel: { color: AXIS.color, fontSize: 10 }, splitLine: { show: false } }
             ],
             series: [
-                { name: '成交量', type: 'bar', barWidth: 14, data: init.vols,
+                { name: '成交量', type: 'bar', barWidth: 14, data: first.volumes,
                   itemStyle: { borderRadius: [5, 5, 0, 0],
                       color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
                           { offset: 0, color: NEON.bright }, { offset: 1, color: NEON.deep }]),
                       shadowColor: 'rgba(47,224,138,.45)', shadowBlur: 8 } },
                 { name: '订单量', type: 'line', yAxisIndex: 1, smooth: true, symbolSize: 5,
-                  lineStyle: { width: 2, color: NEON.up }, itemStyle: { color: NEON.up }, data: init.orders }
+                  lineStyle: { width: 2, color: NEON.up }, itemStyle: { color: NEON.up }, data: first.orders }
             ]
         });
-        if (total > showN) {
+        if (slides.length > 1) {
+            var idx = 0;
             setInterval(function () {
-                idx = (idx + 1) % total;
-                var w = win(idx);
-                chart.setOption({ xAxis: { data: w.names }, series: [{ data: w.vols }, { data: w.orders }] });
+                idx = (idx + 1) % slides.length;
+                var s = slides[idx];
+                chart.setOption({ xAxis: { data: s.names }, series: [{ data: s.volumes }, { data: s.orders }] });
+                if (label) { label.textContent = s.category; }
             }, 2500);
         }
         window.addEventListener('resize', function () { chart.resize(); });
@@ -590,42 +634,40 @@
         window.addEventListener('resize', function () { chart.resize(); });
     })();
 
-    // ---------- 本月价格涨跌榜 ----------
-    (function initPriceChange() {
-        var items = (priceChange.gainers || []).concat(priceChange.losers || []);
-        if (!items.length) return;
-        var data = items.slice().reverse();
-        var chart = echarts.init(document.getElementById('priceChangeChart'));
-        chart.setOption({
-            backgroundColor: 'transparent',
-            grid: { left: '2%', right: '12%', top: '4%', bottom: '4%', containLabel: true },
-            tooltip: {
-                trigger: 'item',
-                backgroundColor: TOOLTIP.backgroundColor, borderColor: TOOLTIP.borderColor,
-                textStyle: TOOLTIP.textStyle,
-                formatter: function (p) {
-                    return '<strong>' + p.name + '</strong><br/>环比上月：' + (p.value > 0 ? '+' : '') + p.value + '%';
-                }
-            },
-            xAxis: { type: 'value', axisLabel: { color: AXIS.color, fontSize: 10, formatter: '{value}%' },
-                splitLine: { lineStyle: { color: AXIS.split } } },
-            yAxis: { type: 'category', data: data.map(function (d) { return d.name; }),
-                axisLabel: { color: '#bfe9d6', fontSize: 11 }, axisLine: { lineStyle: { color: AXIS.line } } },
-            series: [{ type: 'bar', barWidth: 15,
-                data: data.map(function (d) {
-                    var up = d.pct >= 0;
-                    return { value: d.pct,
-                        label: { show: true, position: up ? 'right' : 'left', fontSize: 10,
-                            color: up ? NEON.up : NEON.down,
-                            formatter: (up ? '+' : '') + d.pct + '%' },
-                        itemStyle: { color: up ? NEON.up : NEON.down,
-                            borderRadius: up ? [0, 5, 5, 0] : [5, 0, 0, 5],
-                            shadowColor: up ? 'rgba(255,183,77,.35)' : 'rgba(51,209,122,.35)',
-                            shadowBlur: 8 } };
-                })
-            }]
-        });
-        window.addEventListener('resize', function () { chart.resize(); });
+    // ---------- 蔬菜热度星级 + 本月价格涨跌：同频轮播 ----------
+    (function initCarousels() {
+        var items = [];
+        var timer = null;
+
+        function stop() { if (timer) { clearInterval(timer); timer = null; } }
+        function play() {
+            stop();
+            timer = setInterval(function () {
+                for (var i = 0; i < items.length; i++) { items[i].next(); }
+            }, 3000);
+        }
+
+        function create(trackId) {
+            var track = document.getElementById(trackId);
+            if (!track) return;
+            var pages = track.children.length;
+            if (pages <= 1) return;
+            var idx = 0;
+            function go(n) {
+                idx = (n + pages) % pages;
+                track.style.transform = 'translateX(-' + (idx * 100) + '%)';
+            }
+            var panel = track.closest('.zd-panel');
+            if (panel) {
+                panel.addEventListener('mouseenter', stop);
+                panel.addEventListener('mouseleave', play);
+            }
+            items.push({ next: function () { go(idx + 1); } });
+        }
+
+        create('heatTrack');
+        create('changeTrack');
+        play();
     })();
 
     // ---------- 环境监测 ----------

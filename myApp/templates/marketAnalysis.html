@@ -57,10 +57,8 @@
             </select>
         </div>
         <button class="zy-btn" id="runBtn" type="button">开始分析</button>
-        <button class="zy-btn zy-metrics-btn" id="metricsBtn" type="button">模型指标</button>
     </div>
 </div>
-{% include "agri_metrics_modal.html" with unit="元/公斤" %}
 
 <div class="row">
     <div class="col-md-3 col-6 mb-3">
@@ -78,12 +76,20 @@
 </div>
 
 <div class="zy-card">
-    <div class="zy-card-title">价格走势与预测 <small>实线为历史，虚线为预测，橙色阴影为 80% 区间</small></div>
+    <div class="zy-card-title">
+        <span>价格走势与预测 <small>实线为历史，虚线为预测，橙色阴影为 80% 区间</small></span>
+        <span class="zy-range" id="priceRange">
+            <button type="button" data-span="12" class="active">近1年</button>
+            <button type="button" data-span="36">近3年</button>
+            <button type="button" data-span="60">近5年</button>
+            <button type="button" data-span="0">全部</button>
+        </span>
+    </div>
     <div id="priceChart" style="height:380px;"></div>
 </div>
 
 <div class="zy-card">
-    <div class="zy-card-title">价格季节规律 <small>颜色越深价格越高，一眼看出每年的高价窗口</small></div>
+    <div class="zy-card-title">价格季节规律 <small id="seasonNote">颜色越深价格越高 · 随上方范围选择联动</small></div>
     <div id="seasonChart" style="height:280px;"></div>
 </div>
 
@@ -110,6 +116,68 @@
 var chart = echarts.init(document.getElementById('priceChart'));
 var seasonChart = echarts.init(document.getElementById('seasonChart'));
 var picker = zyVegPicker('vegPicker');
+var chartLabels = [];
+var chartHistLen = 0;
+var seasonAll = null;
+var rangeEl = document.getElementById('priceRange');
+
+function activeSpan() {
+    var btn = rangeEl ? rangeEl.querySelector('button.active') : null;
+    return btn ? parseInt(btn.getAttribute('data-span'), 10) : 0;
+}
+var zoomToken = 0;
+function applyRange(span, instant) {
+    if (!chartLabels.length) { return; }
+    var last = chartLabels.length - 1;
+    var targetStart = span > 0 ? Math.max(0, chartHistLen - span) : 0;
+    if (instant) {
+        chart.dispatchAction({ type: 'dataZoom', startValue: targetStart, endValue: last });
+        return;
+    }
+    var dz = (chart.getOption().dataZoom || [{}])[0];
+    var curStart = dz.startValue != null ? dz.startValue : Math.round((dz.start || 0) / 100 * last);
+    var curEnd = dz.endValue != null ? dz.endValue : Math.round((dz.end == null ? 100 : dz.end) / 100 * last);
+    var token = ++zoomToken;
+    var t0 = null;
+    function step(ts) {
+        if (token !== zoomToken) { return; }
+        if (t0 === null) { t0 = ts; }
+        var k = Math.min(1, (ts - t0) / 320);
+        var e = 1 - Math.pow(1 - k, 3);
+        chart.dispatchAction({
+            type: 'dataZoom',
+            startValue: Math.round(curStart + (targetStart - curStart) * e),
+            endValue: Math.round(curEnd + (last - curEnd) * e)
+        });
+        if (k < 1) { requestAnimationFrame(step); }
+    }
+    requestAnimationFrame(step);
+}
+function renderSeason() {
+    if (!seasonAll || !seasonAll.years || !seasonAll.years.length) { return; }
+    var span = activeSpan();
+    var n = span > 0 ? Math.ceil(span / 12) : seasonAll.years.length;
+    var start = Math.max(0, seasonAll.years.length - n);
+    zyRenderSeason(seasonChart, {
+        years: seasonAll.years.slice(start),
+        data: seasonAll.data.slice(start)
+    }, '价格', '元/公斤', 2);
+    var note = document.getElementById('seasonNote');
+    if (note) {
+        note.textContent = '颜色越深价格越高 · 当前 ' + (span > 0 ? '近 ' + (span / 12) + ' 年' : '全部年份');
+    }
+}
+if (rangeEl) {
+    rangeEl.addEventListener('click', function (e) {
+        var btn = e.target.closest ? e.target.closest('button') : null;
+        if (!btn) { return; }
+        var btns = rangeEl.querySelectorAll('button');
+        for (var i = 0; i < btns.length; i++) { btns[i].classList.remove('active'); }
+        btn.classList.add('active');
+        applyRange(parseInt(btn.getAttribute('data-span'), 10));
+        renderSeason();
+    });
+}
 var initialVeg = new URLSearchParams(location.search).get('veg');
 if (initialVeg) {
     picker.setValue(initialVeg);
@@ -142,7 +210,21 @@ function loadData(tip) {
             trendEl.style.color = /看涨/.test(trend) ? '#c62828' : (/看跌/.test(trend) ? '#2e7d32' : '#5f6b7d');
             document.getElementById('kTrendDelta').textContent = '高价 ' + peak.ym + ' · 低价 ' + trough.ym;
             renderZyAdvice(d);
-            zyRenderSeason(seasonChart, d.seasonal, '价格', '元/公斤', 2);
+            if (window.zyMascotAdvice) {
+                var avgPct = (avg - d.latest) / d.latest * 100;
+                window.zyMascotAdvice({
+                    title: veg + ' · 未来 ' + months + ' 个月价格分析',
+                    lines: [
+                        '现价 ' + zyFmt(d.latest, 2) + ' 元/公斤，环比 ' + (d.mom * 100).toFixed(1) +
+                            '%，同比 ' + (d.yoy != null ? (d.yoy * 100).toFixed(1) + '%' : '—') + '。',
+                        '未来 ' + fc.length + ' 个月预测均价 ' + zyFmt(avg, 2) + ' 元/公斤（较现价 ' +
+                            (avgPct >= 0 ? '+' : '') + avgPct.toFixed(1) + '%），峰值 ' + peak.ym + '。'
+                    ],
+                    advice: d.advice || d.adviceLevel
+                });
+            }
+            seasonAll = d.seasonal;
+            renderSeason();
 
             document.getElementById('fcBody').innerHTML = fc.map(function (x) {
                 var isPeak = x.ym === peak.ym;
@@ -152,12 +234,15 @@ function loadData(tip) {
             }).join('');
 
             var labels = hist.map(function (x) { return x.ym; }).concat(fc.map(function (x) { return x.ym; }));
+            chartLabels = labels;
+            chartHistLen = hist.length;
             var hVals = hist.map(function (x) { return x.price; });
             var base = new Array(hist.length - 1).fill(null);
             var fVals = base.concat([hVals[hVals.length - 1]]).concat(fc.map(function (x) { return x.value; }));
             var lows = base.concat([hVals[hVals.length - 1]]).concat(fc.map(function (x) { return x.low; }));
             var spans = base.concat([0]).concat(fc.map(function (x) { return x.high - x.low; }));
             chart.setOption({
+                animation: false,
                 tooltip: {
                     trigger: 'axis',
                     formatter: function (params) {
@@ -171,8 +256,16 @@ function loadData(tip) {
                     }
                 },
                 legend: { data: ['历史价格', '预测价格', '80% 区间'], right: 0 },
-                grid: { left: 58, right: 24, top: 40, bottom: 36 },
-                xAxis: { type: 'category', data: labels, axisLabel: { fontSize: 10, interval: 1 } },
+                grid: { left: 58, right: 24, top: 40, bottom: 64 },
+                xAxis: { type: 'category', data: labels, axisLabel: { fontSize: 10 } },
+                dataZoom: [
+                    { type: 'slider', xAxisIndex: 0, start: 0, end: 100, height: 16, bottom: 10,
+                        borderColor: 'transparent', backgroundColor: '#eef5ef',
+                        fillerColor: 'rgba(46,125,50,.18)',
+                        handleStyle: { color: '#2e7d32', borderColor: '#2e7d32' },
+                        textStyle: { color: '#93a79b', fontSize: 10 },
+                        dataBackground: { lineStyle: { color: '#a5d6a7' }, areaStyle: { color: '#e8f5e9' } } }
+                ],
                 yAxis: { type: 'value', name: '元/公斤', scale: true, axisLabel: { fontSize: 10 } },
                 series: [
                     { name: '历史价格', type: 'line', data: hVals, smooth: true, symbolSize: 4, lineStyle: { color: '#2e7d32', width: 2 }, itemStyle: { color: '#2e7d32' } },
@@ -183,7 +276,8 @@ function loadData(tip) {
                     { name: '区间下界', type: 'line', stack: 'band', data: lows, symbol: 'none', lineStyle: { opacity: 0 }, silent: true, tooltip: { show: false } },
                     { name: '80% 区间', type: 'line', stack: 'band', data: spans, symbol: 'none', lineStyle: { opacity: 0 }, areaStyle: { color: 'rgba(224,138,60,0.14)' }, color: '#e08a3c', silent: true }
                 ]
-            }, true);
+            });
+            applyRange(activeSpan(), true);
         })
         .catch(function () { alert('请求失败，请稍后重试'); });
 }

@@ -54,6 +54,16 @@ def _dataset():
     return _cache["df"]
 
 
+def _history_full(name):
+    """返回品种全部月份的历史（价格 + 销量），供趋势图长周期展示。"""
+    df = _dataset()
+    g = df[df["name"] == name]
+    return [
+        {"ym": d.strftime("%Y-%m"), "price": round(float(p), 2), "volume": int(v)}
+        for d, p, v in zip(g["ym"], g["avgPrice"], g["volume"])
+    ]
+
+
 def root(request):
     return redirect("/myApp/login/")
 
@@ -103,7 +113,7 @@ def home(request):
     recs = [x for x in all_recs if x["level"] in ("重点推荐", "稳产保供")]
 
     monthly = df.groupby("ym").agg(price=("avgPrice", "mean"), volume=("volume", "sum")).reset_index()
-    recent = monthly.tail(24)
+    recent = monthly.tail(12)
     fc = _forecasts()
     price_fc = [0.0] * 12
     for item in fc["series"].values():
@@ -121,9 +131,8 @@ def home(request):
     }
 
     top = latest.nlargest(50, "volume")[["name", "volume"]]
-    chart_volume = {"labels": top["name"].tolist(), "values": [int(v) for v in top["volume"]]}
 
-    # TOP50 图文卡片：图片 + 成交条，每页 10 个，前端轮播
+    # 成交量排行图文卡片：图片 + 成交条，每页 5 个，前端轮播
     max_vol = float(top["volume"].max()) if not top.empty else 1.0
     vol_items = []
     for rank, (_, row) in enumerate(top.iterrows(), start=1):
@@ -137,9 +146,6 @@ def home(request):
             "pct": round(float(row["volume"]) / max(max_vol, 1e-9) * 100, 1),
         })
     vol_pages = [vol_items[i:i + 10] for i in range(0, len(vol_items), 10)]
-
-    cat = latest.groupby("category")["volume"].sum().sort_values(ascending=False)
-    chart_category = [{"name": str(k), "value": int(v)} for k, v in cat.items()]
 
     # 本月涨价品种数：同一品种最新月与上月均价比值
     p_now = latest.set_index("name")["avgPrice"]
@@ -158,6 +164,60 @@ def home(request):
         "volumeMoM": _metric_text(latest["volume"].sum(), prev["volume"].sum()),
         "recommendCount": sum(1 for x in recs if x["level"] == "重点推荐"),
     }
+
+    # 市场环境摘要：未来 6 个月价格预测与未来 3 个月销量预测
+    fc6_sum, fc_up, fc_vol3, fc_count = 0.0, 0, 0.0, 0
+    for name, item in fc["series"].items():
+        rows = item.get("priceForecast", [])[:6]
+        if rows:
+            avg6 = sum(r["value"] for r in rows) / len(rows)
+            fc6_sum += avg6
+            fc_count += 1
+            cur = p_now.get(name)
+            if cur and cur > 0 and avg6 > cur:
+                fc_up += 1
+        v3 = item.get("volumeForecast", [])[:3]
+        if v3:
+            fc_vol3 += sum(r["value"] for r in v3)
+    fc_avg6 = fc6_sum / fc_count if fc_count else 0.0
+    recent3_vol = float(df[df["ym"] > latest_ym - pd.DateOffset(months=3)]["volume"].sum())
+    price_diff = (fc_avg6 - kpis["avgPrice"]) / kpis["avgPrice"] if kpis["avgPrice"] else 0.0
+    vol_diff = (fc_vol3 - recent3_vol) / recent3_vol if recent3_vol else 0.0
+    tone = "偏暖" if price_diff > 0.02 else ("偏冷" if price_diff < -0.02 else "平稳")
+
+    # 市场环境三维评分：整体需求、市场稳定性、价格稳定性
+    mkt_vol = df[df["ym"] > latest_ym - pd.DateOffset(months=12)].groupby("ym")["volume"].sum()
+    mkt_vol_cv = float(mkt_vol.std() / mkt_vol.mean()) if len(mkt_vol) > 1 and mkt_vol.mean() else 0.0
+    price_cv = float(pd.Series([x["volatility"] for x in all_recs]).mean()) if all_recs else 0.0
+    demand_score = int(max(5, min(95, round(50 + vol_diff * 120))))
+    market_score = int(max(5, min(95, round(100 - mkt_vol_cv * 300))))
+    price_score = int(max(5, min(95, round(100 - price_cv * 400))))
+
+    env = {
+        "demandScore": demand_score,
+        "marketScore": market_score,
+        "priceScore": price_score,
+        "demandDesc": "未来3月成交量 %+.1f%%" % (vol_diff * 100),
+        "marketDesc": "12月成交量波动 %.1f%%" % (mkt_vol_cv * 100),
+        "priceDesc": "12月均价波动 %.1f%%" % (price_cv * 100),
+        "upCount": fc_up,
+        "total": fc_count,
+        "tone": tone,
+        "fcStart": fc_labels[0],
+        "fcEnd": fc_labels[5] if len(fc_labels) >= 6 else fc_labels[-1],
+    }
+
+    # 推荐依据：重点推荐 / 稳产保供的数量、代表品种与建议
+    rec_good = [x for x in recs if x["level"] == "重点推荐"]
+    rec_mid = [x for x in recs if x["level"] == "稳产保供"]
+    rec_basis = {
+        "goodCount": len(rec_good),
+        "midCount": len(rec_mid),
+        "goodNames": [x["name"] for x in rec_good[:6]],
+        "midNames": [x["name"] for x in rec_mid[:6]],
+        "goodAdvice": rec_good[0]["advice"] if rec_good else "",
+        "midAdvice": rec_mid[0]["advice"] if rec_mid else "",
+    }
     meta = _load("dataset_meta.json")
     # 种植推荐轮播：全部推荐，带图片，每页 5 个
     rec_items = []
@@ -172,11 +232,11 @@ def home(request):
         "active": "home",
         "kpis": kpis,
         "chart_price": json.dumps(chart_price, ensure_ascii=False),
-        "chart_volume": json.dumps(chart_volume, ensure_ascii=False),
         "vol_pages": vol_pages,
-        "chart_category": json.dumps(chart_category, ensure_ascii=False),
         "rec_pages": rec_pages,
         "rec_total": len(rec_items),
+        "env": env,
+        "rec_basis": rec_basis,
         "meta": meta,
         "dataMonth": latest_ym.strftime("%Y-%m"),
         "forecastMonth": fc_labels[-1],
@@ -436,7 +496,7 @@ def sales_api(request):
     if not item:
         return JsonResponse({"success": False, "error": "未找到该品种"}, status=404)
 
-    history = item["history"][-12:]
+    history = _history_full(veg)
     forecast = item["volumeForecast"][:months]
     advice = _sales_advice(history, forecast, months)
     return JsonResponse({
@@ -459,7 +519,7 @@ def market_api(request):
     if not item:
         return JsonResponse({"success": False, "error": "未找到该品种"}, status=404)
 
-    history = item["history"]
+    history = _history_full(veg)
     forecast = item["priceForecast"][:months]
     prices = [h["price"] for h in history]
     latest = prices[-1] if prices else 0

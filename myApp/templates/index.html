@@ -47,6 +47,25 @@
     .rec-meta { font-size: 11px; color: #93a79b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .rec-reason { font-size: 11px; color: #6b8a75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .rec-link { flex: 0 0 auto; text-decoration: none; }
+    /* 市场环境摘要：三维环形评分 */
+    .env-metrics { display: flex; gap: 6px; }
+    .env-metric { flex: 1 1 0; min-width: 0; text-align: center; }
+    .env-ring { height: 92px; }
+    .env-metric .name { font-size: 12px; font-weight: 600; color: #2e5b3a; margin-top: 2px; }
+    .env-metric .desc { font-size: 10px; color: #93a79b; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    /* 等高行：卡片上下边界对齐（仅桌面端，Bootstrap 3 栅格） */
+    @media (min-width: 1200px) {
+        .home-align-row { display: flex; flex-wrap: wrap; align-items: stretch; }
+        .home-align-row::before, .home-align-row::after { display: none; }
+        .home-align-row > [class*="col-"] { display: flex; flex-direction: column; float: none; }
+        .home-align-row .zy-card { flex: 1 1 auto; display: flex; flex-direction: column; }
+        .home-align-row .rec-viewport { flex: 1 1 auto; display: flex; align-items: center; }
+        .home-align-row .rec-track { width: 100%; }
+        .home-align-row #priceChart { flex: 1 1 auto; }
+    }
+    /* 推荐依据与建议 */
+    .basis-line { display: flex; align-items: center; gap: 8px; margin: 12px 0 5px; font-size: 12px; color: #2e5b3a; }
+    .basis-names { font-size: 12px; line-height: 1.6; color: #6b8a75; }
 </style>
 {% endblock %}
 {% block content %}
@@ -69,55 +88,33 @@
 </div>
 
 <div class="row">
-    <div class="col-md-3 col-6 mb-3">
+    <div class="col-md-4 col-6 mb-3">
         <div class="zy-kpi">
             <div class="label">本月涨价品种</div>
             <div class="value">{{ kpis.upCount }}<span class="unit">/ {{ kpis.upTotal }} 种</span></div>
             <div class="delta">均价环比上涨品种数，看多强空弱</div>
         </div>
     </div>
-    <div class="col-md-3 col-6 mb-3">
+    <div class="col-md-4 col-6 mb-3">
         <div class="zy-kpi">
             <div class="label">本月平均价</div>
             <div class="value">{{ kpis.avgPrice }}<span class="unit">元/公斤</span></div>
             <div class="delta">环比 <span class="{% if '-' in kpis.priceMoM %}down{% else %}up{% endif %}">{{ kpis.priceMoM }}</span> · 同比 <span class="{% if '-' in kpis.priceYoY %}down{% else %}up{% endif %}">{{ kpis.priceYoY }}</span></div>
         </div>
     </div>
-    <div class="col-md-3 col-6 mb-3">
+    <div class="col-md-4 col-6 mb-3">
         <div class="zy-kpi">
             <div class="label">本月总成交量</div>
             <div class="value">{{ kpis.volumeWanTon }}<span class="unit">万吨</span></div>
             <div class="delta">环比 <span class="{% if '-' in kpis.volumeMoM %}down{% else %}up{% endif %}">{{ kpis.volumeMoM }}</span> · 量价结合看供需</div>
         </div>
     </div>
-    <div class="col-md-3 col-6 mb-3">
-        <div class="zy-kpi">
-            <div class="label">重点推荐品种</div>
-            <div class="value">{{ kpis.recommendCount }}<span class="unit">个</span></div>
-            <div class="delta">基于价格、销量与稳定性综合评分</div>
-        </div>
-    </div>
 </div>
 
-<div class="row">
-    <div class="col-lg-8">
-        <div class="zy-card">
-            <div class="zy-card-title">全市蔬菜平均价格走势 <small>近 24 个月 + 未来 12 个月预测</small></div>
-            <div id="priceChart" style="height:320px;"></div>
-        </div>
-    </div>
-    <div class="col-lg-4">
-        <div class="zy-card">
-            <div class="zy-card-title">品类成交量结构 <small>{{ dataMonth }}</small></div>
-            <div id="catChart" style="height:320px;"></div>
-        </div>
-    </div>
-</div>
-
-<div class="row">
+<div class="row home-align-row">
     <div class="col-lg-6">
         <div class="zy-card">
-            <div class="zy-card-title">成交量 TOP50 <small>{{ dataMonth }} · 每 4 秒自动轮播</small></div>
+            <div class="zy-card-title">成交量排行 <small>{{ dataMonth }} · TOP50 · 每 4 秒轮播</small></div>
             <div class="vol-viewport">
                 <div class="vol-track" id="volTrack">
                     {% for page in vol_pages %}
@@ -146,6 +143,15 @@
             <div class="vol-dots" id="volDots"></div>
         </div>
     </div>
+    <div class="col-lg-6">
+        <div class="zy-card">
+            <div class="zy-card-title">全市蔬菜平均价格走势 <small>近 12 个月 + 未来 12 个月预测</small></div>
+            <div id="priceChart" style="height:320px;"></div>
+        </div>
+    </div>
+</div>
+
+<div class="row home-align-row">
     <div class="col-lg-6">
         <div class="zy-card">
             <div class="zy-card-title">种植推荐 <small>共 {{ rec_total }} 个品种 · {{ kpis.recommendCount }} 个重点推荐 · 每 4 秒轮播</small></div>
@@ -180,14 +186,42 @@
             <div class="vol-dots" id="recDots"></div>
         </div>
     </div>
+    <div class="col-lg-6">
+        <div class="zy-card">
+            <div class="zy-card-title">市场环境摘要 <small>{{ env.fcStart }} ~ {{ env.fcEnd }}</small></div>
+            <div class="env-metrics">
+                <div class="env-metric">
+                    <div class="env-ring" id="ringDemand"></div>
+                    <div class="name">整体需求</div>
+                    <div class="desc">{{ env.demandDesc }}</div>
+                </div>
+                <div class="env-metric">
+                    <div class="env-ring" id="ringMarket"></div>
+                    <div class="name">市场稳定性</div>
+                    <div class="desc">{{ env.marketDesc }}</div>
+                </div>
+                <div class="env-metric">
+                    <div class="env-ring" id="ringPrice"></div>
+                    <div class="name">价格稳定性</div>
+                    <div class="desc">{{ env.priceDesc }}</div>
+                </div>
+            </div>
+
+        </div>
+        <div class="zy-card">
+            <div class="zy-card-title">推荐依据与建议</div>
+            <div class="basis-line"><span class="zy-tag good">重点推荐 {{ rec_basis.goodCount }}</span>{{ rec_basis.goodAdvice }}</div>
+            <div class="basis-names">代表品种：{{ rec_basis.goodNames|join:"、" }}</div>
+            <div class="basis-line"><span class="zy-tag mid">稳产保供 {{ rec_basis.midCount }}</span>{{ rec_basis.midAdvice }}</div>
+            <div class="basis-names">代表品种：{{ rec_basis.midNames|join:"、" }}</div>
+        </div>
+    </div>
 </div>
 
 {% endblock %}
 {% block scripts %}
 <script>
 var priceData = {{ chart_price|safe }};
-var volData = {{ chart_volume|safe }};
-var catData = {{ chart_category|safe }};
 
 echarts.init(document.getElementById('priceChart')).setOption({
     tooltip: { trigger: 'axis' },
@@ -203,99 +237,86 @@ echarts.init(document.getElementById('priceChart')).setOption({
     ]
 });
 
-echarts.init(document.getElementById('catChart')).setOption({
-    tooltip: { trigger: 'item', formatter: '{b}: {c} 公斤 ({d}%)' },
-    legend: { type: 'scroll', bottom: 0, textStyle: { fontSize: 11 } },
-    series: [{
-        type: 'pie', radius: ['42%', '68%'], center: ['50%', '44%'], data: catData,
-        label: { fontSize: 11 }, itemStyle: { borderColor: '#fff', borderWidth: 2 }
-    }]
-});
-
-// 成交量 TOP50 轮播
+// 成交量排行 + 种植推荐：同频轮播
 (function () {
-    var track = document.getElementById('volTrack');
-    var dotsBox = document.getElementById('volDots');
-    if (!track || !dotsBox) return;
-    var pages = track.children.length;
-    if (pages <= 1) return;
-    var idx = 0, timer = null;
+    var items = [];
+    var timer = null;
 
-    for (var i = 0; i < pages; i++) {
-        var d = document.createElement('i');
-        if (i === 0) d.className = 'active';
-        d.setAttribute('data-i', i);
-        dotsBox.appendChild(d);
-    }
-
-    function go(n) {
-        idx = (n + pages) % pages;
-        track.style.transform = 'translateX(-' + (idx * 100) + '%)';
-        for (var j = 0; j < dotsBox.children.length; j++) {
-            dotsBox.children[j].className = (j === idx) ? 'active' : '';
-        }
-    }
+    function stop() { if (timer) { clearInterval(timer); timer = null; } }
     function play() {
         stop();
-        timer = setInterval(function () { go(idx + 1); }, 4000);
+        timer = setInterval(function () {
+            for (var i = 0; i < items.length; i++) { items[i].next(); }
+        }, 4000);
     }
-    function stop() { if (timer) { clearInterval(timer); timer = null; } }
 
-    dotsBox.addEventListener('click', function (e) {
-        var d = e.target.closest('i');
-        if (!d) return;
-        go(parseInt(d.getAttribute('data-i'), 10));
-        play();
-    });
-    var card = track.closest('.zy-card');
-    if (card) {
-        card.addEventListener('mouseenter', stop);
-        card.addEventListener('mouseleave', play);
+    function create(trackId, dotsId) {
+        var track = document.getElementById(trackId);
+        var dotsBox = document.getElementById(dotsId);
+        if (!track || !dotsBox) { return; }
+        var pages = track.children.length;
+        if (pages <= 1) { return; }
+        var idx = 0;
+
+        for (var i = 0; i < pages; i++) {
+            var d = document.createElement('i');
+            if (i === 0) { d.className = 'active'; }
+            d.setAttribute('data-i', i);
+            dotsBox.appendChild(d);
+        }
+
+        function go(n) {
+            idx = (n + pages) % pages;
+            track.style.transform = 'translateX(-' + (idx * 100) + '%)';
+            for (var j = 0; j < dotsBox.children.length; j++) {
+                dotsBox.children[j].className = (j === idx) ? 'active' : '';
+            }
+        }
+
+        dotsBox.addEventListener('click', function (e) {
+            var d = e.target.closest('i');
+            if (!d) { return; }
+            go(parseInt(d.getAttribute('data-i'), 10));
+            play();
+        });
+
+        var card = track.closest('.zy-card');
+        if (card) {
+            card.addEventListener('mouseenter', stop);
+            card.addEventListener('mouseleave', play);
+        }
+        items.push({ next: function () { go(idx + 1); } });
     }
+
+    create('volTrack', 'volDots');
+    create('recTrack', 'recDots');
     play();
 })();
 
-// 种植推荐轮播
+// 市场环境摘要：整体需求 / 市场稳定性 / 价格稳定性 三维环形评分
 (function () {
-    var track = document.getElementById('recTrack');
-    var dotsBox = document.getElementById('recDots');
-    if (!track || !dotsBox) return;
-    var pages = track.children.length;
-    if (pages <= 1) return;
-    var idx = 0, timer = null;
-
-    for (var i = 0; i < pages; i++) {
-        var d = document.createElement('i');
-        if (i === 0) d.className = 'active';
-        d.setAttribute('data-i', i);
-        dotsBox.appendChild(d);
+    function ring(id, score) {
+        var el = document.getElementById(id);
+        if (!el) { return; }
+        var color = score >= 65 ? '#2e7d32' : (score >= 45 ? '#ef8c00' : '#e57373');
+        echarts.init(el).setOption({
+            title: {
+                text: String(score), left: 'center', top: '32%',
+                textStyle: { fontSize: 20, fontWeight: 700, color: color }
+            },
+            series: [{
+                type: 'pie', radius: ['72%', '92%'], center: ['50%', '50%'],
+                silent: true, label: { show: false }, labelLine: { show: false },
+                data: [
+                    { value: score, itemStyle: { color: color } },
+                    { value: 100 - score, itemStyle: { color: '#eef5ef' } }
+                ]
+            }]
+        });
     }
-
-    function go(n) {
-        idx = (n + pages) % pages;
-        track.style.transform = 'translateX(-' + (idx * 100) + '%)';
-        for (var j = 0; j < dotsBox.children.length; j++) {
-            dotsBox.children[j].className = (j === idx) ? 'active' : '';
-        }
-    }
-    function play() {
-        stop();
-        timer = setInterval(function () { go(idx + 1); }, 4000);
-    }
-    function stop() { if (timer) { clearInterval(timer); timer = null; } }
-
-    dotsBox.addEventListener('click', function (e) {
-        var d = e.target.closest('i');
-        if (!d) return;
-        go(parseInt(d.getAttribute('data-i'), 10));
-        play();
-    });
-    var card = track.closest('.zy-card');
-    if (card) {
-        card.addEventListener('mouseenter', stop);
-        card.addEventListener('mouseleave', play);
-    }
-    play();
+    ring('ringDemand', {{ env.demandScore }});
+    ring('ringMarket', {{ env.marketScore }});
+    ring('ringPrice', {{ env.priceScore }});
 })();
 </script>
 {% endblock %}
