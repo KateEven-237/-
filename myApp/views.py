@@ -358,7 +358,8 @@ def table(request):
 
         # 给每行补上商品图片（展示用）
         for r in rows_page:
-            r['img'] = _IMG_MAP.get(r.get('name') or '') or ''
+            r['img'] = (_IMG_MAP.get(r.get('title') or '')
+                        or _IMG_MAP.get(r.get('name') or '') or '')
 
         return render(request, 'table_round.html', {
             'userInfo': userInfo.username,
