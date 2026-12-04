@@ -43,12 +43,29 @@ _cache = {}
 
 # 口语叫法 -> forecasts.json 里的标准品种名
 ALIASES = {
+    # 番茄类
+    "番茄": "西红柿", "洋柿子": "西红柿",
+    # 薯类
     "洋芋": "土豆", "马铃薯": "土豆",
-    "卷心菜": "包菜", "圆白菜": "包菜", "甘蓝": "包菜",
-    "红薯": "地瓜", "红苕": "地瓜",
-    "西红柿": "番茄",
-    "青椒": "辣椒", "尖椒": "辣椒",
-    "大白菜": "大白菜", "白菜": "大白菜",
+    "红薯": "地瓜", "红苕": "地瓜", "番薯": "地瓜",
+    # 甘蓝类
+    "卷心菜": "包菜", "圆白菜": "包菜", "甘蓝": "包菜", "包心菜": "包菜",
+    # 辣椒类（标准名里有青椒、长尖椒、小米辣、彩椒等，不要笼统映射到“辣椒”）
+    "尖椒": "长尖椒", "青尖椒": "长尖椒",
+    # 花菜类
+    "菜花": "花菜", "椰菜花": "花菜",
+    "青花菜": "西兰花", "绿花菜": "西兰花",
+    # 白菜类（避免“白菜”这种会误伤“小白菜”的短词）
+    "黄秧白": "大白菜",
+    # 调味类
+    "老姜": "生姜", "蒜头": "大蒜", "芫荽": "香菜", "圆葱": "洋葱", "葱头": "洋葱",
+    # 豆类
+    "豆角": "四季豆", "芸豆": "四季豆", "长豆角": "豇豆",
+    # 菌类
+    "冬菇": "香菇",
+    # 其他
+    "莴苣": "莴笋", "西芹": "芹菜",
+    "玉米": "鲜玉米", "包谷": "鲜玉米",
 }
 
 
@@ -60,15 +77,39 @@ def _forecasts():
 
 
 def _matched_names(msg, names):
-    """找出用户这句话里提到的品种（含常见别称），最多两个。"""
-    hits = []
-    for alias, target in ALIASES.items():
-        if alias in msg and target in names and target not in hits:
-            hits.append(target)
+    """找出用户这句话里提到的品种（含常见别称），按出现顺序最多两个。"""
+    found = []                     # [(位置, 标准名)]
+    claimed = [False] * len(msg)   # 已被更长别名占用的字符，避免短别名重复命中
+
+    def add(pos, name):
+        if name not in [n for _, n in found]:
+            found.append((pos, name))
+
+    # 长别名优先，例如“长豆角”占住后，“豆角”就不再匹配成四季豆
+    for alias in sorted(ALIASES, key=len, reverse=True):
+        target = ALIASES[alias]
+        if target not in names:
+            continue
+        start = msg.find(alias)
+        while start != -1:
+            end = start + len(alias)
+            if not any(claimed[start:end]):
+                for i in range(start, end):
+                    claimed[i] = True
+                add(start, target)
+                break
+            start = msg.find(alias, start + 1)
+
     for n in names:
-        if n in msg and n not in hits:
-            hits.append(n)
-    return hits[:2]
+        pos = msg.find(n)
+        if pos == -1 or any(claimed[pos:pos + len(n)]):
+            continue
+        for i in range(pos, pos + len(n)):
+            claimed[i] = True
+        add(pos, n)
+
+    found.sort(key=lambda x: x[0])
+    return [n for _, n in found][:2]
 
 
 def _soil_context():
