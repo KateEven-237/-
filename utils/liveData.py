@@ -22,6 +22,15 @@ SOURCE_LABELS = {
     "realtime": "重点平台",
 }
 
+# 各来源的官网地址（来源列点击可跳转）
+SOURCE_HOME = {
+    "cnhnb_cq": "https://www.cnhnb.com/hangqing/sczw/",
+    "cnhnb": "https://www.cnhnb.com/hangqing/sczw/",
+    "cqnync": "http://www.cqnync.cn/zt/snhbs/List.aspx?psi=117&ci=4098",
+    "pfsc": "https://pfsc.agri.cn/",
+    "realtime": "https://ncpscxx.moa.gov.cn/",
+}
+
 # 惠农网官方蔬菜分类树：13 个子类 / 422 个品种（spider/fetch_veg_tree.py 生成）
 VEG_TREE = {}
 _CATEGORY_BY_NAME = {}
@@ -187,6 +196,7 @@ def _load_market_quote(limit, source=None, cq=False, date=None):
             "shop": "", "region": r["place"] or "",
             "url": r["url"] or "", "source": r.get("source") or "",
             "source_label": SOURCE_LABELS.get(r.get("source") or "", r.get("source") or "-"),
+            "source_url": SOURCE_HOME.get(r.get("source") or "", ""),
             "img": "",
             "first_seen": r["first_seen"], "last_seen": seen,
             "is_new": False, "price_changes": 0,

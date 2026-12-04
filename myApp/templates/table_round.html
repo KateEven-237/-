@@ -206,7 +206,17 @@
                         {% endif %}
                     </td>
                     <td>{% if r.shop %}{{ r.shop }}{% else %}{{ r.region|default:"-" }}{% endif %}</td>
-                    <td class="rd-muted" style="white-space:nowrap;">{{ r.source_label|default:r.source|default:"-" }}</td>
+                    <td class="rd-muted" style="white-space:nowrap;">
+                        {% if r.url or r.source_url %}
+                        <a href="{{ r.url|default:r.source_url }}" target="_blank" rel="noopener"
+                           title="打开来源网站"
+                           style="color:#5c8a72;text-decoration:none;border-bottom:1px dashed #cfe0d6;">
+                            {{ r.source_label|default:r.source|default:"-" }} ↗
+                        </a>
+                        {% else %}
+                        {{ r.source_label|default:r.source|default:"-" }}
+                        {% endif %}
+                    </td>
                 </tr>
                 {% empty %}
                 <tr><td colspan="8" style="text-align:center;padding:44px;color:#8aa294;">没有符合条件的数据</td></tr>
