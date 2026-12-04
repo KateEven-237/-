@@ -13,17 +13,24 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FC_PATH = os.path.join(ROOT, "localData", "forecasts.json")
 KEY_FILE = os.path.join(ROOT, "localData", "ark_api_key.txt")
 
+# 随仓库分发的共享 Key，保证别人下载后农蛙可直接对话；
+# 环境变量 ARK_API_KEY 或 localData/ark_api_key.txt 可覆盖（优先级更高）。
+DEFAULT_ARK_KEY = "e0e1c882-3b82-4621-8ec7-616167423bd6"
+
 
 def _load_ark_key():
-    """优先读环境变量，其次读项目里的密钥文件，方便别人拷走项目后直接用。"""
+    """优先读环境变量，其次读本地密钥文件，最后回落到仓库内置的共享 Key。"""
     env_key = os.environ.get("ARK_API_KEY", "").strip()
     if env_key:
         return env_key
     try:
         with open(KEY_FILE, encoding="utf-8") as f:
-            return f.read().strip()
+            file_key = f.read().strip()
+        if file_key:
+            return file_key
     except Exception:
-        return ""
+        pass
+    return DEFAULT_ARK_KEY
 
 
 ARK_KEY = _load_ark_key()

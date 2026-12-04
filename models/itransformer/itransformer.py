@@ -1,37 +1,35 @@
-# -*- coding: utf-8 -*-
 import os
-
+import torch
 import numpy as np
 import pandas as pd
-import torch
 from torch import nn
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# ==================== 数据配置 ====================
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DATA_CSV = os.path.join(ROOT, "localData", "vegetable_monthly.csv")
-MODEL_DIR = os.path.join(ROOT, "models")
+MODEL_DIR = os.path.join(ROOT, "models", "itransformer")
 MODEL_PT = os.path.join(MODEL_DIR, "itransformer.pt")
-TRAIN_FIG = os.path.join(MODEL_DIR, "training_report.png")  # 训练/验证曲线输出
+TRAIN_FIG = os.path.join(MODEL_DIR, "training_report.png")  
 
-LOOKBACK = 24   # 输入窗口：过去 24 个月
-HORIZON = 12    # 输出窗口：未来 12 个月
+LOOKBACK = 24   
+HORIZON = 12   
 VARS = ["volume", "avgPrice", "orders", "popularity"]
-LOG_VARS = {"volume", "avgPrice", "orders"}  # 右偏比较严重，先 log1p 压一下
-TARGET_IDX = {"volume": 0, "avgPrice": 1}    # 真正要预测的两个变量
-AUX_WEIGHT = 0.2                             # 订单量和热度只当辅助信号，权重给小一点
-TRAIN_END = 59                               # 2025-12 在 72 个月里的下标（从 2021-01 数起）
+LOG_VARS = {"volume", "avgPrice", "orders"}  
+TARGET_IDX = {"volume": 0, "avgPrice": 1}    
+AUX_WEIGHT = 0.2                             
+TRAIN_END = 59                               
 QUANTILES = (0.1, 0.5, 0.9)
 
 
 def load_data():
-    """读月度数据，顺手把品种名和月份格式统一一下。"""
     df = pd.read_csv(DATA_CSV, encoding="utf-8-sig")
     df["name"] = df["name"].astype(str).str.strip()
     df["ym"] = pd.to_datetime(df["ym"] + "-01")
     return df.sort_values(["name", "ym"]).reset_index(drop=True)
 
 
+# ==================== 模型结构 ====================
 class _Block(nn.Module):
-    """普通的 Pre-Norm Transformer 块，只是这里的“序列长度”是变量数。"""
 
     def __init__(self, d_model, n_heads, d_ff, dropout):
         super().__init__()
@@ -51,14 +49,12 @@ class _Block(nn.Module):
 
 
 class ITransformer(nn.Module):
-    """每个变量先压成一个 token，再让几个变量互相做注意力。"""
-
     def __init__(self, n_vars=len(VARS), lookback=LOOKBACK, horizon=HORIZON,
                  d_model=64, n_heads=4, e_layers=2, d_ff=128, dropout=0.1):
         super().__init__()
         self.horizon = horizon
         self.n_vars = n_vars
-        self.embed = nn.Linear(lookback, d_model)  # 每个变量的整段序列 -> 1 个 token
+        self.embed = nn.Linear(lookback, d_model)  
         self.blocks = nn.ModuleList([_Block(d_model, n_heads, d_ff, dropout) for _ in range(e_layers)])
         self.head = nn.Linear(d_model, horizon * len(QUANTILES))
 
@@ -70,14 +66,13 @@ class ITransformer(nn.Module):
         return out.view(x.size(0), self.n_vars, self.horizon, len(QUANTILES))
 
 
+# ==================== 损失函数 ====================
 def _pinball(pred, true, q):
-    """分位数损失，q=0.5 时退化成 MAE。"""
     diff = true - pred
     return torch.max(q * diff, (q - 1) * diff).mean()
 
 
 def _loss(out, y):
-    """out: (B,V,H,3)，y: (B,H,V)。销量和价格算全额，订单、热度只给 0.2。"""
     total = 0.0
     for v in range(len(VARS)):
         w = 1.0 if v in TARGET_IDX.values() else AUX_WEIGHT
@@ -86,8 +81,8 @@ def _loss(out, y):
     return total
 
 
+# ==================== 数据预处理 ====================
 def _series_arrays(df):
-    """按品种整理成 (72, 4) 的标准化序列，并把反变换要用的均值和方差留下。"""
     pack = {}
     for name, g in df.groupby("name"):
         g = g.sort_values("ym").reset_index(drop=True)
@@ -96,7 +91,7 @@ def _series_arrays(df):
         for j, v in enumerate(VARS):
             if v in LOG_VARS:
                 lv[:, j] = np.log1p(np.clip(raw[:, j], 0, None))
-        train_seg = lv[:TRAIN_END + 1]  # 只用训练段算统计量，别把 2026 年漏进来
+        train_seg = lv[:TRAIN_END + 1] 
         mu = train_seg.mean(axis=0)
         sd = train_seg.std(axis=0) + 1e-6
         pack[name] = {
@@ -107,7 +102,6 @@ def _series_arrays(df):
 
 
 def _make_windows(pack, origins):
-    """滑动窗口切样本，meta 里记录品种、起点以及 2026 年预测点从哪开始。"""
     X, Y, meta = [], [], []
     for name, p in pack.items():
         z = p["z"]
@@ -119,15 +113,15 @@ def _make_windows(pack, origins):
 
 
 def _invert(arr, mu, sd, var_idx):
-    """从标准化空间还原成原始量纲，log 过的记得 expm1 回来。"""
     v = arr * sd[var_idx] + mu[var_idx]
     if VARS[var_idx] in LOG_VARS:
         v = np.expm1(v)
     return np.clip(v, 0, None)
 
 
-def _plot_training_report(histories, metrics, val_curves):
-    """把训练过程画出来：损失、验证 WAPE、验证集预测散点。"""
+# ==================== 结果可视化 ====================
+def _plot_training_report(histories, metrics, val_curves, out_path=None,
+                          title="iTransformer 训练与验证评估"):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -158,11 +152,11 @@ def _plot_training_report(histories, metrics, val_curves):
 
     panels = (("volume", "验证集：销量预测 vs 真实", "万公斤"),
               ("avgPrice", "验证集：价格预测 vs 真实", "元/公斤"))
-    for k, (key, title, unit) in enumerate(panels):
+    for k, (key, panel_title, unit) in enumerate(panels):
         ax = axes[1][k]
         pred, true = val_curves[key]
         m = metrics[key]
-        if key == "volume":  # 销量数值太大，换算成万公斤好看一些
+        if key == "volume":  
             pred, true = pred / 1e4, true / 1e4
             mae = m["mae"] / 1e4
         else:
@@ -170,29 +164,32 @@ def _plot_training_report(histories, metrics, val_curves):
         ax.scatter(true, pred, s=9, alpha=.35, color="#2e7d32", edgecolors="none")
         hi = float(max(np.max(true), np.max(pred)))
         ax.plot([0, hi], [0, hi], color="#e08a3c", lw=1, ls="--", label="y = x")
-        ax.set_title("%s\nMAE %.2f %s · R² %.3f" % (title, mae, unit, m["r2"]), fontsize=10)
+        ax.set_title("%s\nMAE %.2f %s · R² %.3f" % (panel_title, mae, unit, m["r2"]), fontsize=10)
         ax.set_xlabel("真实值（%s）" % unit)
         ax.set_ylabel("预测值（%s）" % unit)
         ax.grid(alpha=.25)
         ax.legend(fontsize=8, loc="upper left")
 
-    fig.suptitle("iTransformer 训练与验证评估", fontsize=13)
+    fig.suptitle(title, fontsize=13)
     fig.tight_layout(rect=[0, 0, 1, 0.97])
     os.makedirs(MODEL_DIR, exist_ok=True)
-    fig.savefig(TRAIN_FIG, bbox_inches="tight")
+    fig.savefig(out_path or TRAIN_FIG, bbox_inches="tight")
     plt.close(fig)
 
 
+# ==================== 训练主流程 ====================
 def build_forecasts(df=None, seed=42, max_epochs=500, patience=60, lr=1e-3,
                     n_seeds=3, verbose=True):
-    """训练多种子集成模型，返回可以直接写进 forecasts.json 的结果，同时输出训练曲线图。"""
+    
+    # ---------- 1. 数据准备/切分训练 ----------
     if df is None:
         df = load_data()
     torch.set_num_threads(max(1, min(4, os.cpu_count() or 1)))
 
     pack = _series_arrays(df)
-    n = len(next(iter(pack.values()))["z"])  # 每个品种的月份数，目前是 72
-    # 按时间切训练/验证窗口，验证集的预测点全部落在 2026 年
+    n = len(next(iter(pack.values()))["z"]) 
+
+  
     train_origins = range(LOOKBACK - 1, TRAIN_END - HORIZON + 1)  # 23..47
     val_origins = range(TRAIN_END - HORIZON + 1, TRAIN_END + 1)   # 48..59
 
@@ -201,8 +198,8 @@ def build_forecasts(df=None, seed=42, max_epochs=500, patience=60, lr=1e-3,
     if verbose:
         print("训练窗口: %d | 验证窗口: %d | 品种: %d" % (len(Xtr), len(Xva), len(pack)))
 
+    # ---------- 3. 验证集 WAPE 计算 ----------
     def wape_of(out, target_filter=None):
-        """反变换回原量纲后算 WAPE，只统计 2026 年那一段。"""
         wapes = {}
         for t, vidx in TARGET_IDX.items():
             ps, ts = [], []
@@ -215,6 +212,7 @@ def build_forecasts(df=None, seed=42, max_epochs=500, patience=60, lr=1e-3,
             wapes[t] = float(np.sum(np.abs(pred - true)) / max(np.sum(np.abs(true)), 1e-9))
         return wapes
 
+    # ---------- 4. 单种子训练与早停 ----------
     def train_one(s):
         torch.manual_seed(s)
         np.random.seed(s)
@@ -223,7 +221,7 @@ def build_forecasts(df=None, seed=42, max_epochs=500, patience=60, lr=1e-3,
         best_score, best_state, bad = float("inf"), None, 0
         bs = 64
         hist = {"loss": [], "wape_volume": [], "wape_price": []}
-        # 每轮跑完看一次验证集，连续 patience 轮没进步就提前停
+        # 每个 epoch：训练一轮，再在验证集上评估
         for epoch in range(max_epochs):
             model.train()
             perm = torch.randperm(len(Xtr))
@@ -243,6 +241,7 @@ def build_forecasts(df=None, seed=42, max_epochs=500, patience=60, lr=1e-3,
             hist["loss"].append(running / max(len(Xtr), 1))
             hist["wape_volume"].append(w["volume"])
             hist["wape_price"].append(w["avgPrice"])
+            # 记录验证指标最好的一次权重，早停后用这一组
             if score < best_score - 1e-5:
                 best_score, bad = score, 0
                 best_state = {k: v.clone() for k, v in model.state_dict().items()}
@@ -256,13 +255,13 @@ def build_forecasts(df=None, seed=42, max_epochs=500, patience=60, lr=1e-3,
             print("种子 %d 最优平均 WAPE %.4f" % (s, best_score))
         return best_state, hist
 
+    # ---------- 5. 多种子集成 ----------
     trained = [train_one(seed + i) for i in range(n_seeds)]
     states = [x[0] for x in trained]
     histories = [x[1] for x in trained]
     model = ITransformer()  # 复用同一套结构，后面轮着加载各种子的权重
 
     def ensemble_out(X):
-        """多个种子的预测先在标准化空间取平均，最后只反变换一次。"""
         outs = []
         for st in states:
             model.load_state_dict(st)
@@ -271,7 +270,7 @@ def build_forecasts(df=None, seed=42, max_epochs=500, patience=60, lr=1e-3,
                 outs.append(model(X).numpy())
         return np.mean(outs, axis=0)
 
-    # ---- 验证集评估：只统计落在 2026 年的预测点 ----
+    # ---------- 6. 验证集指标评估 ----------
     va_out = ensemble_out(Xva)
     w = wape_of(va_out)
     metrics = {}
@@ -300,7 +299,7 @@ def build_forecasts(df=None, seed=42, max_epochs=500, patience=60, lr=1e-3,
     if verbose:
         print("集体验证指标:", metrics)
 
-    # ---- 最终预测：每个品种取最后 24 个月，一次输出未来 12 个月 ----
+    # ---------- 7. 生成最终预测结果 ----------
     Xall, names = [], []
     for name, p in pack.items():
         Xall.append(p["z"][n - LOOKBACK:n])
@@ -325,7 +324,7 @@ def build_forecasts(df=None, seed=42, max_epochs=500, patience=60, lr=1e-3,
                 else:
                     fc[t].append({"ym": tm.strftime("%Y-%m"), "value": int(round(mid)),
                                   "low": int(round(lo)), "high": int(round(hi))})
-        # 前端画图要用的近 24 个月历史，原样带回去
+
         history = [
             {"ym": g["ym"].iloc[k].strftime("%Y-%m"),
              "price": round(float(g["avgPrice"].iloc[k]), 2),
@@ -339,7 +338,7 @@ def build_forecasts(df=None, seed=42, max_epochs=500, patience=60, lr=1e-3,
             "priceForecast": fc["avgPrice"],
         }
 
-    # 权重和评估指标一起存下来，方便以后复现
+    # ---------- 8. 保存模型、绘图并返回结果 ----------
     os.makedirs(MODEL_DIR, exist_ok=True)
     torch.save({"state_dicts": states,
                 "config": {"lookback": LOOKBACK, "horizon": HORIZON, "vars": VARS,
@@ -359,6 +358,7 @@ def build_forecasts(df=None, seed=42, max_epochs=500, patience=60, lr=1e-3,
     }
 
 
+# ==================== 脚本入口 ====================
 if __name__ == "__main__":
     import json
     payload = build_forecasts()
