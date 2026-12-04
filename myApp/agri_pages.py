@@ -98,7 +98,9 @@ def home(request):
     latest_ym = df["ym"].max()
     latest = df[df["ym"] == latest_ym]
     prev = df[df["ym"] == latest_ym - pd.DateOffset(months=1)]
-    recs = _recommendations()["items"]
+    all_recs = _recommendations()["items"]
+    # 首页只展示重点推荐和稳产保供，谨慎观望不进入轮播
+    recs = [x for x in all_recs if x["level"] in ("重点推荐", "稳产保供")]
 
     monthly = df.groupby("ym").agg(price=("avgPrice", "mean"), volume=("volume", "sum")).reset_index()
     recent = monthly.tail(24)
@@ -157,6 +159,14 @@ def home(request):
         "recommendCount": sum(1 for x in recs if x["level"] == "重点推荐"),
     }
     meta = _load("dataset_meta.json")
+    # 种植推荐轮播：全部推荐，带图片，每页 5 个
+    rec_items = []
+    for rank, r in enumerate(recs, start=1):
+        veg_name = str(r["name"])
+        img_path = os.path.join(ROOT, "static", "vegImg", veg_name + ".jpg")
+        rec_items.append(dict(r, rank=rank,
+                              img=("/static/vegImg/%s.jpg" % veg_name) if os.path.exists(img_path) else ""))
+    rec_pages = [rec_items[i:i + 5] for i in range(0, len(rec_items), 5)]
     return render(request, "index.html", {
         "userInfo": user,
         "active": "home",
@@ -165,7 +175,8 @@ def home(request):
         "chart_volume": json.dumps(chart_volume, ensure_ascii=False),
         "vol_pages": vol_pages,
         "chart_category": json.dumps(chart_category, ensure_ascii=False),
-        "recommendations": recs[:12],
+        "rec_pages": rec_pages,
+        "rec_total": len(rec_items),
         "meta": meta,
         "dataMonth": latest_ym.strftime("%Y-%m"),
         "forecastMonth": fc_labels[-1],

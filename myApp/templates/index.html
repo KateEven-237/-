@@ -28,6 +28,25 @@
     .vol-bar i { display: block; height: 100%; border-radius: 4px;
         background: linear-gradient(90deg, #a5d6a7, #2e7d32); }
     .vol-val { font-size: 11px; color: #93a79b; }
+    /* 种植推荐：图文卡片轮播，每页 5 个 */
+    .rec-viewport { overflow: hidden; }
+    .rec-track { display: flex; transition: transform .55s cubic-bezier(.4, 0, .2, 1); }
+    .rec-page { flex: 0 0 100%; display: flex; flex-direction: column; gap: 6px; min-height: 330px; }
+    .rec-item { display: flex; align-items: center; gap: 10px; min-width: 0; height: 58px; }
+    .rec-thumb { position: relative; width: 48px; height: 48px; flex: 0 0 48px;
+        border-radius: 10px; overflow: hidden; background: #eef5ef; }
+    .rec-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .rec-thumb .ph { display: flex; align-items: center; justify-content: center;
+        width: 100%; height: 100%; color: #2e7d32; font-weight: 700; font-size: 17px; }
+    .rec-rank { position: absolute; left: 3px; top: 3px; min-width: 16px; height: 16px;
+        padding: 0 4px; border-radius: 8px; background: rgba(27, 94, 32, .78); color: #fff;
+        font-size: 9px; display: flex; align-items: center; justify-content: center; }
+    .rec-info { flex: 1; min-width: 0; }
+    .rec-name { font-size: 13px; color: #2e5b3a; font-weight: 600;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .rec-meta { font-size: 11px; color: #93a79b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .rec-reason { font-size: 11px; color: #6b8a75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .rec-link { flex: 0 0 auto; text-decoration: none; }
 </style>
 {% endblock %}
 {% block content %}
@@ -129,21 +148,36 @@
     </div>
     <div class="col-lg-6">
         <div class="zy-card">
-            <div class="zy-card-title">种植推荐 <small>前三名重点推荐，可点击查看预测</small></div>
-            <div style="max-height:330px;overflow:auto;">
-                {% for r in recommendations %}
-                <div class="zy-rank">
-                    <div class="no">{{ forloop.counter }}</div>
-                    <div style="flex:1;">
-                        <div class="name">{{ r.name }}
-                            <span class="zy-tag {% if r.level == '重点推荐' %}good{% elif r.level == '稳产保供' %}mid{% else %}warn{% endif %}">{{ r.level }}</span>
+            <div class="zy-card-title">种植推荐 <small>共 {{ rec_total }} 个品种 · {{ kpis.recommendCount }} 个重点推荐 · 每 4 秒轮播</small></div>
+            <div class="rec-viewport">
+                <div class="rec-track" id="recTrack">
+                    {% for page in rec_pages %}
+                    <div class="rec-page">
+                        {% for r in page %}
+                        <div class="rec-item">
+                            <div class="rec-thumb">
+                                {% if r.img %}
+                                <img src="{{ r.img }}" alt="{{ r.name }}" loading="lazy">
+                                {% else %}
+                                <span class="ph">{{ r.name|first }}</span>
+                                {% endif %}
+                                <span class="rec-rank">{{ r.rank }}</span>
+                            </div>
+                            <div class="rec-info">
+                                <div class="rec-name">{{ r.name }}
+                                    <span class="zy-tag {% if r.level == '重点推荐' %}good{% elif r.level == '稳产保供' %}mid{% else %}warn{% endif %}">{{ r.level }}</span>
+                                </div>
+                                <div class="rec-meta">评分 {{ r.score|floatformat:2 }} · 现价 {{ r.latestPrice }} 元/公斤</div>
+                                <div class="rec-reason">{{ r.reason }}</div>
+                            </div>
+                            <a class="zy-tag mid rec-link" href="/myApp/predict/?veg={{ r.name|urlencode }}">预测</a>
                         </div>
-                        <div class="meta">综合评分 {{ r.score|floatformat:2 }} · 现价 {{ r.latestPrice }} 元/公斤 · {{ r.reason }}</div>
+                        {% endfor %}
                     </div>
-                    <a class="zy-tag mid" href="/myApp/predict/?veg={{ r.name|urlencode }}" style="text-decoration:none;">预测</a>
+                    {% endfor %}
                 </div>
-                {% endfor %}
             </div>
+            <div class="vol-dots" id="recDots"></div>
         </div>
     </div>
 </div>
@@ -182,6 +216,49 @@ echarts.init(document.getElementById('catChart')).setOption({
 (function () {
     var track = document.getElementById('volTrack');
     var dotsBox = document.getElementById('volDots');
+    if (!track || !dotsBox) return;
+    var pages = track.children.length;
+    if (pages <= 1) return;
+    var idx = 0, timer = null;
+
+    for (var i = 0; i < pages; i++) {
+        var d = document.createElement('i');
+        if (i === 0) d.className = 'active';
+        d.setAttribute('data-i', i);
+        dotsBox.appendChild(d);
+    }
+
+    function go(n) {
+        idx = (n + pages) % pages;
+        track.style.transform = 'translateX(-' + (idx * 100) + '%)';
+        for (var j = 0; j < dotsBox.children.length; j++) {
+            dotsBox.children[j].className = (j === idx) ? 'active' : '';
+        }
+    }
+    function play() {
+        stop();
+        timer = setInterval(function () { go(idx + 1); }, 4000);
+    }
+    function stop() { if (timer) { clearInterval(timer); timer = null; } }
+
+    dotsBox.addEventListener('click', function (e) {
+        var d = e.target.closest('i');
+        if (!d) return;
+        go(parseInt(d.getAttribute('data-i'), 10));
+        play();
+    });
+    var card = track.closest('.zy-card');
+    if (card) {
+        card.addEventListener('mouseenter', stop);
+        card.addEventListener('mouseleave', play);
+    }
+    play();
+})();
+
+// 种植推荐轮播
+(function () {
+    var track = document.getElementById('recTrack');
+    var dotsBox = document.getElementById('recDots');
     if (!track || !dotsBox) return;
     var pages = track.children.length;
     if (pages <= 1) return;

@@ -1,0 +1,20 @@
+{
+ "volume": {
+  "wape": 0.0826,
+  "mae": 187901.86,
+  "rmse": 257807.57,
+  "mape": 0.0865,
+  "r2": 0.931,
+  "trainRows": 1775,
+  "testRows": 5538
+ },
+ "avgPrice": {
+  "wape": 0.1065,
+  "mae": 0.59,
+  "rmse": 1.18,
+  "mape": 0.1124,
+  "r2": 0.9302,
+  "trainRows": 1775,
+  "testRows": 5538
+ }
+}
