@@ -30,6 +30,7 @@ CHECK_INTERVAL = int(os.environ.get("AUTO_COLLECT_INTERVAL", "600"))
 
 _started = False
 _lock = threading.Lock()
+_last_cnhnb = 0.0          # 上次采惠农网重庆行情的时间戳
 
 
 def _log(msg):
@@ -156,10 +157,24 @@ def collect_orders(reason):
           "--pages", "10", "--max-items", "200"], 900)
 
 
+def collect_cnhnb_cq(reason):
+    """惠农网重庆产地行情（区县级明细，来源标记 cnhnb_cq）。"""
+    last = _db_max_date("cnhnb_cq")
+    _log("开始采集惠农网重庆行情（%s），库里最新 %s" % (reason, last))
+    _run([sys.executable, "-u", "spider/cnhnb_hq_collector.py",
+          "--region", "45084", "--source", "cnhnb_cq",
+          "--category", "0", "--veg-only",
+          "--start", "1", "--pages", "6", "--delay", "3"], 600)
+    new = _db_max_date("cnhnb_cq")
+    _log("惠农网重庆行情完成，最新日期 %s -> %s" % (last, new))
+    return new
+
+
 def collect_round(reason):
-    """跑一轮：两个价格来源 + 逐笔真实成交 + 成交额汇总。"""
+    """跑一轮：三个价格来源 + 逐笔真实成交 + 成交额汇总。"""
     collect_cqnync(reason)
     collect_pfsc(reason)
+    collect_cnhnb_cq(reason)
     collect_orders(reason)
     collect_volume(reason)
     return _db_max_date()
@@ -193,6 +208,18 @@ def _loop():
                 _log("全国均价库里 %s，已是最新" % db_pfsc)
         except Exception as exc:
             _log("检查全国均价异常: %s" % exc)
+        # 惠农网重庆行情：库里落后昨天就补，3 小时内不重复跑
+        try:
+            global _last_cnhnb
+            db_cqnb = _db_max_date("cnhnb_cq")
+            cooled = (time.time() - _last_cnhnb) > 3 * 3600
+            if (db_cqnb is None or db_cqnb < (_today() - timedelta(days=1))) and cooled:
+                _last_cnhnb = time.time()
+                collect_cnhnb_cq("惠农网重庆行情落后（库里 %s）" % db_cqnb)
+            else:
+                _log("惠农网重庆行情库里 %s，已是最新或无变化" % db_cqnb)
+        except Exception as exc:
+            _log("检查惠农网重庆行情异常: %s" % exc)
         # 成交量：当天没采过就采（内部有 6 小时节流）
         try:
             collect_volume("定时检查")
