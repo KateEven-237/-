@@ -189,7 +189,7 @@
                         <div class="rd-img" style="background:#f5f7f6;"></div>
                         {% endif %}
                     </td>
-                    <td class="rd-name">{{ r.name }}</td>
+                    <td class="rd-name">{{ r.title|default:r.name }}</td>
                     <td>{{ r.category|default:"-" }}</td>
                     <td class="rd-price">{{ r.price }}<span style="font-size:11px;color:#b08a78;"> 元/斤</span></td>
                     <td class="rd-muted" style="white-space:nowrap;">
