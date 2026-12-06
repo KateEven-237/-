@@ -77,35 +77,7 @@ from PIL import Image
 import numpy as np
 
 # ===== 数据可视化大屏：通用数据加载与容错 =====
-def load_chongqing_csv():
-    """
-    读取重庆蔬菜 CSV 数据（容错编码，支持多位置备份）。
-    优先项目根目录，其次 localData/ 与 maichine_lstm/ 目录。
-    """
-    project_root = os.path.dirname(os.path.dirname(__file__))
-    candidate_paths = [
-        os.path.join(project_root, 'localData', 'Chongqing Vegetable data2023-2025.csv'),
-        os.path.join(project_root, 'maichine_lstm', 'Chongqing Vegetable data2023-2025.csv'),
-    ]
-    encodings = ['utf-8', 'utf-8-sig', 'gbk', 'gb2312', 'gb18030']
-
-    for path in candidate_paths:
-        rows = []
-        if not os.path.exists(path):
-            continue
-        for encoding in encodings:
-            try:
-                with open(path, 'r', encoding=encoding) as f:
-                    reader = csv.DictReader(f)
-                    for row in reader:
-                        # 保留非空行
-                        if any((row.get(k) or '').strip() for k in row.keys()):
-                            rows.append(row)
-                if rows:
-                    return rows
-            except (UnicodeDecodeError, FileNotFoundError):
-                continue
-    return []
+# load_chongqing_csv 由 utils.getChartData 提供（已统一读取 2021-2026 数据集）
 
 
 def _to_int(val):
@@ -129,10 +101,10 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def _load_2025_month_data(target_month: int):
     """
-    从 localData/Chongqing Vegetable data2023-2025.csv 中读取 2025 年某个月的数据。
+    从 localData/csv/VegetableDate（2021-2026）.csv 中读取 2025 年某个月的数据。
     只返回包含 name 与 popularity 的记录。
     """
-    csv_path = os.path.join(BASE_DIR, 'localData', 'Chongqing Vegetable data2023-2025.csv')
+    csv_path = os.path.join(BASE_DIR, 'localData', 'csv', 'VegetableDate（2021-2026）.csv')
     if not os.path.exists(csv_path):
         return []
 
@@ -1461,11 +1433,12 @@ def predict_api(request):
                 from datetime import datetime
                 csv_path = os.path.join(
                     os.path.dirname(os.path.dirname(__file__)),
-                    'maichine_lstm',
-                    'Chongqing Vegetable data2023-2025.csv'
+                    'localData',
+                    'csv',
+                    'VegetableDate（2021-2026）.csv'
                 )
                 if os.path.exists(csv_path):
-                    df = pd.read_csv(csv_path, encoding="utf-8")
+                    df = pd.read_csv(csv_path, encoding="utf-8-sig")
                     label = result.labels[0]  # 例如 "2025-07"
                     year, month = map(int, label.split('-'))
                     if "name" in df.columns and "year" in df.columns and "month" in df.columns:
@@ -1804,9 +1777,15 @@ def market_analysis_api(request):
             # 获取第一个预测月份的去年同月价格、上个月价格、下个月价格
             try:
                 import pandas as pd
-                csv_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'maichine_lstm', 'Chongqing Vegetable data2023-2025.csv')
+                csv_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'localData', 'csv', 'VegetableDate（2021-2026）.csv')
                 if os.path.exists(csv_path):
-                    df = pd.read_csv(csv_path, encoding="utf-8")
+                    df = pd.read_csv(csv_path, encoding="utf-8-sig")
+                    # 字段映射：新数据集用驼峰命名，沿用下文的旧列名判断
+                    df = df.rename(columns={
+                        k: v for k, v in
+                        {'minPrice': 'min_price', 'maxPrice': 'max_price', 'avgPrice': 'avg_price'}.items()
+                        if k in df.columns and v not in df.columns
+                    })
                     label = result.labels[0]  # 格式: "2025-07"
                     year, month = map(int, label.split('-'))
                     if "name" in df.columns and "year" in df.columns and "month" in df.columns:

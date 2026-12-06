@@ -284,24 +284,33 @@ def clean_name(name):
 
 
 def load_chongqing_csv():
-    """读取重庆蔬菜 CSV 数据（容错编码，多位置备份）。"""
+    """读取 2021-2026 月度蔬菜数据集，字段名映射为图表沿用的旧结构。"""
     root = os.path.dirname(os.path.dirname(__file__))
-    candidates = [
-        os.path.join(root, 'maichine_lstm', 'Chongqing Vegetable data2023-2025.csv'),
-        os.path.join(root, 'localData', 'Chongqing Vegetable data2023-2025.csv'),
-    ]
-    csv_file_path = next((p for p in candidates if os.path.exists(p)), candidates[0])
-    encodings = ['utf-8', 'utf-8-sig', 'gbk', 'gb2312', 'gb18030']
+    csv_file_path = os.path.join(root, 'localData', 'csv', 'VegetableDate（2021-2026）.csv')
+    encodings = ['utf-8-sig', 'utf-8', 'gbk', 'gb2312', 'gb18030']
     rows = []
     for encoding in encodings:
         try:
             with open(csv_file_path, 'r', encoding=encoding) as f:
                 reader = csv.DictReader(f)
                 for row in reader:
-                    if any((row.get(k) or '').strip() for k in row.keys()):
-                        row[' _raw_name'] = row.get('name', '')
-                        row['name'] = clean_name(row.get('name', ''))
-                        rows.append(row)
+                    if not any((row.get(k) or '').strip() for k in row.keys()):
+                        continue
+                    raw_name = row.get('name', '')
+                    rows.append({
+                        'img': row.get('img', ''),
+                        'category': row.get('category', ''),
+                        'name': clean_name(raw_name),
+                        '_raw_name': raw_name,
+                        'year': row.get('year', ''),
+                        'month': row.get('month', ''),
+                        'min_price': row.get('minPrice', ''),
+                        'max_price': row.get('maxPrice', ''),
+                        'avg_price': row.get('avgPrice', ''),
+                        'volume': row.get('volume', ''),
+                        'orders': row.get('orders', ''),
+                        'popularity': row.get('popularity', ''),
+                    })
             if rows:
                 break
         except (UnicodeDecodeError, FileNotFoundError):
