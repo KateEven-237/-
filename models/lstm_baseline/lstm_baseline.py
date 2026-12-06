@@ -26,7 +26,7 @@ LSTM_PT = os.path.join(ROOT, "models", "lstm_baseline", "lstm_baseline.pt")
 LSTM_FIG = os.path.join(ROOT, "models", "lstm_baseline", "training_report.png")
 LSTM_METRICS = os.path.join(ROOT, "models", "lstm_baseline", "lstm_baseline_metrics.json")
 COMPARE_FIG = os.path.join(ROOT, "models", "comparison", "model_comparison.png")
-IT_METRICS = os.path.join(ROOT, "localData", "forecasts.json")
+IT_METRICS = os.path.join(ROOT, "localData", "json", "forecasts.json")
 
 
 class LSTMAttention(nn.Module):

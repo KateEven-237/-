@@ -11,8 +11,8 @@ if ROOT not in sys.path:
 from models.itransformer import load_data, build_forecasts  # noqa: E402
 from planting_recommend import model as recommend_model  # noqa: E402
 
-OUT_FC = os.path.join(ROOT, "localData", "forecasts.json")
-OUT_REC = os.path.join(ROOT, "localData", "recommendations.json")
+OUT_FC = os.path.join(ROOT, "localData", "json", "forecasts.json")
+OUT_REC = os.path.join(ROOT, "localData", "json", "recommendations.json")
 
 
 def main():

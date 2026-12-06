@@ -26,8 +26,8 @@ from lxml import etree
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SF_CSV = os.path.join(ROOT, "data_collect", "output", "shuangfu_daily_prices.csv")
 WK_CSV = os.path.join(ROOT, "data_collect", "output", "nyncw_weekly_veg_prices.csv")
-OUT_CSV = os.path.join(ROOT, "localData", "vegetable_monthly.csv")
-META = os.path.join(ROOT, "localData", "dataset_meta.json")
+OUT_CSV = os.path.join(ROOT, "localData", "csv", "VegetableDate（2021-2026）.csv")
+META = os.path.join(ROOT, "localData", "json", "dataset_meta.json")
 RNG_SEED = 20261201
 
 MONTHS = pd.period_range("2021-01", "2026-12", freq="M")
@@ -102,9 +102,65 @@ CAT_SHARE = {"叶菜": 0.30, "果菜": 0.22, "根茎": 0.18, "豆类": 0.07,
              "菌菇": 0.05, "辣椒": 0.06, "调味": 0.05}
 LISTED_SHARE = sum(CAT_SHARE.values())
 
-# 品类季节振幅：正值表示夏季（7 月）偏高，负值表示冬季偏高
-SEASON_AMP = {"叶菜": 0.10, "果菜": 0.12, "豆类": 0.08, "辣椒": 0.10,
-              "根茎": -0.07, "菌菇": -0.08, "调味": -0.04}
+# ===== 品种上市季节：月份列表 + 季节强度 =====
+# 旺季成交量高、价格相对低；淡季成交量低、价格相对高
+VARIETY_SEASON = {
+    # 叶菜类
+    "大白菜": ([11, 12, 1], 0.35), "小白菜": ([10, 11, 12, 1, 2, 3], 0.18),
+    "娃娃菜": ([11, 12, 1, 2], 0.28), "包菜": ([10, 11, 12, 1, 2], 0.25),
+    "油麦菜": ([10, 11, 12, 1, 2, 3], 0.22), "生菜": ([10, 11, 12, 1, 2, 3], 0.22),
+    "香菜": ([10, 11, 12, 1, 2, 3], 0.22), "花菜": ([10, 11, 12, 1, 2], 0.26),
+    "芹菜": ([10, 11, 12, 1, 2, 3], 0.22), "苕尖": ([5, 6, 7, 8], 0.30),
+    "茼蒿": ([11, 12, 1, 2], 0.28), "莴笋": ([11, 12, 1, 2], 0.28),
+    "菜心": ([10, 11, 12, 1, 2, 3], 0.22), "菠菜": ([11, 12, 1, 2, 3], 0.28),
+    "西兰花": ([10, 11, 12, 1, 2], 0.26), "折耳根": ([2, 3, 4, 5], 0.28),
+    "韭菜": ([3, 4, 5, 9, 10], 0.22), "韭黄": ([11, 12, 1, 2], 0.28),
+    "韭菜花": ([7, 8, 9], 0.30),
+    # 果菜类（夏秋为主）
+    "丝瓜": ([6, 7, 8, 9], 0.35), "佛手瓜": ([8, 9, 10, 11], 0.30),
+    "冬瓜": ([7, 8, 9], 0.30), "嫩南瓜": ([6, 7, 8], 0.30),
+    "老南瓜": ([8, 9, 10], 0.30), "鲜玉米": ([6, 7, 8], 0.30),
+    "瓠瓜": ([6, 7, 8], 0.30), "西红柿": ([6, 7, 8, 9], 0.30),
+    "西葫芦": ([4, 5, 6, 9, 10], 0.25), "苦瓜": ([6, 7, 8, 9], 0.33),
+    "茄子": ([6, 7, 8, 9], 0.30), "金瓜": ([8, 9, 10], 0.28),
+    "黄瓜": ([5, 6, 7, 8], 0.32),
+    # 根茎类（秋冬为主）
+    "儿菜": ([11, 12, 1], 0.35), "白萝卜": ([10, 11, 12, 1, 2], 0.28),
+    "土豆": ([5, 6, 7, 8], 0.15), "地瓜": ([9, 10, 11, 12], 0.28),
+    "紫薯": ([9, 10, 11, 12], 0.28), "红萝卜": ([10, 11, 12, 1, 2], 0.25),
+    "红薯": ([9, 10, 11, 12], 0.28), "胡萝卜": ([9, 10, 11, 12, 1], 0.25),
+    "山药": ([10, 11, 12, 1], 0.28), "芋头": ([9, 10, 11, 12], 0.30),
+    "莲藕": ([8, 9, 10, 11], 0.32), "青菜头": ([11, 12, 1], 0.32),
+    # 豆类
+    "四季豆": ([5, 6, 7, 9, 10], 0.28), "无筋豆": ([6, 7, 8], 0.28),
+    "豌豆尖": ([11, 12, 1, 2], 0.32), "荷兰豆": ([4, 5, 10, 11], 0.28),
+    "豇豆": ([6, 7, 8], 0.30),
+    # 菌菇类（秋冬为主）
+    "平菇": ([10, 11, 12, 1, 2], 0.22), "杏鲍菇": ([10, 11, 12, 1, 2], 0.18),
+    "秀珍菇": ([9, 10, 11, 12], 0.20), "茶树菇": ([9, 10, 11, 12], 0.20),
+    "蘑菇": ([10, 11, 12, 1, 2], 0.22), "金针菇": ([10, 11, 12, 1, 2], 0.18),
+    "香菇": ([10, 11, 12, 1, 2], 0.25), "鸡腿菇": ([9, 10, 11, 12], 0.20),
+    "木耳": ([5, 6, 7, 8, 9], 0.20),
+    # 辣椒类（夏秋）
+    "小米辣": ([7, 8, 9, 10], 0.32), "彩椒": ([6, 7, 8, 9], 0.28),
+    "红椒": ([7, 8, 9, 10], 0.30), "美人椒": ([7, 8, 9, 10], 0.30),
+    "长尖椒": ([6, 7, 8, 9], 0.30), "青椒": ([6, 7, 8, 9], 0.30),
+    # 调味类
+    "生姜": ([9, 10, 11], 0.25), "大葱": ([10, 11, 12, 1], 0.22),
+    "大蒜": ([5, 6, 7], 0.25), "洋葱": ([6, 7, 8], 0.22),
+    "小葱": ([10, 11, 12, 1, 2, 3], 0.18), "蒜苔": ([3, 4, 5], 0.32),
+    "蒜苗": ([11, 12, 1], 0.30),
+}
+
+# 未单独指定的品种按品类兜底
+CATEGORY_SEASON = {
+    "叶菜": ([11, 12, 1, 2], 0.22), "果菜": ([6, 7, 8], 0.30),
+    "根茎": ([10, 11, 12], 0.25), "豆类": ([6, 7, 8], 0.28),
+    "菌菇": ([10, 11, 12], 0.20), "辣椒": ([7, 8, 9], 0.30),
+    "调味": ([10, 11, 12], 0.20),
+}
+
+_SEASON_PROFILES = {}
 
 VOLUME_RE = re.compile(r"双福国际农贸城蔬菜批发上市量[（(]?去粤菜[)）]?([0-9.]+)万吨")
 
@@ -185,8 +241,30 @@ def category_of(name):
     return CANON[name]
 
 
-def season_dev(category, month):
-    return SEASON_AMP.get(category, 0.0) * np.sin(2 * np.pi * (month - 4) / 12.0)
+def _season_profile(name, category):
+    """品种 12 个月的季节系数：均值 1，旺季大于 1，淡季小于 1。"""
+    if name in _SEASON_PROFILES:
+        return _SEASON_PROFILES[name]
+    months, amp = VARIETY_SEASON.get(name, CATEGORY_SEASON.get(category, ([], 0.0)))
+    if not months or amp <= 0:
+        prof = np.ones(12)
+    else:
+        raw = np.zeros(12)
+        for m in months:
+            raw[int(m) - 1] = 1.0
+        # 环形平滑，避免旺淡季之间突变
+        kernel = np.array([0.25, 0.6, 1.0, 0.6, 0.25])
+        kernel = kernel / kernel.sum()
+        padded = np.r_[raw[-2:], raw, raw[:2]]
+        smooth = np.convolve(padded, kernel, mode="same")[2:-2]
+        span = float(smooth.max() - smooth.min())
+        if span < 1e-9:
+            prof = np.ones(12)
+        else:
+            z = (smooth - smooth.mean()) / (span / 2.0)  # 约 [-1, 1]
+            prof = 1.0 + amp * z
+    _SEASON_PROFILES[name] = prof
+    return prof
 
 
 def variety_weights(anchor_df):
@@ -226,6 +304,7 @@ def build():
         cat = category_of(name)
         if name not in anchor_df:
             continue
+        prof = _season_profile(name, cat)
         adf = anchor_df[name]
         anchor_months = [p for p in adf.index]
         r_low = float((adf["minPrice"] / adf["avg"]).median())
@@ -261,7 +340,7 @@ def build():
             elif p > anchor_months[-1]:
                 log_anchor += rel_slope * (p - anchor_months[-1]).n
             price = float(np.exp(log_anchor + np.log(price_idx[p]) - log_idx_anchor))
-            price *= float(np.exp(season_dev(cat, p.month)))
+            price *= max(0.55, 1.0 - 0.6 * (prof[p.month - 1] - 1.0))  # 旺季供应充足，价格回落
             price *= float(np.exp(rng.normal(0, sigma)))
             price = float(np.clip(price, 0.2, 120.0))
 
@@ -284,7 +363,7 @@ def build():
                     source = "estimated"
 
             volume = market_vol[p] * weights[name]
-            volume *= 1.0 + 0.10 * np.sin(2 * np.pi * (p.month - 4) / 12.0)
+            volume *= prof[p.month - 1]  # 品种各自的上市旺季
             volume *= float(np.exp(rng.normal(0, vol_sigma)))
             volume = int(round(np.clip(volume, 300, 6_000_000)))
 
@@ -337,8 +416,9 @@ def build():
         "realRows": int((out["dataSource"] == "real").sum()),
         "anchoredRows": int((out["dataSource"] == "anchored").sum()),
         "estimatedRows": int((out["dataSource"] == "estimated").sum()),
-        "method": "价格=双福品种真实锚点×全市真实批发价格指数×品类季节因子×对数正态扰动；"
-                  "成交量=双福真实周上市量×品种份额；订单量=成交量/客单规模；热度=当月成交量排名。",
+        "method": "价格=双福品种真实锚点×全市真实批发价格指数×品种季节因子（旺季回落）×对数正态扰动；"
+                  "成交量=双福真实周上市量×品种份额×品种上市季节系数（各品种旺季不同）；"
+                  "订单量=成交量/客单规模；热度=当月成交量排名。",
         "seed": RNG_SEED,
     }
     with open(META, "w", encoding="utf-8") as f:

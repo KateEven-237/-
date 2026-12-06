@@ -9,9 +9,9 @@ from PIL import Image, ImageDraw
 from wordcloud import WordCloud
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CSV = os.path.join(ROOT, "localData", "vegetable_monthly.csv")
+CSV = os.path.join(ROOT, "localData", "csv", "VegetableDate（2021-2026）.csv")
 OUT_DIR = os.path.join(ROOT, "static", "cloudImg2026")
-JSON_OUT = os.path.join(ROOT, "localData", "wordcloud.json")
+JSON_OUT = os.path.join(ROOT, "localData", "json", "wordcloud.json")
 FONT = r"C:\Windows\Fonts\msyh.ttc"
 YEAR = 2026
 W, H = 1100, 900

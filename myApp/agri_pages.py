@@ -28,7 +28,7 @@ def _user(request):
 def _load(name, key=None):
     key = key or name
     if key not in _cache:
-        path = os.path.join(DATA_DIR, name)
+        path = os.path.join(DATA_DIR, "json", name)
         with open(path, encoding="utf-8") as f:
             _cache[key] = json.load(f)
     return _cache[key]
@@ -48,7 +48,7 @@ def _wordcloud():
 
 def _dataset():
     if "df" not in _cache:
-        df = pd.read_csv(os.path.join(DATA_DIR, "vegetable_monthly.csv"), encoding="utf-8-sig")
+        df = pd.read_csv(os.path.join(DATA_DIR, "csv", "VegetableDate（2021-2026）.csv"), encoding="utf-8-sig")
         df["ym"] = pd.to_datetime(df["ym"] + "-01")
         _cache["df"] = df.sort_values(["name", "ym"]).reset_index(drop=True)
     return _cache["df"]

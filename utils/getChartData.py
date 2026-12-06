@@ -284,9 +284,13 @@ def clean_name(name):
 
 
 def load_chongqing_csv():
-    """读取重庆蔬菜 CSV 数据（容错编码）。"""
-    csv_file_path = os.path.join(os.path.dirname(os.path.dirname(__file__)),
-                                 'Visualization/Chongqing Vegetable data2023-2025.csv')
+    """读取重庆蔬菜 CSV 数据（容错编码，多位置备份）。"""
+    root = os.path.dirname(os.path.dirname(__file__))
+    candidates = [
+        os.path.join(root, 'maichine_lstm', 'Chongqing Vegetable data2023-2025.csv'),
+        os.path.join(root, 'localData', 'Chongqing Vegetable data2023-2025.csv'),
+    ]
+    csv_file_path = next((p for p in candidates if os.path.exists(p)), candidates[0])
     encodings = ['utf-8', 'utf-8-sig', 'gbk', 'gb2312', 'gb18030']
     rows = []
     for encoding in encodings:

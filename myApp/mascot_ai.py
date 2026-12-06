@@ -5,12 +5,15 @@ import os
 import re
 from datetime import datetime
 
+import pandas as pd
 import requests
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FC_PATH = os.path.join(ROOT, "localData", "forecasts.json")
+FC_PATH = os.path.join(ROOT, "localData", "json", "forecasts.json")
+REC_PATH = os.path.join(ROOT, "localData", "json", "recommendations.json")
+DATASET_CSV = os.path.join(ROOT, "localData", "csv", "VegetableDate（2021-2026）.csv")
 KEY_FILE = os.path.join(ROOT, "localData", "ark_api_key.txt")
 
 # 随仓库分发的共享 Key，保证别人下载后农蛙可直接对话；
@@ -100,7 +103,7 @@ def _matched_names(msg, names):
                 break
             start = msg.find(alias, start + 1)
 
-    for n in names:
+    for n in sorted(names, key=len, reverse=True):
         pos = msg.find(n)
         if pos == -1 or any(claimed[pos:pos + len(n)]):
             continue
@@ -151,54 +154,191 @@ def _soil_context():
     return "\n".join(lines)
 
 
+def _dataset():
+    """月度数据集（2021-2026），带缓存。"""
+    if "ds" not in _cache:
+        df = pd.read_csv(DATASET_CSV, encoding="utf-8-sig")
+        df["ym"] = pd.to_datetime(df["ym"] + "-01")
+        _cache["ds"] = df
+    return _cache["ds"]
+
+
+def _recommendations():
+    """种植推荐，按品种建索引。"""
+    if "rec" not in _cache:
+        try:
+            with open(REC_PATH, encoding="utf-8") as f:
+                data = json.load(f)
+            _cache["rec"] = {x["name"]: x for x in data.get("items", [])}
+        except Exception:
+            _cache["rec"] = {}
+    return _cache["rec"]
+
+
+def _live_quotes(name=None, limit=400):
+    """重庆专区实时行情；数据库不可用时返回空列表。"""
+    try:
+        from utils import liveData
+        rows = liveData.load_quotes(limit, "cq")
+    except Exception:
+        return []
+    if name:
+        rows = [r for r in rows if r.get("name") == name]
+    return rows
+
+
+def _overview_context():
+    try:
+        df = _dataset()
+        latest = df["ym"].max()
+        cur = df[df["ym"] == latest]
+        top = cur.sort_values("volume", ascending=False).head(5)
+        return ("【平台概览】数据覆盖 %s ~ %s，共 %d 个品种、%d 个月份；最新月 %s 均价 %.2f 元/公斤，总成交量 %.0f 公斤；成交量前五：%s。"
+                % (df["ym"].min().strftime("%Y-%m"), latest.strftime("%Y-%m"),
+                   df["name"].nunique(), df["ym"].nunique(), latest.strftime("%Y-%m"),
+                   cur["avgPrice"].mean(), cur["volume"].sum(),
+                   "、".join("%s(%.0f)" % (r["name"], r["volume"]) for _, r in top.iterrows())))
+    except Exception as exc:
+        return "【平台概览】暂时读不到月度数据集（%s）。" % exc
+
+
+def _variety_context(name, item, live_rows=None):
+    lines = ["【%s】品类：%s" % (name, item.get("category") or "未分类")]
+    hist = item.get("history") or []
+    if hist:
+        lines.append("近12月历史：" + "；".join(
+            "%s 价%.2f 量%.0f" % (h["ym"], h["price"], h["volume"]) for h in hist[-12:]))
+    pf = (item.get("priceForecast") or [])[:12]
+    vf = (item.get("volumeForecast") or [])[:12]
+    if pf:
+        lines.append("价格预测（元/公斤）：" + "；".join("%s %.2f" % (x["ym"], x["value"]) for x in pf))
+    if vf:
+        lines.append("销量预测（公斤）：" + "；".join("%s %.0f" % (x["ym"], x["value"]) for x in vf))
+    try:
+        g = _dataset()
+        g = g[g["name"] == name]
+        yr = g.groupby("year").agg(p=("avgPrice", "mean"), v=("volume", "sum"))
+        if len(yr):
+            lines.append("年度：" + "；".join(
+                "%d 均价%.2f 总量%.0f" % (int(y), r["p"], r["v"]) for y, r in yr.iterrows()))
+    except Exception:
+        pass
+    rec = _recommendations().get(name)
+    if rec:
+        lines.append("种植推荐：%s，评分%.2f，%s" % (
+            rec.get("level") or "-", float(rec.get("score") or 0), (rec.get("advice") or "")[:60]))
+    quotes = [r for r in (live_rows or _live_quotes(name)) if r.get("name") == name]
+    if quotes:
+        lines.append("最新实时报价（元/斤）：" + "；".join(
+            "%s %s %.2f" % (q["date"], q.get("region") or q.get("source") or "", q["price"])
+            for q in quotes[:3]))
+    return "\n".join(lines)
+
+
+def _live_only_context(name, rows):
+    """只有实时行情、没有月度历史/预测的品种（如贡菜、魔芋）。"""
+    q = [r for r in rows if r.get("name") == name][:5]
+    if not q:
+        return "【%s】平台暂无该品种的数据。" % name
+    return ("【%s】月度数据集里没有该品种，只有实时行情（元/斤）：" % name
+            + "；".join("%s %s %.2f" % (x["date"], x.get("region") or x.get("source") or "", x["price"])
+                       for x in q))
+
+
+def _hot_context():
+    try:
+        df = _dataset()
+        latest = df["ym"].max()
+        cur = df[df["ym"] == latest].sort_values(
+            ["popularity", "volume"], ascending=[False, False]).head(8)
+        return "【本月热度榜】" + "；".join(
+            "%s %d星(量%.0f)" % (r["name"], int(r["popularity"]), r["volume"]) for _, r in cur.iterrows())
+    except Exception as exc:
+        return "【本月热度榜】暂时不可用（%s）。" % exc
+
+
+def _recommend_context(hits):
+    items = _recommendations()
+    if not items:
+        return "【种植推荐】暂无推荐数据。"
+    picked = [items[n] for n in hits if n in items]
+    if not picked:
+        picked = sorted(items.values(), key=lambda x: float(x.get("score") or 0), reverse=True)[:5]
+    return "【种植推荐】" + "；".join(
+        "%s %s %.2f %s" % (x.get("name"), x.get("level") or "-",
+                           float(x.get("score") or 0), (x.get("advice") or "")[:40])
+        for x in picked)
+
+
+def _quote_context(hits, rows=None):
+    rows = rows if rows is not None else _live_quotes()
+    if not rows:
+        return "【实时行情】现在读不到实时行情（MySQL 可能未启动），不要编造实时价格。"
+    prices = [r["price"] for r in rows if r.get("price")]
+    avg = sum(prices) / len(prices) if prices else 0
+    n_names = len({r["name"] for r in rows})
+    lines = ["【实时行情】重庆专区 %d 条、%d 个品种，最新日期 %s，全部品种均价 %.2f 元/斤"
+             % (len(rows), n_names, rows[0].get("date") or "-", avg)]
+    for n in hits:
+        q = [r for r in rows if r.get("name") == n][:3]
+        if q:
+            lines.append("%s 实时报价：" % n + "；".join(
+                "%s %s %.2f" % (x["date"], x.get("region") or "", x["price"]) for x in q))
+        else:
+            lines.append("实时行情库里暂时没有%s的报价，不要用整体均价代替。" % n)
+    if not hits:
+        lines.append("样例：" + "；".join(
+            "%s %s %.2f" % (r["name"], r["date"], r["price"]) for r in rows[:5]))
+    return "\n".join(lines)
+
+
 def _context(msg):
-    """拼给模型的平台数据快照，控制长度，只带当前问题相关的品种。"""
+    """拼给模型的平台数据快照：概览 + 命中品种 + 按问题追加专题。"""
     fc = _forecasts()
     series = fc.get("series") or {}
     names = list(series.keys())
     if not names:
         return "当前没有可用的平台数据。"
 
-    latest = series[names[0]]["history"][-1]["ym"]
-    rows = []
-    for name, s in series.items():
-        h = s["history"][-1]
-        rows.append((name, float(h["price"]), float(h["volume"])))
-    rows.sort(key=lambda x: x[2], reverse=True)
+    live_rows = _live_quotes()
+    live_names = {r["name"] for r in live_rows if r.get("name")}
+    universe = list(dict.fromkeys(names + sorted(live_names)))
+    hits = _matched_names(msg, universe)
 
-    lines = [
+    parts = [
         "当前日期：%s" % datetime.now().strftime("%Y-%m-%d"),
-        "数据最新月份：%s（月度数据；价格单位元/公斤，成交量单位公斤）" % latest,
-        "成交量前5：%s" % "；".join(
-            "%s 价%.2f 量%.0f" % (n, p, v) for n, p, v in rows[:5]),
+        _overview_context(),
     ]
 
-    for name in _matched_names(msg, names):
-        s = series[name]
-        hist = s["history"][-6:]
-        lines.append("【%s】品类：%s" % (name, s.get("category") or "未分类"))
-        lines.append("近6个月：" + "；".join(
-            "%s 价%.2f 量%.0f" % (h["ym"], h["price"], h["volume"]) for h in hist))
-        pf = s["priceForecast"][:6]
-        vf = s["volumeForecast"][:6]
-        lines.append("价格预测：" + "；".join(
-            "%s %.2f(%.2f~%.2f)" % (x["ym"], x["value"], x["low"], x["high"]) for x in pf))
-        lines.append("销量预测：" + "；".join(
-            "%s %.0f(%.0f~%.0f)" % (x["ym"], x["value"], x["low"], x["high"]) for x in vf))
+    for name in hits:
+        if name in series:
+            parts.append(_variety_context(name, series[name], live_rows))
+        else:
+            parts.append(_live_only_context(name, live_rows))
 
-    if not _matched_names(msg, names):
-        lines.append("用户这轮没点名具体品种，需要时可以让用户说出品种名，不要自己编数据。")
+    if not hits:
+        parts.append("用户这轮没点名具体品种；涉及具体品种时，可以引导用户说出品种名，不要编造数据。")
 
-    lines.append(_soil_context())
-    return "\n".join(lines)
+    if any(k in msg for k in ("热", "热门", "排行", "榜", "人气")):
+        parts.append(_hot_context())
+    if any(k in msg for k in ("推荐", "种什么", "种植", "适合", "种啥")):
+        parts.append(_recommend_context(hits))
+    if any(k in msg for k in ("实时", "今天", "最新", "现在", "报价", "市场价", "行情")):
+        parts.append(_quote_context(hits, live_rows))
+
+    parts.append(_soil_context())
+    return "\n".join(p for p in parts if p)
 
 
 SYSTEM_HEADER = (
     "你是「知耘智农」平台的农蛙助手，一只戴草帽、扛锄头的黄色小农蛙。\n"
     "回答要求：口语化、简短（一般不超过120字），可以带一点可爱的语气。\n"
     "回复里禁止使用任何 emoji、表情符号或颜文字，只输出纯文字。\n"
+    "你掌握平台的全部数据：2021-2026 月度历史行情、未来 12 个月预测、种植推荐、"
+    "本月热度排行、重庆实时行情、大屏土壤环境监测。\n"
     "涉及行情、销量、预测时，只能依据下面给出的平台数据回答；"
-    "数据里没有的就直说没有，不要编造。价格单位是元/公斤，成交量是公斤，预测是月度预测。\n"
+    "数据里没有的就直说没有，不要编造。历史与预测价格单位是元/公斤，成交量是公斤；"
+    "实时行情单位是元/斤，回答时要标清单位。\n"
     "涉及土壤、温度、湿度、pH、CO2 等环境问题时，以大屏环境监测数据为准；"
     "传感器离线或数据过期要如实说明。\n"
     "不要输出 Markdown 表格，最多用分号分隔的短句。\n\n"

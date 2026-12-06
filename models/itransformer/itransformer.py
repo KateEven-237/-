@@ -6,7 +6,7 @@ from torch import nn
 
 # ==================== 数据配置 ====================
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-DATA_CSV = os.path.join(ROOT, "localData", "vegetable_monthly.csv")
+DATA_CSV = os.path.join(ROOT, "localData", "csv", "VegetableDate（2021-2026）.csv")
 MODEL_DIR = os.path.join(ROOT, "models", "itransformer")
 MODEL_PT = os.path.join(MODEL_DIR, "itransformer.pt")
 TRAIN_FIG = os.path.join(MODEL_DIR, "training_report.png")  
@@ -362,7 +362,7 @@ def build_forecasts(df=None, seed=42, max_epochs=500, patience=60, lr=1e-3,
 if __name__ == "__main__":
     import json
     payload = build_forecasts()
-    out = os.path.join(ROOT, "localData", "forecasts.json")
+    out = os.path.join(ROOT, "localData", "json", "forecasts.json")
     with open(out, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False)
     print("输出:", out)

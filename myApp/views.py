@@ -84,7 +84,6 @@ def load_chongqing_csv():
     """
     project_root = os.path.dirname(os.path.dirname(__file__))
     candidate_paths = [
-        os.path.join(project_root, 'Visualization/Chongqing Vegetable data2023-2025.csv'),
         os.path.join(project_root, 'localData', 'Chongqing Vegetable data2023-2025.csv'),
         os.path.join(project_root, 'maichine_lstm', 'Chongqing Vegetable data2023-2025.csv'),
     ]
@@ -387,7 +386,7 @@ def table(request):
         })
 
     csv_file_path = os.path.join(os.path.dirname(os.path.dirname(__file__)),
-                                 'localData/vegetable_monthly.csv')
+                                 'localData/csv/VegetableDate（2021-2026）.csv')
     tableData = []
     available_years = []
     available_categories = []
@@ -534,8 +533,8 @@ def actChart(request):
 
 
 def load_local_monthly_rows():
-    """读取 localData/vegetable_monthly.csv（2021–2026 全量月度数据），字段映射为老结构。"""
-    path = os.path.join(BASE_DIR, 'localData', 'vegetable_monthly.csv')
+    """读取 localData/csv/VegetableDate（2021-2026）.csv（2021–2026 全量月度数据），字段映射为老结构。"""
+    path = os.path.join(BASE_DIR, 'localData', 'csv', 'VegetableDate（2021-2026）.csv')
     rows = []
     for enc in ['utf-8-sig', 'utf-8', 'gbk']:
         try:
@@ -786,7 +785,7 @@ def dashboard(request):
             avg_price = round(sum(prices) / len(prices), 2)
     # 概要卡片：本月热度最高取当月热度榜第一名（真实数据）
     summary_card = {
-        'top_hot': (top10_sorted[0].get('name') if top10_sorted else '--'),
+        'top_hot': (heat_sorted[0].get('name') if heat_sorted else '--'),
         'avg_price': f"{avg_price:.2f}" if avg_price is not None else '--'
     }
 
@@ -1355,7 +1354,7 @@ def cq_weather_api(request):
 def chongqing_map_api(request):
     """提供重庆区县GeoJSON；优先本地 chongqingmap.json，失败则返回错误。"""
     try:
-        geo_path = os.path.join(BASE_DIR, 'Visualization/chongqingmap.json')
+        geo_path = os.path.join(BASE_DIR, 'localData', 'json', 'chongqingmap.json')
         if not os.path.exists(geo_path):
             return JsonResponse({'success': False, 'message': '地图文件不存在'}, status=404)
         with open(geo_path, 'r', encoding='utf-8') as f:
