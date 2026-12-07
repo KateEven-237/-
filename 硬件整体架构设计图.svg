@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="810" viewBox="0 0 1600 810">
+<defs><filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.07"/></filter><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9z" fill="#9BAAF0"/></marker></defs>
+<rect width="1600" height="810" fill="#F5F7FB"/>
+<text x="44" y="50" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="26" font-weight="800" fill="#0F172A" letter-spacing="0.5">知耘 2.0 硬件数据整体架构</text>
+<text x="44" y="76" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="12" fill="#64748B">传感器 → STM32 → MQTT → Django → 大屏 / 智能体　｜　数据有效期 2 分钟　｜　公网入口 soil.our-zyzn.asia</text>
+<rect x="40" y="104" width="1520" height="164" rx="18" fill="#FFFAF0" stroke="#F3E3C3" stroke-width="1.2"/>
+<circle cx="1409" cy="130" r="9" fill="#B45309"/>
+<text x="1409" y="133" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10.5" font-weight="700" fill="#fff" text-anchor="middle">1</text>
+<text x="1425" y="134" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="12.5" font-weight="700" fill="#B45309">感知层 · 大棚现场</text>
+<g>
+<rect x="70" y="152" width="150" height="84" rx="12" fill="#FFFFFF" stroke="#E3E8F1" stroke-width="1.2" filter="url(#sh)"/>
+<rect x="70" y="164" width="4" height="60" rx="2" fill="#64748B" opacity="0.9"/>
+<rect x="85" y="165" width="24" height="24" rx="7" fill="#64748B"/>
+<path d="M98 170 l-6 8 h4 l-2 7 7 -9 h-4 z" fill="#fff"/>
+<text x="118" y="182" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="14" font-weight="700" fill="#0F172A">供电模块</text>
+<text x="86" y="203" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10.5" fill="#64748B">12V DC → 5V / 3.3V</text>
+</g>
+<g>
+<rect x="300" y="142" width="220" height="104" rx="12" fill="#FFFFFF" stroke="#E3E8F1" stroke-width="1.2" filter="url(#sh)"/>
+<rect x="300" y="154" width="4" height="80" rx="2" fill="#0F172A" opacity="0.9"/>
+<rect x="315" y="155" width="24" height="24" rx="7" fill="#0F172A"/>
+<rect x="321" y="161" width="11" height="11" rx="2.5" fill="none" stroke="#fff" stroke-width="1.7"/><path d="M324 161 v-4 M330 172 v4 M321 164 h-4 M332 170 h4" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/>
+<text x="348" y="172" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="15" font-weight="700" fill="#0F172A">STM32 主控</text>
+<text x="316" y="193" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10.5" fill="#64748B">ADC / GPIO 采集</text>
+<text x="316" y="209" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10.5" fill="#64748B">JSON 组包 · 定时上报</text>
+</g>
+<g>
+<rect x="600" y="142" width="360" height="104" rx="12" fill="#FFFFFF" stroke="#E3E8F1" stroke-width="1.2" filter="url(#sh)"/>
+<rect x="600" y="154" width="4" height="80" rx="2" fill="#F59E0B" opacity="0.9"/>
+<rect x="615" y="155" width="24" height="24" rx="7" fill="#F59E0B"/>
+<circle cx="630" cy="167" r="2" fill="#fff"/><path d="M626 164 a7 7 0 0 1 0 8 M626 170 a11 11 0 0 1 0 -8" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
+<text x="648" y="172" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="15" font-weight="700" fill="#0F172A">5 路环境传感器</text>
+<text x="616" y="193" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10.5" fill="#64748B">空气温度 · 空气湿度 · 土壤湿度</text>
+<text x="616" y="209" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10.5" fill="#64748B">CO₂ 浓度 · 土壤 pH</text>
+</g>
+<path d="M220 194 C240 194 280 194 300 194" fill="none" stroke="#9BAAF0" stroke-width="1.7" stroke-linecap="round" marker-end="url(#ar)"/>
+<path d="M600 194 C622 194 498 194 520 194" fill="none" stroke="#9BAAF0" stroke-width="1.7" stroke-linecap="round" marker-end="url(#ar)"/>
+<rect x="40" y="292" width="1520" height="144" rx="18" fill="#EFF5FF" stroke="#D9E5FC" stroke-width="1.2"/>
+<circle cx="1362" cy="318" r="9" fill="#1D4ED8"/>
+<text x="1362" y="321" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10.5" font-weight="700" fill="#fff" text-anchor="middle">2</text>
+<text x="1378" y="322" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="12.5" font-weight="700" fill="#1D4ED8">传输层 · 无线链路与 MQTT</text>
+<g>
+<rect x="300" y="332" width="200" height="84" rx="12" fill="#FFFFFF" stroke="#E3E8F1" stroke-width="1.2" filter="url(#sh)"/>
+<rect x="300" y="344" width="4" height="60" rx="2" fill="#2563EB" opacity="0.9"/>
+<rect x="315" y="345" width="24" height="24" rx="7" fill="#2563EB"/>
+<path d="M321 354 a10 10 0 0 1 12 0 M323 358 a6 6 0 0 1 8 0" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="327" cy="362" r="1.8" fill="#fff"/>
+<text x="348" y="362" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="14" font-weight="700" fill="#0F172A">无线通信模组</text>
+<text x="316" y="383" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10.5" fill="#64748B">WiFi / 4G · TCP 长连接</text>
+</g>
+<g>
+<rect x="600" y="322" width="340" height="100" rx="12" fill="#FFFFFF" stroke="#E3E8F1" stroke-width="1.2" filter="url(#sh)"/>
+<rect x="600" y="334" width="4" height="76" rx="2" fill="#7C3AED" opacity="0.9"/>
+<rect x="615" y="335" width="24" height="24" rx="7" fill="#7C3AED"/>
+<path d="M621 352 a5 5 0 0 1 1 -10 a6 6 0 0 1 11 2 a4 4 0 0 1 1 8 z" fill="#fff"/>
+<text x="648" y="352" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="15" font-weight="700" fill="#0F172A">MQTT Broker</text>
+<text x="616" y="373" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10.5" fill="#64748B">47.109.89.8 : 1883</text>
+<text x="616" y="389" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10.5" fill="#64748B">主题 sub555554 · JSON 上报</text>
+</g>
+<path d="M410 246 C450 246 360 332 400 332" fill="none" stroke="#9BAAF0" stroke-width="1.7" stroke-linecap="round" marker-end="url(#ar)"/>
+<text x="452" y="284" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="9.5" fill="#94A3B8" text-anchor="middle" paint-order="stroke" stroke="#F5F7FB" stroke-width="3">串口透传</text>
+<path d="M500 374 C524 374 576 374 600 374" fill="none" stroke="#9BAAF0" stroke-width="1.7" stroke-linecap="round" marker-end="url(#ar)"/>
+<text x="548" y="364" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="9.5" fill="#94A3B8" text-anchor="middle" paint-order="stroke" stroke="#F5F7FB" stroke-width="3">MQTT</text>
+<rect x="40" y="460" width="1520" height="144" rx="18" fill="#EFFCF9" stroke="#CDEFE8" stroke-width="1.2"/>
+<circle cx="1385" cy="486" r="9" fill="#0F766E"/>
+<text x="1385" y="489" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10.5" font-weight="700" fill="#fff" text-anchor="middle">3</text>
+<text x="1401" y="490" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="12.5" font-weight="700" fill="#0F766E">平台层 · Django 服务</text>
+<g>
+<rect x="300" y="498" width="340" height="96" rx="12" fill="#FFFFFF" stroke="#E3E8F1" stroke-width="1.2" filter="url(#sh)"/>
+<rect x="300" y="510" width="4" height="72" rx="2" fill="#0EA5A4" opacity="0.9"/>
+<rect x="315" y="511" width="24" height="24" rx="7" fill="#0EA5A4"/>
+<path d="M326 517 l-5 6 5 6 M328 517 l5 6 -5 6" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="348" y="528" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="15" font-weight="700" fill="#0F172A">Django 数据服务</text>
+<text x="316" y="549" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10.5" fill="#64748B">MQTT 订阅 · 缓存 · 在线状态判定</text>
+<text x="316" y="565" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10.5" fill="#64748B">GET /myApp/api/soil-data/</text>
+</g>
+<g>
+<rect x="720" y="498" width="260" height="96" rx="12" fill="#FFFFFF" stroke="#E3E8F1" stroke-width="1.2" filter="url(#sh)"/>
+<rect x="720" y="510" width="4" height="72" rx="2" fill="#F97316" opacity="0.9"/>
+<rect x="735" y="511" width="24" height="24" rx="7" fill="#F97316"/>
+<circle cx="747" cy="523" r="7" fill="none" stroke="#fff" stroke-width="1.5"/><path d="M741 523 h8 M745 523 l3.5 2.5 -3.5 2.5" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="768" y="528" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="13" font-weight="700" fill="#0F172A">Cloudflare Tunnel</text>
+<text x="736" y="549" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10.5" fill="#64748B">公网 HTTPS：soil.our-zyzn.asia</text>
+</g>
+<g>
+<rect x="1060" y="498" width="220" height="96" rx="12" fill="#FFFFFF" stroke="#E3E8F1" stroke-width="1.2" filter="url(#sh)"/>
+<rect x="1060" y="510" width="4" height="72" rx="2" fill="#64748B" opacity="0.9"/>
+<rect x="1075" y="511" width="24" height="24" rx="7" fill="#64748B"/>
+<ellipse cx="1087" cy="519" rx="6" ry="2.6" fill="#fff"/><path d="M1081 519 v9 a6 2.6 0 0 0 12 0 v-9" fill="none" stroke="#fff" stroke-width="1.5"/><path d="M1081 524 a6 2.6 0 0 0 12 0" fill="none" stroke="#fff" stroke-width="1.2"/>
+<text x="1108" y="528" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="14" font-weight="700" fill="#0F172A">MySQL 业务库</text>
+<text x="1076" y="549" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10.5" fill="#64748B">行情 / 用户 / 知识库</text>
+</g>
+<path d="M770 422 L770 450 L470 450 L470 498" fill="none" stroke="#9BAAF0" stroke-width="1.7" stroke-linejoin="round" marker-end="url(#ar)"/>
+<text x="620" y="444" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="9.5" fill="#94A3B8" text-anchor="middle" paint-order="stroke" stroke="#F5F7FB" stroke-width="3">subscribe</text>
+<path d="M640 546 C658 546 702 546 720 546" fill="none" stroke="#9BAAF0" stroke-width="1.7" stroke-linecap="round" marker-end="url(#ar)"/>
+<text x="680" y="536" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="9.5" fill="#94A3B8" text-anchor="middle" paint-order="stroke" stroke="#F5F7FB" stroke-width="3">HTTPS</text>
+<path d="M980 546 C998 546 1042 546 1060 546" fill="none" stroke="#9BAAF0" stroke-width="1.7" stroke-linecap="round" marker-end="url(#ar)"/>
+<text x="1020" y="536" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="9.5" fill="#94A3B8" text-anchor="middle" paint-order="stroke" stroke="#F5F7FB" stroke-width="3">业务数据</text>
+<rect x="40" y="628" width="1520" height="140" rx="18" fill="#F2F2FF" stroke="#DDDCFB" stroke-width="1.2"/>
+<circle cx="1330" cy="654" r="9" fill="#4338CA"/>
+<text x="1330" y="657" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10.5" font-weight="700" fill="#fff" text-anchor="middle">4</text>
+<text x="1346" y="658" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="12.5" font-weight="700" fill="#4338CA">应用层 · 大屏 / 智能体 / 助手</text>
+<g>
+<rect x="300" y="660" width="220" height="86" rx="12" fill="#FFFFFF" stroke="#E3E8F1" stroke-width="1.2" filter="url(#sh)"/>
+<rect x="300" y="672" width="4" height="62" rx="2" fill="#4F46E5" opacity="0.9"/>
+<rect x="315" y="673" width="24" height="24" rx="7" fill="#4F46E5"/>
+<rect x="320" y="679" width="14" height="10" rx="2" fill="none" stroke="#fff" stroke-width="1.6"/><path d="M327 689 v3 M324 692 h6" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
+<text x="348" y="690" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="14" font-weight="700" fill="#0F172A">可视化大屏</text>
+<text x="316" y="711" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10.5" fill="#64748B">环境监测 · 自动刷新</text>
+</g>
+<g>
+<rect x="560" y="660" width="200" height="86" rx="12" fill="#FFFFFF" stroke="#E3E8F1" stroke-width="1.2" filter="url(#sh)"/>
+<rect x="560" y="672" width="4" height="62" rx="2" fill="#0EA5A4" opacity="0.9"/>
+<rect x="575" y="673" width="24" height="24" rx="7" fill="#0EA5A4"/>
+<path d="M580 679 h13 a2 2 0 0 1 2 2 v6 a2 2 0 0 1 -2 2 h-8 l-4 3 v-3 a2 2 0 0 1 -3 -2 v-6 a2 2 0 0 1 2 -2z" fill="#fff"/>
+<text x="608" y="690" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="14" font-weight="700" fill="#0F172A">农蛙 AI 助手</text>
+<text x="576" y="711" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10.5" fill="#64748B">实时环境上下文</text>
+</g>
+<g>
+<rect x="800" y="654" width="320" height="98" rx="12" fill="#FFFFFF" stroke="#E3E8F1" stroke-width="1.2" filter="url(#sh)"/>
+<rect x="800" y="666" width="4" height="74" rx="2" fill="#4F46E5" opacity="0.9"/>
+<rect x="815" y="667" width="24" height="24" rx="7" fill="#4F46E5"/>
+<rect x="820" y="674" width="14" height="11" rx="3.5" fill="none" stroke="#fff" stroke-width="1.6"/><circle cx="824" cy="679" r="1.5" fill="#fff"/><circle cx="830" cy="679" r="1.5" fill="#fff"/><path d="M827 674 v-3" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/>
+<text x="848" y="684" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="15" font-weight="700" fill="#0F172A">知耘 2.0 智能体（Coze）</text>
+<text x="816" y="705" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10.5" fill="#64748B">硬件数据传输插件 → 豆包 2.0 pro</text>
+</g>
+<path d="M410 594 C436 594 384 660 410 660" fill="none" stroke="#9BAAF0" stroke-width="1.7" stroke-linecap="round" marker-end="url(#ar)"/>
+<text x="455" y="636" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="9.5" fill="#94A3B8" text-anchor="middle" paint-order="stroke" stroke="#F5F7FB" stroke-width="3">HTTP JSON</text>
+<path d="M560 594 C600 594 620 660 660 660" fill="none" stroke="#9BAAF0" stroke-width="1.7" stroke-linecap="round" marker-end="url(#ar)"/>
+<text x="590" y="640" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="9.5" fill="#94A3B8" text-anchor="middle" paint-order="stroke" stroke="#F5F7FB" stroke-width="3">上下文</text>
+<path d="M850 594 C870 594 880 654 900 654" fill="none" stroke="#9BAAF0" stroke-width="1.7" stroke-linecap="round" marker-end="url(#ar)"/>
+<text x="925" y="632" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="9.5" fill="#94A3B8" text-anchor="middle" paint-order="stroke" stroke="#F5F7FB" stroke-width="3">插件调用</text>
+</svg>

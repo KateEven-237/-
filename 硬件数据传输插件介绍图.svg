@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="940" viewBox="0 0 1600 940">
+<defs><filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.07"/></filter><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9z" fill="#9BAAF0"/></marker></defs>
+<rect width="1600" height="940" fill="#F5F7FB"/>
+<text x="60" y="50" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="26" font-weight="800" fill="#0F172A">硬件数据传输插件 · 一页看懂</text>
+<text x="60" y="76" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="12" fill="#64748B">把 STM32 采集的土壤与空气读数，经 MQTT、Django 一路送到智能体手里　｜　调用一次 = 拿到最新一帧 + 在线状态</text>
+<rect x="560" y="94" width="480" height="152" rx="18" fill="#FFFFFF" stroke="#D8DEF5" stroke-width="1.4" filter="url(#sh)"/>
+<rect x="586" y="118" width="38" height="38" rx="11" fill="#8B5CF6"/>
+<path d="M600 136 l4 4 -3 3 -4 -4z M606 142 l4 -4 3 3 -4 4z" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/>
+<text x="638" y="142" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="22" font-weight="800" fill="#0F172A">硬件数据传输插件</text>
+<text x="638" y="162" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="11.5" fill="#64748B">getLatestSoilData · Coze 自定义插件</text>
+<rect x="638" y="178" width="53" height="24" rx="12" fill="#F1F5FF" stroke="#DDE4FB"/>
+<text x="651" y="194" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10" fill="#2563EB">无入参</text>
+<rect x="699" y="178" width="98" height="24" rx="12" fill="#F1F5FF" stroke="#DDE4FB"/>
+<text x="712" y="194" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10" fill="#2563EB">HTTP GET</text>
+<rect x="805" y="178" width="89" height="24" rx="12" fill="#F1F5FF" stroke="#DDE4FB"/>
+<text x="818" y="194" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10" fill="#2563EB">返回 JSON</text>
+<text x="586" y="230" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10.5" fill="#94A3B8">一句话：让智能体随时读到棚里的真实读数</text>
+<path d="M800 246 C800 288 230 274 230 320" fill="none" stroke="#9BAAF0" stroke-width="1.6" marker-end="url(#ar)"/>
+<path d="M800 246 C800 288 610 274 610 320" fill="none" stroke="#9BAAF0" stroke-width="1.6" marker-end="url(#ar)"/>
+<path d="M800 246 C800 288 990 274 990 320" fill="none" stroke="#9BAAF0" stroke-width="1.6" marker-end="url(#ar)"/>
+<path d="M800 246 C800 288 1370 274 1370 320" fill="none" stroke="#9BAAF0" stroke-width="1.6" marker-end="url(#ar)"/>
+<rect x="60" y="320" width="340" height="450" rx="14" fill="#FFFFFF" stroke="#E3E8F1" stroke-width="1.2" filter="url(#sh)"/>
+<path d="M60 320 h340 a14 14 0 0 1 14 14 v34 h-340 z" fill="#EFF4FF"/>
+<circle cx="82" cy="344" r="10" fill="#2563EB"/>
+<text x="82" y="348" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">1</text>
+<text x="100" y="349" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="15" font-weight="700" fill="#0F172A">它是什么、怎么调</text>
+<text x="80" y="380" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10" fill="#94A3B8">插件类型</text>
+<text x="80" y="397" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10.5" font-weight="600" fill="#0F172A" text-anchor="start">Coze 自定义插件（OpenAPI 3.0）</text>
+<text x="80" y="426" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10" fill="#94A3B8">操作标识</text>
+<text x="80" y="443" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10.5" font-weight="600" fill="#0F172A" text-anchor="start">getLatestSoilData</text>
+<text x="80" y="472" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10" fill="#94A3B8">接口地址</text>
+<text x="80" y="489" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10.5" font-weight="600" fill="#0F172A" text-anchor="start">GET /myApp/api/soil-data/</text>
+<text x="80" y="518" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10" fill="#94A3B8">公网域名</text>
+<text x="80" y="535" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10.5" font-weight="600" fill="#0F172A" text-anchor="start">soil.our-zyzn.asia</text>
+<text x="80" y="564" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10" fill="#94A3B8">入参</text>
+<text x="80" y="581" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10.5" font-weight="600" fill="#0F172A" text-anchor="start">无（device 可选，当前单设备）</text>
+<text x="80" y="610" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10" fill="#94A3B8">异常策略</text>
+<text x="80" y="627" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10.5" font-weight="600" fill="#0F172A" text-anchor="start">忽略并继续，不中断流程</text>
+<rect x="80" y="646" width="300" height="62" rx="10" fill="#F8FAFF" stroke="#E3E8F5"/>
+<text x="94" y="668" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="9.5" fill="#94A3B8">调用示例</text>
+<text x="94" y="686" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="9.5" fill="#64748B">GET https://soil.our-zyzn.asia</text>
+<text x="94" y="700" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="9.5" fill="#64748B">　　 /myApp/api/soil-data/</text>
+<rect x="440" y="320" width="340" height="450" rx="14" fill="#FFFFFF" stroke="#E3E8F1" stroke-width="1.2" filter="url(#sh)"/>
+<path d="M440 320 h340 a14 14 0 0 1 14 14 v34 h-340 z" fill="#FFF8EC"/>
+<circle cx="462" cy="344" r="10" fill="#B45309"/>
+<text x="462" y="348" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">2</text>
+<text x="480" y="349" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="15" font-weight="700" fill="#0F172A">数据从哪来</text>
+<rect x="462" y="380" width="296" height="74" rx="10" fill="#FFFFFF" stroke="#EADFCB"/>
+<circle cx="480" cy="397" r="4" fill="#B45309"/>
+<text x="492" y="401" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="12" font-weight="700" fill="#0F172A">STM32 主控</text>
+<text x="480" y="422" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="9.5" fill="#64748B">5 路传感器 · 定时上报</text>
+<path d="M610 454 v18" stroke="#9BAAF0" stroke-width="1.5" marker-end="url(#ar)"/>
+<rect x="462" y="472" width="296" height="74" rx="10" fill="#FFFFFF" stroke="#EADFCB"/>
+<circle cx="480" cy="489" r="4" fill="#B45309"/>
+<text x="492" y="493" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="12" font-weight="700" fill="#0F172A">MQTT Broker</text>
+<text x="480" y="514" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="9.5" fill="#64748B">47.109.89.8:1883 · sub555554</text>
+<path d="M610 546 v18" stroke="#9BAAF0" stroke-width="1.5" marker-end="url(#ar)"/>
+<rect x="462" y="564" width="296" height="74" rx="10" fill="#FFFFFF" stroke="#EADFCB"/>
+<circle cx="480" cy="581" r="4" fill="#B45309"/>
+<text x="492" y="585" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="12" font-weight="700" fill="#0F172A">Django 缓存</text>
+<text x="480" y="606" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="9.5" fill="#64748B">最新一帧 + 2 分钟状态判定</text>
+<text x="462" y="662" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="9.5" fill="#94A3B8">传感器 → 平台 → 插件，全程自动同步</text>
+<rect x="820" y="320" width="340" height="450" rx="14" fill="#FFFFFF" stroke="#E3E8F1" stroke-width="1.2" filter="url(#sh)"/>
+<path d="M820 320 h340 a14 14 0 0 1 14 14 v34 h-340 z" fill="#EFFBF7"/>
+<circle cx="842" cy="344" r="10" fill="#0F766E"/>
+<text x="842" y="348" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">3</text>
+<text x="860" y="349" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="15" font-weight="700" fill="#0F172A">返回什么（示例）</text>
+<rect x="842" y="370" width="296" height="26" rx="8" fill="#ECFDF5"/>
+<text x="854" y="387" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10" fill="#047857">success ✓　mqtt_connected ✓</text>
+<text x="842" y="408" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10" fill="#94A3B8">status</text>
+<text x="960" y="408" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10.5" fill="#64748B">数据状态</text>
+<text x="1138" y="408" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10.5" font-weight="700" fill="#0F172A" text-anchor="end">connected</text>
+<path d="M842 418 H1138" stroke="#EEF2F6" stroke-width="1"/>
+<text x="842" y="452" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10" fill="#94A3B8">temperature</text>
+<text x="960" y="452" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10.5" fill="#64748B">空气温度</text>
+<text x="1138" y="452" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10.5" font-weight="700" fill="#0F172A" text-anchor="end">22.4 ℃</text>
+<path d="M842 462 H1138" stroke="#EEF2F6" stroke-width="1"/>
+<text x="842" y="496" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10" fill="#94A3B8">air_humidity</text>
+<text x="960" y="496" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10.5" fill="#64748B">空气湿度</text>
+<text x="1138" y="496" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10.5" font-weight="700" fill="#0F172A" text-anchor="end">78 %</text>
+<path d="M842 506 H1138" stroke="#EEF2F6" stroke-width="1"/>
+<text x="842" y="540" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10" fill="#94A3B8">soil_humidity</text>
+<text x="960" y="540" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10.5" fill="#64748B">土壤湿度</text>
+<text x="1138" y="540" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10.5" font-weight="700" fill="#0F172A" text-anchor="end">45 %</text>
+<path d="M842 550 H1138" stroke="#EEF2F6" stroke-width="1"/>
+<text x="842" y="584" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10" fill="#94A3B8">ph</text>
+<text x="960" y="584" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10.5" fill="#64748B">土壤 pH</text>
+<text x="1138" y="584" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10.5" font-weight="700" fill="#0F172A" text-anchor="end">6.2</text>
+<path d="M842 594 H1138" stroke="#EEF2F6" stroke-width="1"/>
+<text x="842" y="628" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10" fill="#94A3B8">co2</text>
+<text x="960" y="628" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10.5" fill="#64748B">CO₂ 浓度</text>
+<text x="1138" y="628" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10.5" font-weight="700" fill="#0F172A" text-anchor="end">620 ppm</text>
+<path d="M842 638 H1138" stroke="#EEF2F6" stroke-width="1"/>
+<text x="842" y="672" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10" fill="#94A3B8">last_update</text>
+<text x="960" y="672" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10.5" fill="#64748B">最近上报</text>
+<text x="1138" y="672" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10.5" font-weight="700" fill="#0F172A" text-anchor="end">10:24:31</text>
+<path d="M842 682 H1138" stroke="#EEF2F6" stroke-width="1"/>
+<text x="842" y="740" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="9.5" fill="#94A3B8">MQTT 每上报一次即覆盖，只保留最新值</text>
+<rect x="1200" y="320" width="340" height="450" rx="14" fill="#FFFFFF" stroke="#E3E8F1" stroke-width="1.2" filter="url(#sh)"/>
+<path d="M1200 320 h340 a14 14 0 0 1 14 14 v34 h-340 z" fill="#F2F2FF"/>
+<circle cx="1222" cy="344" r="10" fill="#4F46E5"/>
+<text x="1222" y="348" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">4</text>
+<text x="1240" y="349" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="15" font-weight="700" fill="#0F172A">怎么判读与兜底</text>
+<rect x="1222" y="378" width="296" height="58" rx="10" fill="#FFFFFF" stroke="#E7E7F7"/>
+<circle cx="1242" cy="399" r="5" fill="#10B981"/>
+<text x="1254" y="403" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="11" font-weight="700" fill="#0F172A">connected</text>
+<text x="1242" y="421" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="9.5" fill="#64748B">2 分钟内有新数据</text>
+<text x="1504" y="403" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="9.5" font-weight="700" fill="#10B981" text-anchor="end">正常使用</text>
+<rect x="1222" y="448" width="296" height="58" rx="10" fill="#FFFFFF" stroke="#E7E7F7"/>
+<circle cx="1242" cy="469" r="5" fill="#F59E0B"/>
+<text x="1254" y="473" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="11" font-weight="700" fill="#0F172A">expired</text>
+<text x="1242" y="491" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="9.5" fill="#64748B">超过 2 分钟未更新</text>
+<text x="1504" y="473" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="9.5" font-weight="700" fill="#F59E0B" text-anchor="end">提示数据过期</text>
+<rect x="1222" y="518" width="296" height="58" rx="10" fill="#FFFFFF" stroke="#E7E7F7"/>
+<circle cx="1242" cy="539" r="5" fill="#94A3B8"/>
+<text x="1254" y="543" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="11" font-weight="700" fill="#0F172A">disconnected</text>
+<text x="1242" y="561" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="9.5" fill="#64748B">设备当前离线</text>
+<text x="1504" y="543" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="9.5" font-weight="700" fill="#94A3B8" text-anchor="end">不返回读数</text>
+<text x="1222" y="608" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="11.5" font-weight="700" fill="#4F46E5">设计要点</text>
+<circle cx="1228" cy="628" r="2.5" fill="#4F46E5"/>
+<text x="1240" y="632" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10" fill="#64748B">读数只能来自接口，离线不编造</text>
+<circle cx="1228" cy="654" r="2.5" fill="#4F46E5"/>
+<text x="1240" y="658" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10" fill="#64748B">调用失败按「忽略并继续」处理</text>
+<circle cx="1228" cy="680" r="2.5" fill="#4F46E5"/>
+<text x="1240" y="684" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10" fill="#64748B">读数作通用参考，按作物微调</text>
+<circle cx="1228" cy="706" r="2.5" fill="#4F46E5"/>
+<text x="1240" y="710" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10" fill="#64748B">单位固定：℃ / % / ppm，避免误读</text>
+<rect x="60" y="806" width="1480" height="92" rx="14" fill="#FFFFFF" stroke="#E3E8F1" stroke-width="1.2" filter="url(#sh)"/>
+<text x="84" y="836" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="12" font-weight="700" fill="#0F172A">在知耘工作流中的位置</text>
+<text x="84" y="856" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="9.5" fill="#94A3B8">作为「实时环境数据」分支的数据入口</text>
+<rect x="320" y="832" width="78" height="38" rx="19" fill="#EEF2FF" stroke="#DDE3F8"/>
+<text x="359" y="856" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10.5" fill="#0F172A" text-anchor="middle">用户提问</text>
+<path d="M404 851 h16" stroke="#9BAAF0" stroke-width="1.6" marker-end="url(#ar)"/>
+<rect x="426" y="832" width="100" height="38" rx="19" fill="#EEF2FF" stroke="#DDE3F8"/>
+<text x="476" y="856" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10.5" fill="#0F172A" text-anchor="middle">意图识别_1</text>
+<path d="M532 851 h16" stroke="#9BAAF0" stroke-width="1.6" marker-end="url(#ar)"/>
+<rect x="554" y="832" width="122" height="38" rx="19" fill="#F3EFFF" stroke="#D9CCFB"/>
+<text x="615" y="856" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10.5" fill="#0F172A" text-anchor="middle">硬件数据传输插件</text>
+<path d="M682 851 h16" stroke="#9BAAF0" stroke-width="1.6" marker-end="url(#ar)"/>
+<rect x="704" y="832" width="210" height="38" rx="19" fill="#EEF2FF" stroke="#DDE3F8"/>
+<text x="809" y="856" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10.5" fill="#0F172A" text-anchor="middle">大模型 · 豆包 2.0 pro</text>
+<path d="M920 851 h16" stroke="#9BAAF0" stroke-width="1.6" marker-end="url(#ar)"/>
+<rect x="942" y="832" width="78" height="38" rx="19" fill="#EEF2FF" stroke="#DDE3F8"/>
+<text x="981" y="856" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10.5" fill="#0F172A" text-anchor="middle">输出回答</text>
+<text x="1080" y="845" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10" fill="#94A3B8">插件返回值直接进入大模型上下文</text>
+<text x="1080" y="864" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="10" fill="#94A3B8">无需人工搬运数据，也无需额外接口</text>
+</svg>

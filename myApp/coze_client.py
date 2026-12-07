@@ -3,6 +3,8 @@
 
 只用一个 PAT + bot_id，服务端调用，浏览器不再直连扣子。
 """
+import json
+import os
 import time
 
 import requests
@@ -34,16 +36,24 @@ def create_conversation(user_key="zhiyun-web"):
     return str(data["data"]["id"])
 
 
-def _chat(conv_id, user_key, question):
-    """发起一次对话，返回 chat_id。"""
+def _chat(conv_id, user_key, question, image_id=None):
+    """发起一次对话，返回 chat_id。带 image_id 时按图文混合消息发送。"""
+    if image_id:
+        content = json.dumps([
+            {"type": "text", "text": question or "请帮我识别这张图片"},
+            {"type": "image", "file_id": str(image_id)},
+        ], ensure_ascii=False)
+        message = {"role": "user", "content": content,
+                   "content_type": "object_string"}
+    else:
+        message = {"role": "user", "content": question, "content_type": "text"}
+
     body = {
         "bot_id": BOT_ID,
         "user_id": user_key,
         "stream": False,
         "auto_save_history": True,
-        "additional_messages": [
-            {"role": "user", "content": question, "content_type": "text"}
-        ],
+        "additional_messages": [message],
     }
     if conv_id:
         body["conversation_id"] = conv_id
@@ -53,6 +63,31 @@ def _chat(conv_id, user_key, question):
         raise RuntimeError("发起对话失败: %s" % data)
     d = data["data"]
     return str(d["id"]), str(d.get("conversation_id") or conv_id or "")
+
+
+def upload_image(path, filename=None):
+    """上传本地图片到扣子，返回 file_id，用于图文消息。"""
+    fname = filename or os.path.basename(path)
+    with open(path, "rb") as f:
+        r = _session.post(BASE + "/v1/files/upload",
+                          headers={"Authorization": "Bearer " + TOKEN},
+                          files={"file": (fname, f, "image/jpeg")}, timeout=60)
+    data = r.json()
+    if data.get("code") != 0:
+        raise RuntimeError("图片上传失败: %s" % data)
+    return str(data["data"]["id"])
+
+
+def transcribe(audio_bytes, filename="voice.wav", content_type="audio/wav"):
+    """语音转文字，返回识别文本。"""
+    r = _session.post(BASE + "/v1/audio/transcriptions",
+                      headers={"Authorization": "Bearer " + TOKEN},
+                      files={"file": (filename, audio_bytes, content_type)},
+                      timeout=90)
+    data = r.json()
+    if data.get("code") != 0:
+        raise RuntimeError("语音识别失败: %s" % data)
+    return str((data.get("data") or {}).get("text") or "").strip()
 
 
 def _retrieve(chat_id, conv_id):
@@ -73,13 +108,13 @@ def _messages(chat_id, conv_id):
     return data.get("data") or []
 
 
-def ask(conv_id, question, user_key="zhiyun-web", timeout=90, interval=1.0):
+def ask(conv_id, question, user_key="zhiyun-web", timeout=90, interval=1.0, image_id=None):
     """提问并等待回答，返回 (answer_text, conversation_id, reasoning_text)。
 
     只采纳 type=answer 的文本消息；function_call / tool_response / verbose
     都是中间过程，绝不能当作回答返回（否则会把插件调用的 JSON 显示给用户）。
     """
-    chat_id, conv_id2 = _chat(conv_id, user_key, question)
+    chat_id, conv_id2 = _chat(conv_id, user_key, question, image_id=image_id)
     _log("chat %s 已发起，conversation=%s" % (chat_id, conv_id2))
 
     deadline = time.time() + timeout
@@ -87,7 +122,7 @@ def ask(conv_id, question, user_key="zhiyun-web", timeout=90, interval=1.0):
     while time.time() < deadline:
         info = _retrieve(chat_id, conv_id2)
         status = info.get("status")
-        if status in ("completed", "failed", "canceled"):
+        if status in ("completed", "failed", "canceled", "requires_action"):
             break
         time.sleep(interval)
 
@@ -107,17 +142,10 @@ def ask(conv_id, question, user_key="zhiyun-web", timeout=90, interval=1.0):
             reasoning += str(m["reasoning_content"])
         answer += str(m.get("content", ""))
 
-    if not answer.strip():
-        # 没有最终回答时，别把工具 JSON 抛给用户，给一句人话
-        types = {m.get("type") for m in msgs}
-        if "function_call" in types:
-            answer = ("抱歉，这次助手的工具调用没有返回最终结果"
-                      "（插件「zhiyun2_0」返回了异常内容）。请换一种问法，或稍后再试。")
-        elif status != "completed":
-            answer = "抱歉，这次回答超时了，请稍后再问一次。"
-        else:
-            answer = "抱歉，我没有生成有效回答，请换个说法再试一次。"
-
+    if not answer:
+        for m in msgs:
+            if m.get("role") == "assistant" and str(m.get("content", "")).strip():
+                answer = str(m["content"])
     return answer.strip(), conv_id2, reasoning.strip()
 
 

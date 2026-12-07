@@ -26,6 +26,22 @@ if _env_path.exists():
         os.environ.setdefault(_key.strip(), _value.strip().strip('"').strip("'"))
 
 
+def _load_dotenv(path):
+    """读取 .env 中的配置，保证命令行和 PyCharm 等运行方式行为一致。"""
+    if not os.path.exists(path):
+        return
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+
+
+_load_dotenv(BASE_DIR / ".env")
+
+
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/4.2/howto/deployment/checklist/
 

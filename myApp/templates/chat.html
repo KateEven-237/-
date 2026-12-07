@@ -17,16 +17,17 @@
 
     /* ================= 侧栏 ================= */
     .zy-side {
-      flex: 0 0 252px; width: 252px; height: 100%;
+      order: 1;
+      flex: 0 0 var(--side-w, 252px); width: var(--side-w, 252px); height: 100%;
       display: flex; flex-direction: column;
-      background: #fbfbfc; border-right: 1px solid #edeef1;
+      background: #fbfbfc;
       padding: 12px 10px 10px;
       transition: width .22s ease, flex-basis .22s ease, padding .22s ease, opacity .16s;
       overflow: hidden;
     }
     body.side-hidden .zy-side {
       flex-basis: 0; width: 0; padding-left: 0; padding-right: 0;
-      border-right: 0; opacity: 0;
+      opacity: 0;
     }
     .zy-toprow { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
     .zy-home {
@@ -42,6 +43,16 @@
     .zy-brand b { font-size: 15px; font-weight: 700; color: #14261a; white-space: nowrap; }
     .zy-brand i { font-style: normal; font-size: 11px; color: #a4abb3; }
 
+    .zy-pest {
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      height: 38px; width: 100%; margin-bottom: 8px;
+      border: 1px solid #e3e6ea; border-radius: 12px;
+      background: #fff; color: #3f4750; font-size: 13.5px; font-weight: 600;
+      cursor: pointer; transition: .16s; white-space: nowrap;
+    }
+    .zy-pest:hover { background: #f3f5f7; border-color: #d9dde2; color: #1f2328; }
+    .zy-pest.active { background: #eaf5ee; border-color: #cfe7da; color: #1f7a4d; }
+
     .zy-new {
       display: flex; align-items: center; justify-content: center; gap: 6px;
       height: 38px; width: 100%; margin-bottom: 14px;
@@ -50,6 +61,161 @@
       cursor: pointer; transition: .16s; white-space: nowrap;
     }
     .zy-new:hover { background: #e2f1e8; }
+
+    /* ================= 病虫害中栏 ================= */
+    .zy-pest-panel {
+      order: 3; flex: 0 0 0; width: 0; min-width: 0; height: 100%;
+      display: flex; flex-direction: column;
+      background:
+        radial-gradient(520px 260px at 100% 0, rgba(206, 233, 217, .38), transparent 70%),
+        #f7f9f7;
+      opacity: 0; overflow: hidden;
+      transition: flex-basis .24s ease, width .24s ease, opacity .18s;
+    }
+    .zy-pest-panel.show {
+      flex-basis: var(--pest-w, 460px); width: var(--pest-w, 460px);
+      opacity: 1;
+    }
+    .zy-pest-head {
+      flex: 0 0 48px; height: 48px;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 0 10px 0 18px;
+      border-bottom: 1px solid rgba(23, 46, 33, .07);
+      background: rgba(252, 253, 252, .88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .zy-pest-head > div { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .zy-pest-head > div::before {
+      content: ""; flex: 0 0 auto; width: 7px; height: 7px; border-radius: 3px;
+      background: linear-gradient(135deg, #4ca675, #1f7a4d);
+      box-shadow: 0 0 0 3px rgba(47, 158, 99, .13);
+    }
+    .zy-pest-head b {
+      font-size: 15px; font-weight: 700; letter-spacing: -.2px; color: #16261c;
+    }
+    .zy-pest-head i {
+      font-style: normal; font-size: 10.5px; color: #6f8a78;
+      background: #eef5f0; border: 1px solid rgba(31, 122, 77, .09);
+      border-radius: 999px; padding: 2px 8px; white-space: nowrap;
+      letter-spacing: .2px;
+    }
+    .zy-pest-close {
+      flex: 0 0 auto; width: 30px; height: 30px; border: none; border-radius: 10px;
+      background: transparent; color: #97a29a; font-size: 17px; line-height: 1;
+      cursor: pointer; transition: .16s;
+    }
+    .zy-pest-close:hover { background: #edf4ef; color: #1f2328; }
+
+    .zy-pest-list {
+      flex: 1 1 auto; min-height: 0; overflow-y: auto;
+      padding: 2px 14px 14px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .zy-pest-list::-webkit-scrollbar { width: 10px; }
+    .zy-pest-list::-webkit-scrollbar-thumb {
+      background: #dbe5de; border-radius: 999px;
+      border: 3px solid transparent; background-clip: content-box;
+    }
+
+    .zy-pest-group {
+      position: sticky; top: 0; z-index: 5;
+      display: flex; align-items: center; gap: 8px;
+      flex: 0 0 auto; padding: 10px 2px 4px;
+      font-size: 10.5px; font-weight: 700; letter-spacing: 1.2px;
+      color: #839188;
+      background: linear-gradient(#f7f9f7 72%, rgba(247, 249, 247, 0));
+    }
+    .zy-pest-group::before {
+      content: ""; width: 5px; height: 5px; border-radius: 50%;
+      background: #5da985; box-shadow: 0 0 0 3px rgba(93, 169, 133, .13);
+    }
+    .zy-pest-group::after {
+      content: ""; flex: 1 1 auto; height: 1px;
+      background: linear-gradient(90deg, rgba(31, 122, 77, .16), rgba(31, 122, 77, 0));
+    }
+    .zy-pest-group.dis::before {
+      background: #cf9350; box-shadow: 0 0 0 3px rgba(207, 147, 80, .13);
+    }
+    .zy-pest-group.dis::after {
+      background: linear-gradient(90deg, rgba(180, 105, 31, .15), rgba(180, 105, 31, 0));
+    }
+    .zy-pest-card {
+      position: relative;
+      display: flex; gap: 12px; padding: 13px 14px 14px;
+      border: 1px solid rgba(23, 46, 33, .07);
+      border-radius: 18px; background: #fff;
+      box-shadow: 0 1px 2px rgba(16, 32, 24, .03), 0 12px 26px -24px rgba(16, 32, 24, .5);
+      transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+    }
+    .zy-pest-card:hover {
+      transform: translateY(-1px);
+      border-color: rgba(31, 122, 77, .2);
+      box-shadow: 0 2px 4px rgba(16, 32, 24, .03), 0 16px 32px -22px rgba(16, 32, 24, .35);
+    }
+    .zy-pest-img {
+      position: relative;
+      flex: 0 0 100px; width: 100px; height: 100px; align-self: flex-start;
+      border-radius: 14px; overflow: hidden;
+      background: linear-gradient(160deg, #eef6f1, #e3f0e8);
+      color: #8fb8a3; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 4px;
+      font-size: 26px; line-height: 1;
+    }
+    .zy-pest-img::after {
+      content: ""; position: absolute; inset: 0; border-radius: inherit;
+      box-shadow: inset 0 0 0 1px rgba(16, 32, 24, .07);
+      pointer-events: none;
+    }
+    .zy-pest-img img {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+      transition: transform .4s ease;
+    }
+    .zy-pest-card:hover .zy-pest-img img { transform: scale(1.045); }
+    .zy-pest-info { flex: 1 1 auto; min-width: 0; }
+    .zy-pest-name {
+      display: flex; align-items: center; gap: 7px;
+      font-size: 14.5px; font-weight: 700; letter-spacing: -.1px;
+      color: #14231a; margin-bottom: 4px;
+    }
+    .zy-pest-name em {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-style: normal; font-size: 10px; font-weight: 600; letter-spacing: .3px;
+      padding: 2px 8px; border-radius: 999px; white-space: nowrap;
+      background: #eef7f1; color: #2c7a52;
+      border: 1px solid rgba(44, 122, 82, .12);
+    }
+    .zy-pest-name em::before {
+      content: ""; width: 4px; height: 4px; border-radius: 50%;
+      background: currentColor; opacity: .75;
+    }
+    .zy-pest-name em.dis {
+      background: #fdf5ec; color: #a4682c;
+      border-color: rgba(164, 104, 44, .14);
+    }
+    .zy-pest-crops {
+      font-size: 11px; color: #8b968e; letter-spacing: .2px; margin-bottom: 8px;
+    }
+    .zy-pest-brief {
+      margin: 0 0 10px; font-size: 12.5px; line-height: 1.7; color: #4f5a53;
+    }
+    .zy-pest-row {
+      display: flex; align-items: flex-start; gap: 9px;
+      font-size: 12px; line-height: 1.7; margin-top: 5px;
+    }
+    .zy-pest-row b {
+      flex: 0 0 auto; white-space: nowrap;
+      font-size: 10px; font-weight: 600; letter-spacing: .3px;
+      color: #3d7a5a; background: #f0f7f2;
+      border: 1px solid rgba(31, 122, 77, .08);
+      border-radius: 6px; padding: 1px 7px; margin-top: 1px;
+    }
+    .zy-pest-row span { flex: 1 1 auto; color: #5c665f; }
+    .zy-pest-note {
+      flex: 0 0 auto; text-align: center; font-size: 10.5px; color: #a9b4ac;
+      letter-spacing: .3px; padding: 11px 0 12px;
+      border-top: 1px solid rgba(23, 46, 33, .05);
+      background: rgba(252, 253, 252, .7);
+    }
 
     .zy-groups { flex: 1 1 auto; overflow-y: auto; min-height: 0; }
     .zy-glabel { font-size: 11.5px; color: #9aa0a8; padding: 6px 8px 4px; }
@@ -106,7 +272,7 @@
     .zy-menu button.danger:hover { background: #fdeeec; }
 
     /* ================= 主区 ================= */
-    .zy-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; position: relative; }
+    .zy-main { order: 5; flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; position: relative; }
     .zy-topbar {
       flex: 0 0 auto; height: 48px; display: flex; align-items: center; gap: 10px;
       padding: 0 16px; border-bottom: 1px solid #f2f3f5; background: #fff;
@@ -119,6 +285,17 @@
     .zy-collapse:hover { background: #f3f5f7; color: #1f2328; }
     .zy-crumb { font-size: 13px; color: #55606a; font-weight: 600;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .zy-agent {
+      margin-left: auto; flex: 0 0 auto;
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 3px 10px; border-radius: 999px;
+      background: #eaf5ee; border: 1px solid #d7ebe0;
+      font-size: 11.5px; font-weight: 600; color: #1f7a4d;
+    }
+    .zy-agent i {
+      width: 6px; height: 6px; border-radius: 50%; background: #2f9e63;
+      box-shadow: 0 0 0 3px rgba(47, 158, 99, .14);
+    }
 
     .zy-chat { flex: 1 1 auto; overflow-y: auto; min-height: 0; padding: 26px 24px 12px; }
     .zy-chat-inner { max-width: 820px; margin: 0 auto; }
@@ -143,6 +320,12 @@
     }
     .zy-msg .time { font-size: 11.5px; color: #b3bac1; margin-top: 6px; }
     .zy-msg.u .time { text-align: right; }
+    .zy-msg-img { margin-bottom: 8px; }
+    .zy-msg-img img {
+      display: block; max-width: 260px; max-height: 260px;
+      border-radius: 14px; object-fit: cover; cursor: zoom-in;
+      border: 1px solid rgba(23, 46, 33, .08);
+    }
 
     /* 空状态 */
     .zy-welcome { text-align: center; padding: 60px 20px 0; }
@@ -163,9 +346,9 @@
     /* 输入区 */
     .zy-inputbar { flex: 0 0 auto; padding: 10px 24px 18px; }
     .zy-inputwrap {
-      max-width: 740px; margin: 0 auto; display: flex; align-items: flex-end; gap: 8px;
+      max-width: 740px; margin: 0 auto; display: flex; align-items: flex-end; gap: 6px;
       background: #fff; border: 1px solid #e6e8eb; border-radius: 24px;
-      box-shadow: 0 8px 28px rgba(17, 32, 24, .07); padding: 8px 8px 8px 18px;
+      box-shadow: 0 8px 28px rgba(17, 32, 24, .07); padding: 8px 8px 8px 10px;
     }
     #zyInput {
       flex: 1 1 auto; border: none; outline: none; resize: none;
@@ -180,6 +363,51 @@
     }
     #zySend:disabled { background: #d7dde2; cursor: not-allowed; }
     #zySend:hover:not(:disabled) { background: #196a42; }
+    #zyMic {
+      flex: 0 0 auto; width: 34px; height: 34px; margin-bottom: 1px;
+      border: none; border-radius: 50%; background: transparent; color: #7b848d;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      transition: .16s;
+    }
+    #zyMic:hover:not(:disabled) { background: #eef6f1; color: #1f7a4d; }
+    #zyMic.listening {
+      background: #eaf5ee; color: #1f7a4d;
+      animation: zyMicPulse 1.1s infinite;
+    }
+    #zyMic:disabled { opacity: .45; cursor: not-allowed; }
+    #zyCamera {
+      flex: 0 0 auto; width: 34px; height: 34px; margin-bottom: 1px;
+      border: none; border-radius: 50%; background: transparent; color: #7b848d;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      transition: .16s;
+    }
+    #zyCamera:hover:not(:disabled) { background: #eef6f1; color: #1f7a4d; }
+    #zyCamera:disabled { opacity: .45; cursor: not-allowed; }
+    .zy-attach {
+      max-width: 740px; margin: 0 auto 9px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .zy-attach[hidden] { display: none; }
+    .zy-attach-thumb {
+      position: relative; width: 62px; height: 62px; flex: 0 0 auto;
+      border-radius: 14px; overflow: hidden; background: #f4f7f5;
+      border: 1px solid #e3e7e4;
+      box-shadow: 0 8px 18px -14px rgba(17, 32, 24, .55);
+    }
+    .zy-attach-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    #zyAttachDel {
+      position: absolute; top: 3px; right: 3px; width: 18px; height: 18px;
+      display: flex; align-items: center; justify-content: center;
+      border: none; border-radius: 50%; padding: 0;
+      background: rgba(20, 34, 26, .58); color: #fff; font-size: 13px; line-height: 1;
+      cursor: pointer; transition: .16s;
+    }
+    #zyAttachDel:hover { background: rgba(20, 34, 26, .8); }
+    .zy-attach-txt { font-size: 11.5px; color: #8a9199; }
+    @keyframes zyMicPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(47, 158, 99, .35); }
+      50% { box-shadow: 0 0 0 8px rgba(47, 158, 99, 0); }
+    }
     .zy-tip { max-width: 740px; margin: 8px auto 0; text-align: center;
       font-size: 11.5px; color: #b3bac1; }
 
@@ -219,9 +447,106 @@
     .zy-modal button.primary:hover { background: #196a42; }
     .zy-modal button.danger { background: #c0392b; color: #fff; border-color: #c0392b; font-weight: 600; }
 
+    /* 摄像头拍照 */
+    .zy-cam {
+      position: fixed; inset: 0; z-index: 120; padding: 20px;
+      background: rgba(10, 18, 13, .72);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .zy-cam[hidden] { display: none; }
+    .zy-cam-box {
+      position: relative; width: min(560px, 100%);
+      background: #0f1712; border-radius: 22px; padding: 14px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, .42);
+    }
+    .zy-cam-stage {
+      position: relative; width: 100%; aspect-ratio: 4 / 3;
+      border-radius: 16px; overflow: hidden; background: #050806;
+    }
+    .zy-cam-stage video {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+    }
+    .zy-cam-hint {
+      position: absolute; inset: 0; padding: 0 22px; text-align: center;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; line-height: 1.7; color: #d7e3db;
+      background: rgba(5, 8, 6, .55);
+    }
+    .zy-cam-hint[hidden] { display: none; }
+    .zy-cam-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 16px 8px 4px;
+    }
+    .zy-cam-side {
+      border: 1px solid rgba(255, 255, 255, .16); background: transparent;
+      color: #e9f1ec; font-size: 12.5px; border-radius: 999px;
+      padding: 8px 14px; cursor: pointer; transition: .16s; white-space: nowrap;
+    }
+    .zy-cam-side:hover { background: rgba(255, 255, 255, .08); }
+    .zy-cam-shutter {
+      flex: 0 0 auto; width: 58px; height: 58px; border-radius: 50%; padding: 0;
+      border: 3px solid #fff; background: rgba(255, 255, 255, .12);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: .16s;
+    }
+    .zy-cam-shutter span {
+      width: 44px; height: 44px; border-radius: 50%; background: #fff;
+      display: block; transition: .16s;
+    }
+    .zy-cam-shutter:hover:not(:disabled) span { background: #d8f3e3; }
+    .zy-cam-shutter:disabled { opacity: .4; cursor: not-allowed; }
+    .zy-cam-close {
+      position: absolute; top: -10px; right: -10px; width: 32px; height: 32px;
+      border: none; border-radius: 50%; background: rgba(255, 255, 255, .94);
+      color: #1f2328; font-size: 18px; line-height: 1; cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, .25);
+    }
+    @media (max-width: 640px) {
+      .zy-cam { padding: 12px; }
+      .zy-cam-side { font-size: 12px; padding: 7px 11px; }
+    }
+
     .zy-chat::-webkit-scrollbar, .zy-groups::-webkit-scrollbar { width: 8px; }
     .zy-chat::-webkit-scrollbar-thumb, .zy-groups::-webkit-scrollbar-thumb {
       background: #e3e6ea; border-radius: 8px;
+    }
+
+    /* 拖动分隔条 */
+    .zy-splitter {
+      flex: 0 0 5px; width: 5px; align-self: stretch;
+      position: relative; z-index: 20;
+      cursor: col-resize; background: transparent; touch-action: none;
+    }
+    .zy-splitter::after {
+      content: ""; position: absolute; top: 0; bottom: 0; left: 2px; width: 1px;
+      background: #edeef1; transition: background .15s, width .15s;
+    }
+    .zy-splitter:hover::after,
+    body.zy-resizing .zy-splitter.zy-active::after {
+      width: 2px; left: 2px; background: #8fc7a9;
+    }
+    #zySplitSide { order: 2; }
+    #zySplitPest { order: 4; display: none; }
+    .zy-pest-panel.show + #zySplitPest { display: block; }
+    body.side-hidden #zySplitSide { display: none; }
+    body.zy-resizing { cursor: col-resize; user-select: none; }
+    body.zy-resizing * { cursor: col-resize !important; }
+    body.zy-resizing .zy-side,
+    body.zy-resizing .zy-pest-panel { transition: none; }
+
+    @media (max-width: 1280px) {
+      .zy-pest-panel.show {
+        flex-basis: var(--pest-w, 410px); width: var(--pest-w, 410px);
+      }
+    }
+    @media (max-width: 1080px) {
+      .zy-pest-panel.show {
+        flex-basis: var(--pest-w, 360px); width: var(--pest-w, 360px);
+      }
+      .zy-pest-img { flex-basis: 84px; width: 84px; height: 84px; }
+      .zy-pest-head i {
+        max-width: 112px; overflow: hidden; text-overflow: ellipsis;
+      }
     }
   </style>
 </head>
@@ -234,6 +559,7 @@
       <img src="/static/assets/images/zhiyunlogo2.png" alt="知耘">
       <div><b>知耘 AI</b> <i>助手</i></div>
     </div>
+    <button class="zy-pest" id="zyPest">🌿 常见病虫害简览</button>
     <button class="zy-new" id="zyNew">＋ 开启新对话</button>
     <div class="zy-groups" id="zyGroups"></div>
     <div class="zy-sidefoot">
@@ -242,10 +568,13 @@
     </div>
   </aside>
 
+  <div class="zy-splitter" id="zySplitSide" title="拖动调整侧栏宽度"></div>
+
   <main class="zy-main">
     <div class="zy-topbar">
       <button class="zy-collapse" id="zyCollapse" title="收起/展开侧栏">☰</button>
       <span class="zy-crumb" id="zyCrumb">新对话</span>
+      <span class="zy-agent"><i></i>智能体</span>
     </div>
 
     <div class="zy-chat" id="zyChat">
@@ -253,7 +582,21 @@
     </div>
 
     <div class="zy-inputbar">
+      <div class="zy-attach" id="zyAttach" hidden>
+        <div class="zy-attach-thumb">
+          <img id="zyAttachImg" alt="待发送图片">
+          <button type="button" id="zyAttachDel" title="移除图片">×</button>
+        </div>
+        <span class="zy-attach-txt">图片会一起发送给智能体识别</span>
+      </div>
       <div class="zy-inputwrap">
+        <button type="button" id="zyMic" title="语音输入（点击开始/结束）" aria-label="语音输入">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V22h2v-3.08A7 7 0 0 0 19 12h-2z"/></svg>
+        </button>
+        <button type="button" id="zyCamera" title="拍照 / 上传图片" aria-label="拍照或上传图片">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M9 2 7.17 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3.17L15 2H9zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-2.2a2.8 2.8 0 1 0 0-5.6 2.8 2.8 0 0 0 0 5.6z"/></svg>
+        </button>
+        <input type="file" id="zyFile" accept="image/*" hidden>
         <textarea id="zyInput" rows="1" placeholder="发送消息，Enter 发送 / Shift+Enter 换行"></textarea>
         <button id="zySend" title="发送">↑</button>
       </div>
@@ -265,6 +608,221 @@
     <button data-act="rename">✎ 重命名</button>
     <button data-act="delete" class="danger">🗑 删除</button>
   </div>
+
+  <section class="zy-pest-panel" id="zyPestPop">
+    <div class="zy-pest-head">
+      <div><b>常见病虫害简览</b><i>蔬菜图鉴 · 20 种</i></div>
+      <button class="zy-pest-close" id="zyPestClose" title="关闭">×</button>
+    </div>
+    <div class="zy-pest-list">
+      <div class="zy-pest-group">虫害 · 10 种</div>
+      <article class="zy-pest-card">
+        <div class="zy-pest-img"><img src="/static/assets/images/pest/xiaocaie.jpg" alt="小菜蛾" loading="lazy"></div>
+        <div class="zy-pest-info">
+          <div class="zy-pest-name">小菜蛾 <em>虫害</em></div>
+          <div class="zy-pest-crops">甘蓝 · 白菜 · 花菜</div>
+          <p class="zy-pest-brief">幼虫在叶背啃食叶肉，留下透明“天窗”斑，严重时叶片成网状。</p>
+          <div class="zy-pest-row"><b>造成原因</b><span>春秋温暖干燥、十字花科连作，虫源积累快。</span></div>
+          <div class="zy-pest-row"><b>防治方法</b><span>轮作清园，性诱剂、杀虫灯诱杀；低龄幼虫期用氯虫苯甲酰胺、甲维盐等轮换。</span></div>
+        </div>
+      </article>
+      <article class="zy-pest-card">
+        <div class="zy-pest-img"><img src="/static/assets/images/pest/caiqingchong.jpg" alt="菜青虫" loading="lazy"></div>
+        <div class="zy-pest-info">
+          <div class="zy-pest-name">菜青虫 <em>虫害</em></div>
+          <div class="zy-pest-crops">十字花科叶菜</div>
+          <p class="zy-pest-brief">幼虫啃食叶片成孔洞缺刻，虫粪多，严重时只剩叶脉。</p>
+          <div class="zy-pest-row"><b>造成原因</b><span>成虫在叶背产卵，春秋发生重，周边十字花科杂草多。</span></div>
+          <div class="zy-pest-row"><b>防治方法</b><span>清除杂草残叶，人工捉虫；用 Bt 制剂、甲维盐等低毒药剂喷施。</span></div>
+        </div>
+      </article>
+      <article class="zy-pest-card">
+        <div class="zy-pest-img"><img src="/static/assets/images/pest/tiaojia.jpg" alt="黄曲条跳甲" loading="lazy"></div>
+        <div class="zy-pest-info">
+          <div class="zy-pest-name">黄曲条跳甲 <em>虫害</em></div>
+          <div class="zy-pest-crops">白菜 · 萝卜 · 芥菜</div>
+          <p class="zy-pest-brief">成虫啃叶形成密集小孔，幼虫蛀食根部，植株易萎蔫。</p>
+          <div class="zy-pest-row"><b>造成原因</b><span>土壤越冬虫源多，连作地块、干旱天气发生重。</span></div>
+          <div class="zy-pest-row"><b>防治方法</b><span>水旱轮作、深耕晒垡；覆盖防虫网；成虫期喷啶虫脒，幼虫期灌根。</span></div>
+        </div>
+      </article>
+      <article class="zy-pest-card">
+        <div class="zy-pest-img"><img src="/static/assets/images/pest/yachong.jpg" alt="蚜虫" loading="lazy"></div>
+        <div class="zy-pest-info">
+          <div class="zy-pest-name">蚜虫 <em>虫害</em></div>
+          <div class="zy-pest-crops">各类蔬菜</div>
+          <p class="zy-pest-brief">群集嫩梢叶背吸食汁液，叶片卷曲发黄，还传播病毒病。</p>
+          <div class="zy-pest-row"><b>造成原因</b><span>温暖干燥、通风差，杂草和残株上虫源多。</span></div>
+          <div class="zy-pest-row"><b>防治方法</b><span>黄板诱杀，保护瓢虫、草蛉；点片发生时用吡虫啉、啶虫脒等轮换喷施。</span></div>
+        </div>
+      </article>
+      <article class="zy-pest-card">
+        <div class="zy-pest-img"><img src="/static/assets/images/pest/yanfenfushi.jpg" alt="烟粉虱" loading="lazy"></div>
+        <div class="zy-pest-info">
+          <div class="zy-pest-name">烟粉虱 <em>虫害</em></div>
+          <div class="zy-pest-crops">番茄 · 黄瓜 · 茄子</div>
+          <p class="zy-pest-brief">叶背群集刺吸，分泌蜜露诱发煤污病，传播番茄黄化曲叶病毒。</p>
+          <div class="zy-pest-row"><b>造成原因</b><span>设施栽培周年发生，高温干燥、通风不良易暴发。</span></div>
+          <div class="zy-pest-row"><b>防治方法</b><span>防虫网加黄板，清除老叶杂草；用噻虫嗪、螺虫乙酯等轮换用药。</span></div>
+        </div>
+      </article>
+      <article class="zy-pest-card">
+        <div class="zy-pest-img"><img src="/static/assets/images/pest/jima.jpg" alt="蓟马" loading="lazy"></div>
+        <div class="zy-pest-info">
+          <div class="zy-pest-name">蓟马 <em>虫害</em></div>
+          <div class="zy-pest-crops">辣椒 · 茄子 · 黄瓜</div>
+          <p class="zy-pest-brief">锉吸嫩叶和花器，叶面出现银灰斑，果实畸形，还能传播病毒。</p>
+          <div class="zy-pest-row"><b>造成原因</b><span>高温干旱、花期虫源多，多隐蔽在花器和叶背。</span></div>
+          <div class="zy-pest-row"><b>防治方法</b><span>蓝板诱杀，覆盖地膜；花期用乙基多杀菌素、噻虫嗪等交替喷施。</span></div>
+        </div>
+      </article>
+      <article class="zy-pest-card">
+        <div class="zy-pest-img"><img src="/static/assets/images/pest/hongzhizhu.jpg" alt="红蜘蛛" loading="lazy"></div>
+        <div class="zy-pest-info">
+          <div class="zy-pest-name">红蜘蛛 <em>虫害</em></div>
+          <div class="zy-pest-crops">茄子 · 辣椒 · 豆类</div>
+          <p class="zy-pest-brief">叶背吸食汁液，叶面密布黄白小点，严重时结丝网、叶片枯焦。</p>
+          <div class="zy-pest-row"><b>造成原因</b><span>高温干燥、通风差，周边杂草寄主多。</span></div>
+          <div class="zy-pest-row"><b>防治方法</b><span>清除杂草、增湿降温；点片发生时用阿维菌素、螺螨酯等喷叶背。</span></div>
+        </div>
+      </article>
+      <article class="zy-pest-card">
+        <div class="zy-pest-img"><img src="/static/assets/images/pest/banqianying.jpg" alt="美洲斑潜蝇" loading="lazy"></div>
+        <div class="zy-pest-info">
+          <div class="zy-pest-name">美洲斑潜蝇 <em>虫害</em></div>
+          <div class="zy-pest-crops">豆类 · 黄瓜 · 番茄</div>
+          <p class="zy-pest-brief">幼虫潜叶取食，叶片出现蛇形白色潜道，影响光合作用。</p>
+          <div class="zy-pest-row"><b>造成原因</b><span>设施和露地均可发生，高温季节虫量大，寄主范围广。</span></div>
+          <div class="zy-pest-row"><b>防治方法</b><span>黄板诱杀成虫，摘除虫叶；用灭蝇胺、阿维菌素等喷施。</span></div>
+        </div>
+      </article>
+      <article class="zy-pest-card">
+        <div class="zy-pest-img"><img src="/static/assets/images/pest/tiancaiyee.jpg" alt="甜菜夜蛾" loading="lazy"></div>
+        <div class="zy-pest-info">
+          <div class="zy-pest-name">甜菜夜蛾 <em>虫害</em></div>
+          <div class="zy-pest-crops">辣椒 · 葱 · 十字花科</div>
+          <p class="zy-pest-brief">低龄幼虫啃食叶肉留表皮，3 龄后分散暴食，造成缺刻孔洞。</p>
+          <div class="zy-pest-row"><b>造成原因</b><span>高温干旱、昼伏夜出，周边作物和杂草上虫源多。</span></div>
+          <div class="zy-pest-row"><b>防治方法</b><span>杀虫灯、性诱剂诱杀；抓住 3 龄前用甲维盐、氯虫苯甲酰胺等轮换。</span></div>
+        </div>
+      </article>
+      <article class="zy-pest-card">
+        <div class="zy-pest-img"><img src="/static/assets/images/pest/xiewenyee.jpg" alt="斜纹夜蛾" loading="lazy"></div>
+        <div class="zy-pest-info">
+          <div class="zy-pest-name">斜纹夜蛾 <em>虫害</em></div>
+          <div class="zy-pest-crops">茄果类 · 十字花科</div>
+          <p class="zy-pest-brief">幼虫群集暴食叶片，昼伏夜出，严重时吃光叶肉。</p>
+          <div class="zy-pest-row"><b>造成原因</b><span>高温季节繁殖快，成虫迁飞性强，田间虫源复杂。</span></div>
+          <div class="zy-pest-row"><b>防治方法</b><span>人工摘除卵块和初孵幼虫；杀虫灯、性诱剂；低龄期用药防治。</span></div>
+        </div>
+      </article>
+
+      <div class="zy-pest-group dis">病害 · 10 种</div>
+      <article class="zy-pest-card">
+        <div class="zy-pest-img"><img src="/static/assets/images/pest/shuangmeibing.jpg" alt="黄瓜霜霉病" loading="lazy"></div>
+        <div class="zy-pest-info">
+          <div class="zy-pest-name">黄瓜霜霉病 <em class="dis">病害</em></div>
+          <div class="zy-pest-crops">黄瓜等瓜类</div>
+          <p class="zy-pest-brief">叶面出现多角形黄褐斑，叶背有灰紫霉层，蔓延快。</p>
+          <div class="zy-pest-row"><b>造成原因</b><span>高湿、昼夜温差大、叶面结露时间长，通风不良。</span></div>
+          <div class="zy-pest-row"><b>防治方法</b><span>控水通风降湿；发病初期用烯酰吗啉、霜脲氰等轮换喷施。</span></div>
+        </div>
+      </article>
+      <article class="zy-pest-card">
+        <div class="zy-pest-img"><img src="/static/assets/images/pest/wanyibing.jpg" alt="番茄晚疫病" loading="lazy"></div>
+        <div class="zy-pest-info">
+          <div class="zy-pest-name">番茄晚疫病 <em class="dis">病害</em></div>
+          <div class="zy-pest-crops">番茄</div>
+          <p class="zy-pest-brief">叶缘水渍状暗绿斑迅速扩大，茎秆黑褐，果实出现硬褐斑。</p>
+          <div class="zy-pest-row"><b>造成原因</b><span>低温高湿、连续阴雨、棚内结露，病菌随气流传播。</span></div>
+          <div class="zy-pest-row"><b>防治方法</b><span>通风降湿，清除病叶病果；发病初期用烯酰吗啉、氟啶胺等喷施。</span></div>
+        </div>
+      </article>
+      <article class="zy-pest-card">
+        <div class="zy-pest-img"><img src="/static/assets/images/pest/huimeibing.jpg" alt="番茄灰霉病" loading="lazy"></div>
+        <div class="zy-pest-info">
+          <div class="zy-pest-name">番茄灰霉病 <em class="dis">病害</em></div>
+          <div class="zy-pest-crops">番茄 · 茄子</div>
+          <p class="zy-pest-brief">多从残花处发病，果面生灰褐色霉层，病部软腐。</p>
+          <div class="zy-pest-row"><b>造成原因</b><span>低温高湿、光照不足，残花残叶多，棚内通风差。</span></div>
+          <div class="zy-pest-row"><b>防治方法</b><span>摘除残花病果，通风降湿；用腐霉利、嘧霉胺等轮换喷施。</span></div>
+        </div>
+      </article>
+      <article class="zy-pest-card">
+        <div class="zy-pest-img"><img src="/static/assets/images/pest/baifenbing.jpg" alt="瓜类白粉病" loading="lazy"></div>
+        <div class="zy-pest-info">
+          <div class="zy-pest-name">瓜类白粉病 <em class="dis">病害</em></div>
+          <div class="zy-pest-crops">黄瓜 · 南瓜 · 西葫芦</div>
+          <p class="zy-pest-brief">叶面出现白色粉斑并连片，后期叶片黄化干枯。</p>
+          <div class="zy-pest-row"><b>造成原因</b><span>干湿交替、通风差、氮肥偏多、种植过密。</span></div>
+          <div class="zy-pest-row"><b>防治方法</b><span>合理密植，增施磷钾肥；发病初期用醚菌酯、三唑酮等轮换。</span></div>
+        </div>
+      </article>
+      <article class="zy-pest-card">
+        <div class="zy-pest-img"><img src="/static/assets/images/pest/yibing.jpg" alt="辣椒疫病" loading="lazy"></div>
+        <div class="zy-pest-info">
+          <div class="zy-pest-name">辣椒疫病 <em class="dis">病害</em></div>
+          <div class="zy-pest-crops">辣椒</div>
+          <p class="zy-pest-brief">茎基部暗绿缢缩，整株急速萎蔫枯死，果实水渍状腐烂。</p>
+          <div class="zy-pest-row"><b>造成原因</b><span>高温高湿、积水、连作地块病菌积累。</span></div>
+          <div class="zy-pest-row"><b>防治方法</b><span>高畦栽培、避免积水、轮作；发病初期用烯酰吗啉、甲霜灵灌根加喷施。</span></div>
+        </div>
+      </article>
+      <article class="zy-pest-card">
+        <div class="zy-pest-img"><img src="/static/assets/images/pest/bingdubing.jpg" alt="番茄病毒病" loading="lazy"></div>
+        <div class="zy-pest-info">
+          <div class="zy-pest-name">番茄病毒病 <em class="dis">病害</em></div>
+          <div class="zy-pest-crops">番茄 · 辣椒</div>
+          <p class="zy-pest-brief">叶片黄化、皱缩、花叶，植株矮化，果实畸形。</p>
+          <div class="zy-pest-row"><b>造成原因</b><span>由烟粉虱、蚜虫传播，高温干旱、杂草多时易流行。</span></div>
+          <div class="zy-pest-row"><b>防治方法</b><span>防虫网隔离，治虫防病；清除病株杂草，选用抗病品种。</span></div>
+        </div>
+      </article>
+      <article class="zy-pest-card">
+        <div class="zy-pest-img"><img src="/static/assets/images/pest/kuweibing.jpg" alt="黄瓜枯萎病" loading="lazy"></div>
+        <div class="zy-pest-info">
+          <div class="zy-pest-name">黄瓜枯萎病 <em class="dis">病害</em></div>
+          <div class="zy-pest-crops">黄瓜 · 西瓜</div>
+          <p class="zy-pest-brief">结果期植株萎蔫，茎基部纵裂，维管束变褐。</p>
+          <div class="zy-pest-row"><b>造成原因</b><span>土传病菌长期存活，连作、积水、根系损伤时重发。</span></div>
+          <div class="zy-pest-row"><b>防治方法</b><span>轮作或嫁接换根，高畦排水；发病初期用恶霉灵等灌根。</span></div>
+        </div>
+      </article>
+      <article class="zy-pest-card">
+        <div class="zy-pest-img"><img src="/static/assets/images/pest/huangweibing.jpg" alt="茄子黄萎病" loading="lazy"></div>
+        <div class="zy-pest-info">
+          <div class="zy-pest-name">茄子黄萎病 <em class="dis">病害</em></div>
+          <div class="zy-pest-crops">茄子</div>
+          <p class="zy-pest-brief">半边叶片黄化萎蔫，维管束变褐，俗称“半边疯”。</p>
+          <div class="zy-pest-row"><b>造成原因</b><span>土传病菌从根部伤口侵入，连作、地温偏低时重发。</span></div>
+          <div class="zy-pest-row"><b>防治方法</b><span>轮作、嫁接抗病砧木，增施有机肥；发病初期用恶霉灵灌根。</span></div>
+        </div>
+      </article>
+      <article class="zy-pest-card">
+        <div class="zy-pest-img"><img src="/static/assets/images/pest/ruanfubing.jpg" alt="白菜软腐病" loading="lazy"></div>
+        <div class="zy-pest-info">
+          <div class="zy-pest-name">白菜软腐病 <em class="dis">病害</em></div>
+          <div class="zy-pest-crops">白菜 · 甘蓝</div>
+          <p class="zy-pest-brief">叶柄基部水渍状腐烂，有臭味，严重时整株倒伏。</p>
+          <div class="zy-pest-row"><b>造成原因</b><span>细菌性病害，高温高湿、积水、虫伤口多时流行。</span></div>
+          <div class="zy-pest-row"><b>防治方法</b><span>高垄栽培、雨后排水；防治跳甲等伤口害虫；初期用噻菌铜等喷淋。</span></div>
+        </div>
+      </article>
+      <article class="zy-pest-card">
+        <div class="zy-pest-img"><img src="/static/assets/images/pest/genjiexianchong.jpg" alt="蔬菜根结线虫病" loading="lazy"></div>
+        <div class="zy-pest-info">
+          <div class="zy-pest-name">蔬菜根结线虫病 <em class="dis">病害</em></div>
+          <div class="zy-pest-crops">番茄 · 黄瓜 · 茄子</div>
+          <p class="zy-pest-brief">根部形成瘤状根结，植株矮小黄化，晴天中午萎蔫。</p>
+          <div class="zy-pest-row"><b>造成原因</b><span>土传线虫，沙壤土、连作地块重，随农具和病土传播。</span></div>
+          <div class="zy-pest-row"><b>防治方法</b><span>水旱轮作、高温闷棚；用阿维菌素、噻唑膦等处理土壤。</span></div>
+        </div>
+      </article>
+    </div>
+    <div class="zy-pest-note">配图为 AI 生成示意，仅供识别参考</div>
+  </section>
+
+  <div class="zy-splitter" id="zySplitPest" title="拖动调整简览宽度"></div>
 
   <div class="zy-modal" id="zyModal">
     <div class="box">
@@ -278,6 +836,21 @@
     </div>
   </div>
 
+  <div class="zy-cam" id="zyCam" hidden>
+    <div class="zy-cam-box">
+      <button type="button" class="zy-cam-close" id="zyCamClose" title="关闭">×</button>
+      <div class="zy-cam-stage">
+        <video id="zyCamVideo" autoplay playsinline webkit-playsinline muted></video>
+        <div class="zy-cam-hint" id="zyCamHint">正在打开摄像头…</div>
+      </div>
+      <div class="zy-cam-bar">
+        <button type="button" class="zy-cam-side" id="zyCamAlbum">从相册选择</button>
+        <button type="button" class="zy-cam-shutter" id="zyCamShot" title="拍照" disabled><span></span></button>
+        <button type="button" class="zy-cam-side" id="zyCamSwitch">切换镜头</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const API = "/myApp/api/conv";
     let convs = [], currentId = null, sending = false;
@@ -285,6 +858,9 @@
     const el = (id) => document.getElementById(id);
     const chatBox = el("zyChat"), chatInner = el("zyChatInner");
     const input = el("zyInput"), sendBtn = el("zySend");
+    const cameraBtn = el("zyCamera"), fileInput = el("zyFile");
+    const attachBox = el("zyAttach"), attachImg = el("zyAttachImg");
+    let pendingFile = null, pendingUrl = "";
 
     function esc(s) {
       return (s || "").replace(/[&<>"]/g, c =>
@@ -353,9 +929,13 @@
 
     function msgHTML(m) {
       const isU = m.role === "user";
+      const img = m.image
+        ? '<div class="zy-msg-img"><img src="' + esc(m.image) + '" alt="上传的图片"></div>'
+        : "";
+      const tx = m.content ? '<div class="tx">' + esc(m.content) + '</div>' : "";
       return '<div class="zy-msg ' + (isU ? "u" : "a") + '">' +
         '<div class="av">' + (isU ? "我" : "知") + '</div>' +
-        '<div class="bd"><div class="tx">' + esc(m.content) + '</div>' +
+        '<div class="bd">' + img + tx +
         (m.time ? '<div class="time">' + m.time + '</div>' : '') + '</div></div>';
     }
 
@@ -385,18 +965,149 @@
       chatInner.appendChild(div.firstElementChild);
     }
 
+    /* ---------- 拍照 / 上传图片 ---------- */
+    function resetAttach(revoke) {
+      if (revoke && pendingUrl) URL.revokeObjectURL(pendingUrl);
+      pendingFile = null;
+      pendingUrl = "";
+      attachBox.hidden = true;
+      attachImg.removeAttribute("src");
+      fileInput.value = "";
+    }
+
+    function pickImage(file) {
+      if (!file) return;
+      if (!/^image\//i.test(file.type || "")) {
+        voiceTip("请选择 JPG / PNG 等图片文件");
+        return;
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        voiceTip("图片不能超过 10MB，请压缩后再试");
+        return;
+      }
+      resetAttach(true);
+      pendingFile = file;
+      pendingUrl = URL.createObjectURL(file);
+      attachImg.src = pendingUrl;
+      attachBox.hidden = false;
+      input.focus();
+    }
+
+    cameraBtn.addEventListener("click", () => { if (!sending) openCamera(); });
+    fileInput.addEventListener("change", () => pickImage(fileInput.files[0]));
+    el("zyAttachDel").addEventListener("click", () => resetAttach(true));
+    chatInner.addEventListener("click", e => {
+      const img = e.target.closest(".zy-msg-img img");
+      if (img && img.src) window.open(img.src, "_blank");
+    });
+
+    /* ---------- 调用摄像头拍照 ---------- */
+    const camModal = el("zyCam"), camVideo = el("zyCamVideo"),
+          camHint = el("zyCamHint"), camShot = el("zyCamShot");
+    let camStream = null, camFacing = "environment", camOpening = false;
+
+    function camTip(msg) {
+      if (!msg) { camHint.hidden = true; return; }
+      camHint.hidden = false;
+      camHint.textContent = msg;
+    }
+
+    function closeCamStream() {
+      if (camStream) {
+        camStream.getTracks().forEach(t => t.stop());
+        camStream = null;
+      }
+      camVideo.srcObject = null;
+    }
+
+    function closeCamera() {
+      camModal.hidden = true;
+      camShot.disabled = true;
+      closeCamStream();
+    }
+
+    async function openCamera() {
+      if (camOpening) return;
+      if (recording) cancelRecord();
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        voiceTip("当前浏览器无法调用摄像头，已打开本地选择");
+        fileInput.click();
+        return;
+      }
+      camOpening = true;
+      camModal.hidden = false;
+      camShot.disabled = true;
+      camTip("正在打开摄像头…");
+      setTimeout(() => {
+        if (!camModal.hidden && camShot.disabled && camHint.textContent.indexOf("正在打开") >= 0) {
+          camTip("摄像头打开较慢，请检查浏览器权限；也可点下方「从相册选择」");
+        }
+      }, 6000);
+      closeCamStream();
+      try {
+        camStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: camFacing } }, audio: false
+        });
+      } catch (err) {
+        camOpening = false;
+        const why = err && err.name === "NotAllowedError"
+          ? "摄像头权限被拒绝" : "未检测到可用摄像头";
+        camTip(why + "，可点下方「从相册选择」上传图片");
+        return;
+      }
+      camOpening = false;
+      if (camModal.hidden) { closeCamStream(); return; }
+      camVideo.srcObject = camStream;
+      try { await camVideo.play(); } catch (e) {}
+      const ready = () => {
+        if (camVideo.videoWidth) { camShot.disabled = false; camTip(""); }
+      };
+      camVideo.onloadedmetadata = ready;
+      setTimeout(ready, 700);
+    }
+
+    function takePhoto() {
+      if (!camStream || !camVideo.videoWidth) return;
+      const canvas = document.createElement("canvas");
+      canvas.width = camVideo.videoWidth;
+      canvas.height = camVideo.videoHeight;
+      canvas.getContext("2d").drawImage(camVideo, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob(blob => {
+        if (!blob) return;
+        closeCamera();
+        pickImage(new File([blob], "photo_" + Date.now() + ".jpg", { type: "image/jpeg" }));
+      }, "image/jpeg", 0.92);
+    }
+
+    camShot.addEventListener("click", takePhoto);
+    el("zyCamClose").addEventListener("click", closeCamera);
+    camModal.addEventListener("click", e => { if (e.target === camModal) closeCamera(); });
+    el("zyCamAlbum").addEventListener("click", () => { closeCamera(); fileInput.click(); });
+    el("zyCamSwitch").addEventListener("click", () => {
+      camFacing = camFacing === "environment" ? "user" : "environment";
+      camTip("正在切换镜头…");
+      openCamera();
+    });
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape" && !camModal.hidden) closeCamera();
+    });
+
     async function send() {
       const text = input.value.trim();
-      if (!text || sending) return;
+      if ((!text && !pendingFile) || sending) return;
+      if (recording) cancelRecord();
       if (!currentId) { await newConv(); }
 
+      const file = pendingFile, preview = pendingUrl;
       sending = true;
       sendBtn.disabled = true;
+      cameraBtn.disabled = true;
       input.value = "";
       autoGrow();
 
       if (!chatInner.querySelector(".zy-msg")) chatInner.innerHTML = "";
-      appendMsg({ role: "user", content: text, time: "刚刚" });
+      appendMsg({ role: "user", content: text, image: preview, time: "刚刚" });
+      resetAttach(false);   // 已发送消息继续用对象地址预览，不在此时释放
       scrollBottom();
 
       const holder = document.createElement("div");
@@ -407,11 +1118,26 @@
       scrollBottom();
 
       try {
-        const r = await api("/" + currentId + "/send/", {
-          method: "POST", body: JSON.stringify({ text: text })
-        });
+        let r;
+        if (file) {
+          const fd = new FormData();
+          fd.append("text", text);
+          fd.append("image", file, file.name || "photo.jpg");
+          const resp = await fetch(API + "/" + currentId + "/send/",
+                                   { method: "POST", body: fd });
+          r = await resp.json();
+        } else {
+          r = await api("/" + currentId + "/send/", {
+            method: "POST", body: JSON.stringify({ text: text })
+          });
+        }
         holder.remove();
         if (r.code === 0) {
+          if (r.data.image && preview) {
+            const sentImg = chatInner.querySelector('.zy-msg-img img[src="' + preview + '"]');
+            if (sentImg) sentImg.src = r.data.image;
+            URL.revokeObjectURL(preview);
+          }
           appendMsg({ role: "assistant", content: r.data.answer, time: "刚刚" });
           el("zyCrumb").textContent = r.data.title || el("zyCrumb").textContent;
           await loadConvs();
@@ -425,6 +1151,7 @@
       scrollBottom();
       sending = false;
       sendBtn.disabled = false;
+      cameraBtn.disabled = false;
       input.focus();
     }
 
@@ -438,6 +1165,177 @@
       if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); }
     });
     sendBtn.addEventListener("click", send);
+
+    /* ---------- 语音输入（录音 → 扣子识别） ---------- */
+    const micBtn = el("zyMic");
+    const inputTip = document.querySelector(".zy-tip");
+    const tipDefault = inputTip.textContent;
+    const ASR_API = "/myApp/api/asr/";
+    let tipTimer = null;
+    let recording = false, recognizing = false, starting = false;
+    let audioCtx = null, mediaStream = null, sourceNode = null, processor = null;
+    let pcmChunks = [], recordStartAt = 0;
+
+    function voiceTip(msg) {
+      inputTip.textContent = msg;
+      inputTip.style.color = "#c0563a";
+      clearTimeout(tipTimer);
+      tipTimer = setTimeout(() => {
+        inputTip.textContent = tipDefault;
+        inputTip.style.color = "";
+      }, 4500);
+    }
+
+    function setRecording(on) {
+      recording = on;
+      micBtn.classList.toggle("listening", on);
+      micBtn.title = on ? "正在录音，再点一次结束" : "语音输入（点击开始/结束）";
+      input.placeholder = on ? "正在录音，再点一次结束…" : "发送消息，Enter 发送 / Shift+Enter 换行";
+    }
+
+    function releaseAudio() {
+      if (processor) { processor.disconnect(); processor.onaudioprocess = null; processor = null; }
+      if (sourceNode) { sourceNode.disconnect(); sourceNode = null; }
+      if (mediaStream) { mediaStream.getTracks().forEach(t => t.stop()); mediaStream = null; }
+      if (audioCtx) { audioCtx.close(); audioCtx = null; }
+    }
+
+    async function startRecord() {
+      if (recording || recognizing || starting || sending) return;
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        voiceTip("当前浏览器不支持录音，请使用 Chrome 或 Edge");
+        return;
+      }
+      starting = true;
+      try {
+        mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch (err) {
+        starting = false;
+        voiceTip("麦克风权限被拒绝，请在浏览器里允许麦克风后重试");
+        return;
+      }
+      starting = false;
+      if (sending) { releaseAudio(); return; }
+
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      sourceNode = audioCtx.createMediaStreamSource(mediaStream);
+      processor = audioCtx.createScriptProcessor(4096, 1, 1);
+      pcmChunks = [];
+      processor.onaudioprocess = ev => {
+        if (recording) pcmChunks.push(new Float32Array(ev.inputBuffer.getChannelData(0)));
+      };
+      sourceNode.connect(processor);
+      processor.connect(audioCtx.destination);
+      recordStartAt = Date.now();
+      setRecording(true);
+      input.focus();
+    }
+
+    function cancelRecord() {
+      if (!recording) return;
+      setRecording(false);
+      releaseAudio();
+      pcmChunks = [];
+    }
+
+    function stopRecord() {
+      if (!recording) return;
+      const seconds = (Date.now() - recordStartAt) / 1000;
+      const rate = audioCtx ? audioCtx.sampleRate : 48000;
+      const chunks = pcmChunks;
+      pcmChunks = [];
+      setRecording(false);
+      releaseAudio();
+      if (seconds < 0.6 || !chunks.length) {
+        voiceTip("说话时间太短，请再说一次");
+        return;
+      }
+      recognize(chunks, rate);
+    }
+
+    function encodeWav(chunks, sampleRate) {
+      let total = 0;
+      chunks.forEach(c => { total += c.length; });
+      const merged = new Float32Array(total);
+      let offset = 0;
+      chunks.forEach(c => { merged.set(c, offset); offset += c.length; });
+
+      const target = 16000;
+      let data = merged;
+      if (sampleRate !== target) {
+        const len = Math.max(1, Math.round(merged.length * target / sampleRate));
+        data = new Float32Array(len);
+        const ratio = sampleRate / target;
+        for (let i = 0; i < len; i++) {
+          const pos = i * ratio, i0 = Math.floor(pos);
+          const i1 = Math.min(i0 + 1, merged.length - 1);
+          const frac = pos - i0;
+          data[i] = merged[i0] * (1 - frac) + merged[i1] * frac;
+        }
+      }
+
+      const buffer = new ArrayBuffer(44 + data.length * 2);
+      const view = new DataView(buffer);
+      const writeStr = (off, s) => {
+        for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i));
+      };
+      writeStr(0, "RIFF");
+      view.setUint32(4, 36 + data.length * 2, true);
+      writeStr(8, "WAVE");
+      writeStr(12, "fmt ");
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, target, true);
+      view.setUint32(28, target * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, "data");
+      view.setUint32(40, data.length * 2, true);
+      let p = 44;
+      for (let i = 0; i < data.length; i++, p += 2) {
+        const s = Math.max(-1, Math.min(1, data[i]));
+        view.setInt16(p, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+      }
+      return new Blob([view], { type: "audio/wav" });
+    }
+
+    async function recognize(chunks, sampleRate) {
+      recognizing = true;
+      micBtn.disabled = true;
+      input.placeholder = "正在识别语音…";
+      try {
+        const fd = new FormData();
+        fd.append("audio", encodeWav(chunks, sampleRate), "voice.wav");
+        const resp = await fetch(ASR_API, { method: "POST", body: fd });
+        const r = await resp.json();
+        if (r.code === 0) {
+          const text = ((r.data || {}).text || "").trim();
+          if (text) {
+            const base = input.value.trim();
+            input.value = base ? base + " " + text : text;
+            input.focus();
+          } else {
+            voiceTip("没有听清，请再说一次");
+          }
+        } else {
+          voiceTip(r.msg || "语音识别失败，请重试");
+        }
+      } catch (e) {
+        voiceTip("语音识别网络异常，请稍后重试");
+      }
+      recognizing = false;
+      micBtn.disabled = false;
+      input.placeholder = "发送消息，Enter 发送 / Shift+Enter 换行";
+      autoGrow();
+    }
+
+    micBtn.addEventListener("click", () => {
+      if (sending || recognizing || starting) return;
+      if (recording) { stopRecord(); return; }
+      startRecord();
+    });
 
     /* ---------- ⋯ 菜单 ---------- */
     let menuTarget = null;
@@ -521,6 +1419,66 @@
     el("zyModalInput").addEventListener("keydown", e => {
       if (e.key === "Enter") el("zyModalOk").click();
     });
+
+    /* ---------- 常见病虫害简览（中栏） ---------- */
+    const pestBtn = el("zyPest"), pestPanel = el("zyPestPop");
+
+    function setPestPanel(open) {
+      pestPanel.classList.toggle("show", open);
+      pestBtn.classList.toggle("active", open);
+    }
+    pestBtn.addEventListener("click", () => {
+      setPestPanel(!pestPanel.classList.contains("show"));
+    });
+    el("zyPestClose").addEventListener("click", () => setPestPanel(false));
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") setPestPanel(false);
+    });
+
+    /* ---------- 拖动分隔条调整栏宽 ---------- */
+    const sideEl = document.querySelector(".zy-side");
+    const splitSide = el("zySplitSide"), splitPest = el("zySplitPest");
+
+    function startResize(e, type) {
+      e.preventDefault();
+      const startX = e.clientX;
+      const startW = type === "side"
+        ? sideEl.getBoundingClientRect().width
+        : pestPanel.getBoundingClientRect().width;
+      const split = type === "side" ? splitSide : splitPest;
+      split.classList.add("zy-active");
+      document.body.classList.add("zy-resizing");
+
+      function move(ev) {
+        const dx = ev.clientX - startX;
+        if (type === "side") {
+          const pestW = pestPanel.classList.contains("show")
+            ? pestPanel.getBoundingClientRect().width : 0;
+          const max = Math.max(200, Math.min(420, window.innerWidth - pestW - 300));
+          const w = Math.max(200, Math.min(max, startW + dx));
+          document.documentElement.style.setProperty("--side-w", w + "px");
+        } else {
+          const sideW = document.body.classList.contains("side-hidden")
+            ? 0 : sideEl.getBoundingClientRect().width;
+          const max = Math.max(320, Math.min(640, window.innerWidth - sideW - 300));
+          const w = Math.max(320, Math.min(max, startW + dx));
+          pestPanel.style.setProperty("--pest-w", w + "px");
+        }
+      }
+
+      function up() {
+        document.removeEventListener("pointermove", move);
+        document.removeEventListener("pointerup", up);
+        document.body.classList.remove("zy-resizing");
+        split.classList.remove("zy-active");
+      }
+
+      document.addEventListener("pointermove", move);
+      document.addEventListener("pointerup", up);
+    }
+
+    splitSide.addEventListener("pointerdown", e => startResize(e, "side"));
+    splitPest.addEventListener("pointerdown", e => startResize(e, "pest"));
 
     /* ---------- 侧栏折叠 ---------- */
     el("zyCollapse").addEventListener("click", () => document.body.classList.toggle("side-hidden"));

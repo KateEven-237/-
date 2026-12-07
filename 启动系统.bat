@@ -14,12 +14,18 @@ if not exist "manage.py" (
   exit /b 1
 )
 
-rem Prefer the bundled virtualenv, then fall back to system Python
-set "PY_EXE=%~dp0venv\Scripts\python.exe"
-if not exist "%PY_EXE%" set "PY_EXE=%~dp0.venv\Scripts\python.exe"
-if not exist "%PY_EXE%" set "PY_EXE=python"
+set "PY_CMD=py -3.8"
+%PY_CMD% -c "import django" >nul 2>nul
+if errorlevel 1 set "PY_CMD=python"
+%PY_CMD% -c "import django" >nul 2>nul
+if errorlevel 1 (
+  echo [ERROR] No usable Python with Django found.
+  echo Install Python 3.8 and run: py -3.8 -m pip install django mysqlclient pandas numpy Pillow wordcloud pyhive thrift
+  pause
+  exit /b 1
+)
 
-if not defined MYSQL_PASSWORD set "MYSQL_PASSWORD=zxcvbnm157"
+if not defined MYSQL_PASSWORD set "MYSQL_PASSWORD=123456"
 
 echo ========================================================
 echo   ZhiYun Smart Agriculture Analysis System
@@ -32,7 +38,7 @@ echo.
 echo Starting web server, please wait...
 echo.
 
-"%PY_EXE%" manage.py runserver 0.0.0.0:8000
+%PY_CMD% manage.py runserver 0.0.0.0:8000
 
 echo.
 echo Server stopped.
