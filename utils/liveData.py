@@ -5,6 +5,7 @@
 没有数据时回退到重点农产品平台写入的 realtime_quote。
 """
 import re
+import time
 from datetime import datetime, timedelta
 
 import json
@@ -12,6 +13,68 @@ import os
 
 import pymysql
 from django.conf import settings
+
+# ---------------------------------------------------------------------------
+# 行情数据的读取来源：
+#   auto  = 优先读 node1 公共库 bigdata.market_quote（多人共享同一批爬虫数据），
+#           连不上时自动退回本机 noveldata，保证离线可用；
+#   local = 只读本机；node1 = 只读公共库。
+#   set QUOTE_SERVING=local 可强制走本机。
+# ---------------------------------------------------------------------------
+SERVING_MODE = os.environ.get("QUOTE_SERVING", "auto").lower()
+_REMOTE_TTL = 300          # 探测结果缓存 5 分钟
+_remote_state = {"ok": None, "at": 0.0}
+
+
+def _local_cfg():
+    db = settings.DATABASES["default"]
+    return {
+        "host": db["HOST"], "port": int(db["PORT"] or 3306),
+        "user": db["USER"], "password": db["PASSWORD"], "database": db["NAME"],
+        "charset": "utf8mb4",
+    }
+
+
+def _remote_cfg():
+    return {
+        "host": os.environ.get("BIGDATA_DB_HOST", "192.168.88.101"),
+        "port": int(os.environ.get("BIGDATA_DB_PORT", 3306)),
+        "user": os.environ.get("BIGDATA_DB_USER", "root"),
+        "password": os.environ.get("BIGDATA_DB_PASSWORD", "root"),
+        "database": os.environ.get("BIGDATA_DB_NAME", "bigdata"),
+        "charset": "utf8mb4",
+    }
+
+
+def _remote_ready():
+    """公共库里是否有 market_quote 且可连（结果缓存 5 分钟）。"""
+    now = time.time()
+    if _remote_state["ok"] is not None and now - _remote_state["at"] < _REMOTE_TTL:
+        return _remote_state["ok"]
+    ok = False
+    try:
+        conn = pymysql.connect(connect_timeout=2, **_remote_cfg())
+        try:
+            with conn.cursor() as cur:
+                cur.execute("SELECT 1 FROM market_quote LIMIT 1")
+                cur.fetchone()
+            ok = True
+        finally:
+            conn.close()
+    except Exception:
+        ok = False
+    _remote_state["ok"] = ok
+    _remote_state["at"] = now
+    return ok
+
+
+def _serving_cfg():
+    if SERVING_MODE == "local":
+        return _local_cfg()
+    if SERVING_MODE == "node1":
+        return _remote_cfg()
+    return _remote_cfg() if _remote_ready() else _local_cfg()
+
 
 # 数据来源的中文名称（表格「来源」列使用）
 SOURCE_LABELS = {
@@ -85,11 +148,9 @@ KEYWORD_CATEGORY = [
 
 
 def _conn():
-    db = settings.DATABASES["default"]
+    cfg = _serving_cfg()
     return pymysql.connect(
-        host=db["HOST"], port=int(db["PORT"]), user=db["USER"], password=db["PASSWORD"],
-        database=db["NAME"], charset="utf8mb4", cursorclass=pymysql.cursors.DictCursor,
-        connect_timeout=5,
+        cursorclass=pymysql.cursors.DictCursor, connect_timeout=5, **cfg
     )
 
 
@@ -149,10 +210,9 @@ def _load_market_quote(limit, source=None, cq=False, date=None):
     except Exception:
         return []
 
+    # node1 的 MySQL 5.7 不支持窗口函数，prev_price/prev_date 由同步脚本预先算好
     inner = ("SELECT product,place,price,unit,change_text,quote_date,url,source,"
-             "first_seen,last_seen,id,"
-             "LAG(price) OVER (PARTITION BY product,place ORDER BY quote_date) AS prev_price,"
-             "LAG(quote_date) OVER (PARTITION BY product,place ORDER BY quote_date) AS prev_date "
+             "first_seen,last_seen,id,prev_price,prev_date "
              "FROM market_quote ")
     outer = "SELECT * FROM (%s) t ORDER BY quote_date DESC, id DESC LIMIT %%s"
 
