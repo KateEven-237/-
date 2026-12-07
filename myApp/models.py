@@ -35,6 +35,7 @@ class ChatMessage(models.Model):
                              related_name="messages", db_index=True)
     role = models.CharField("角色", max_length=16, default="user")   # user / assistant
     content = models.TextField("内容", default="")
+    image = models.CharField("图片地址", max_length=255, default="", blank=True)
     created_at = models.DateTimeField("时间", auto_now_add=True, db_index=True)
 
     class Meta:
