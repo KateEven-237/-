@@ -90,6 +90,45 @@ def transcribe(audio_bytes, filename="voice.wav", content_type="audio/wav"):
     return str((data.get("data") or {}).get("text") or "").strip()
 
 
+def synthesize(text, voice_id, fmt="mp3", speed=1.0):
+    """语音合成，返回音频二进制（mp3）。"""
+    r = _session.post(BASE + "/v1/audio/speech", headers=HEADERS,
+                      json={"input": text, "voice_id": str(voice_id),
+                            "response_format": fmt, "speed": speed},
+                      timeout=90)
+    if r.status_code != 200 or "audio" not in (r.headers.get("Content-Type") or ""):
+        raise RuntimeError("语音合成失败: %s" % r.text[:200])
+    return r.content
+
+
+_bot_voice = {"id": "", "ts": 0.0}
+
+
+def get_bot_voice():
+    """读取智能体在扣子平台配置的音色，缓存 10 分钟。"""
+    now = time.time()
+    if _bot_voice["id"] and now - _bot_voice["ts"] < 600:
+        return _bot_voice["id"]
+    try:
+        r = _session.get(BASE + "/v1/bots/%s" % BOT_ID,
+                         headers={"Authorization": "Bearer " + TOKEN},
+                         params={"is_published": "true"}, timeout=15)
+        infos = ((r.json().get("data") or {}).get("voice_info_list") or [])
+        voice_id = ""
+        for item in infos:
+            if item.get("voice_id"):
+                voice_id = str(item["voice_id"])
+                if item.get("language_code") in ("zh", "", None):
+                    break
+        if voice_id:
+            _bot_voice.update(id=voice_id, ts=now)
+            return voice_id
+    except Exception:  # noqa: BLE001
+        pass
+    # 兜底：智能体当前使用的音色
+    return _bot_voice["id"] or "7426720361732931593"
+
+
 def _retrieve(chat_id, conv_id):
     r = _session.get(BASE + "/v3/chat/retrieve", headers=HEADERS,
                      params={"chat_id": chat_id, "conversation_id": conv_id}, timeout=30)

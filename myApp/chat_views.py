@@ -6,7 +6,7 @@ import time
 import uuid
 
 from django.conf import settings
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from PIL import Image, ImageOps
 
@@ -203,3 +203,23 @@ def asr(request):
     except Exception as e:  # noqa: BLE001
         return JsonResponse({"code": 500, "msg": "语音识别失败：%s" % str(e)[:60]})
     return JsonResponse({"code": 0, "data": {"text": text}})
+
+
+@csrf_exempt
+def tts(request):
+    """把一段回答合成为语音，返回 mp3 二进制。使用智能体在扣子平台配置的音色。"""
+    if request.method != "POST":
+        return JsonResponse({"code": 405, "msg": "仅支持 POST"})
+    data = _json(request)
+    text = (data.get("text") or "").strip()
+    if not text:
+        return JsonResponse({"code": 400, "msg": "没有可播报的内容"})
+    if len(text.encode("utf-8")) > 1024:
+        return JsonResponse({"code": 400, "msg": "这段文字太长，请分段播报"})
+    try:
+        audio = coze_client.synthesize(text, coze_client.get_bot_voice())
+    except Exception as e:  # noqa: BLE001
+        return JsonResponse({"code": 500, "msg": "语音合成失败：%s" % str(e)[:60]})
+    resp = HttpResponse(audio, content_type="audio/mpeg")
+    resp["Cache-Control"] = "no-store"
+    return resp
