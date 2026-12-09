@@ -47,8 +47,22 @@ SPARK_ENV = (
 )
 
 
+def _writable_path(path):
+    """目标文件被 Excel/WPS 占用时，自动换一个文件名，避免整条流程中断。"""
+    try:
+        with open(path, "a"):
+            pass
+        return path
+    except PermissionError:
+        stem, ext = os.path.splitext(path)
+        alt = "%s_%s%s" % (stem, datetime.now().strftime("%H%M%S"), ext)
+        print("      ⚠ %s 被占用（可能正在 Excel/WPS 里打开），改用 %s"
+              % (os.path.basename(path), os.path.basename(alt)))
+        return alt
+
+
 def export_csv(path):
-    """导出 Spark 需要的 7 列行情 CSV。"""
+    """导出 Spark 需要的 7 列行情 CSV。返回 (行数, 实际写入路径)。"""
     conn = pymysql.connect(**DB)
     with conn.cursor() as cur:
         cur.execute("""
@@ -62,8 +76,9 @@ def export_csv(path):
         rows = cur.fetchall()
     conn.close()
     if not rows:
-        return 0
+        return 0, path
 
+    path = _writable_path(path)
     import csv
     with open(path, "w", encoding="utf-8", newline="") as f:
         w = csv.writer(f)
@@ -74,7 +89,7 @@ def export_csv(path):
                         unit or "元/斤", qdate.strftime("%Y-%m-%d"), source])
     print("[1/5] 导出完成：%d 行，%.0f KB -> %s"
           % (len(rows), os.path.getsize(path) / 1024.0, path))
-    return len(rows)
+    return len(rows), path
 
 
 def upload(local_csv):
@@ -153,7 +168,8 @@ def main():
             print("文件里没有数据行")
             return
     else:
-        n = export_csv(args.out)
+        n, actual = export_csv(args.out)
+        args.out = actual
         if n == 0:
             print("没有可导出的数据")
             return
