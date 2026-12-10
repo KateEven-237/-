@@ -9,6 +9,7 @@
 import argparse
 import os
 import sys
+import time
 from datetime import datetime
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -96,6 +97,10 @@ def upload(local_csv):
     client = paramiko.SSHClient()
     client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
     client.connect(HOST, PORT, USER, PWD, timeout=15)
+def upload(local_csv, use_hdfs=True):
+    client = paramiko.SSHClient()
+    client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+    client.connect(HOST, PORT, USER, PWD, timeout=15)
     sftp = client.open_sftp()
     sftp.put(local_csv, REMOTE_CSV)
     sftp.put(LOCAL_JOB, REMOTE_DIR + "/sparkMarket.py")
@@ -107,6 +112,11 @@ def upload(local_csv):
         % (REMOTE_CSV, REMOTE_DIR + "/sparkMarket.py", REMOTE_CSV), timeout=60)
     print("      " + out.read().decode("utf-8", "replace").strip())
 
+    if not use_hdfs:
+        print("[3/5] 跳过 HDFS 写入（--fast 模式，Spark 直接读本地文件）")
+        client.close()
+        return
+
     _, out, err = client.exec_command(
         "su - hadoop -c 'hdfs dfs -put -f %s %s && hdfs dfs -ls -h %s'"
         % (REMOTE_CSV, HDFS_CSV, HDFS_CSV), timeout=300)
@@ -117,17 +127,21 @@ def upload(local_csv):
     client.close()
 
 
-def run_spark():
+def run_spark(use_hdfs=True):
     client = paramiko.SSHClient()
     client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
     client.connect(HOST, PORT, USER, PWD, timeout=15)
 
+    # --fast 时让作业直接读 node1 本地 CSV，省一次 HDFS 读取
+    env_extra = "" if use_hdfs else \
+        "export MARKET_CSV=file://%s; " % REMOTE_CSV
+
     # 用 timeout 包一层：Spark 偶尔在写完表后卡在退出阶段，
     # 只要日志里出现「全部完成」就算成功，不让调用方干等。
     log = "/tmp/sparkMarket.log"
-    cmd = ("su - hadoop -c '%scd %s && timeout %d spark-submit --master local[2] "
+    cmd = ("su - hadoop -c '%s%scd %s && timeout %d spark-submit --master local[1] "
            "--driver-memory 1500m sparkMarket.py > %s 2>&1; echo EXIT=$?; tail -25 %s'"
-           % (SPARK_ENV, REMOTE_DIR, SPARK_TIMEOUT, log, log))
+           % (SPARK_ENV, env_extra, REMOTE_DIR, SPARK_TIMEOUT, log, log))
     print("[4/5] 运行 sparkMarket.py（通常 1~2 分钟，最多等 %d 秒）…" % SPARK_TIMEOUT)
     _, out, _ = client.exec_command(cmd, timeout=SPARK_TIMEOUT + 120)
     text = out.read().decode("utf-8", "replace")
@@ -154,7 +168,14 @@ def main():
     ap.add_argument("--out", default=os.path.join(ROOT, "spark", "tempData_market.csv"))
     ap.add_argument("--input", metavar="CSV",
                     help="直接用指定 CSV 上传（跳过从数据库导出），用于上传手工修改的文件")
+    ap.add_argument("--fast", action="store_true",
+                    help="跳过 HDFS 写入，Spark 直接读 node1 本地 CSV（更快）")
     args = ap.parse_args()
+
+    T0 = time.time()
+
+    def el():
+        return "%.1fs" % (time.time() - T0)
 
     if args.input:
         if not os.path.isfile(args.input):
@@ -163,7 +184,7 @@ def main():
         args.out = args.input
         with open(args.input, encoding="utf-8-sig") as f:
             n = max(0, sum(1 for _ in f) - 1)
-        print("[1/5] 使用指定文件：%s（%d 行，跳过数据库导出）" % (args.input, n))
+        print("[1/5] 使用指定文件：%s（%d 行，跳过数据库导出）　累计 %s" % (args.input, n, el()))
         if n == 0:
             print("文件里没有数据行")
             return
@@ -173,15 +194,17 @@ def main():
         if n == 0:
             print("没有可导出的数据")
             return
+        print("      累计 %s" % el())
     if args.dry_run:
         print("dry-run：未上传")
         return
-    upload(args.out)
+    upload(args.out, use_hdfs=not args.fast)
+    print("      累计 %s" % el())
     if args.skip_spark:
         print("--skip-spark：未运行作业")
         return
-    run_spark()
-    print("\n完成：%s" % datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+    run_spark(use_hdfs=not args.fast)
+    print("\n完成：%s（总耗时 %s）" % (datetime.now().strftime("%Y-%m-%d %H:%M:%S"), el()))
 
 
 if __name__ == "__main__":
