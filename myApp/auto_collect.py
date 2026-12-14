@@ -170,13 +170,22 @@ def collect_cnhnb_cq(reason):
     return new
 
 
+def sync_quote_serving(reason):
+    """把本机行情同步到 node1 公共库，让所有人的行情列表读到同一批数据。"""
+    _log("开始同步行情到公共库（%s）" % reason)
+    _run([sys.executable, "-u", "tools/add_prev_columns.py"], 300)
+    _run([sys.executable, "-u", "tools/sync_quote_to_node1.py"], 600)
+    _log("行情同步到公共库完成")
+
+
 def collect_round(reason):
-    """跑一轮：三个价格来源 + 逐笔真实成交 + 成交额汇总。"""
+    """跑一轮：三个价格来源 + 逐笔真实成交 + 成交额汇总 + 同步公共库。"""
     collect_cqnync(reason)
     collect_pfsc(reason)
     collect_cnhnb_cq(reason)
     collect_orders(reason)
     collect_volume(reason)
+    sync_quote_serving(reason)
     return _db_max_date()
 
 
