@@ -10,6 +10,8 @@ import requests
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 
+from myApp import coze_client
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FC_PATH = os.path.join(ROOT, "localData", "json", "forecasts.json")
 REC_PATH = os.path.join(ROOT, "localData", "json", "recommendations.json")
@@ -355,6 +357,20 @@ def _clean_reply(text):
     return text.strip()
 
 
+def _agent_reply(username, msg, conv_id):
+    """深度思考：直接调用扣子智能体，返回 (回复, 会话 id, 错误信息)。"""
+    user_key = "zhiyun-mascot-%s" % (username or "guest")
+    try:
+        if not conv_id:
+            conv_id = coze_client.create_conversation(user_key)
+        answer, conv_id2, _reasoning = coze_client.ask(
+            conv_id, msg, user_key, timeout=90)
+    except Exception as exc:  # noqa: BLE001
+        return "", conv_id, str(exc)[:200]
+    answer = _clean_reply(answer)
+    return answer, (conv_id2 or conv_id), ("" if answer else "智能体没有返回内容")
+
+
 @csrf_exempt
 def mascot_chat_api(request):
     if not request.session.get("username"):
@@ -362,9 +378,6 @@ def mascot_chat_api(request):
                             json_dumps_params={"ensure_ascii": False})
     if request.method != "POST":
         return JsonResponse({"ok": False, "error": "仅支持 POST 请求"},
-                            json_dumps_params={"ensure_ascii": False})
-    if not ARK_KEY:
-        return JsonResponse({"ok": False, "error": "这台电脑没有配置 AI Key：请把 Key 写入 localData/ark_api_key.txt，或设置环境变量 ARK_API_KEY 后重启项目"},
                             json_dumps_params={"ensure_ascii": False})
 
     try:
@@ -376,6 +389,21 @@ def mascot_chat_api(request):
     msg = str(body.get("message") or "").strip()[:MAX_MSG]
     if not msg:
         return JsonResponse({"ok": False, "error": "先说点什么吧"},
+                            json_dumps_params={"ensure_ascii": False})
+
+    # 深度思考：直接调扣子智能体；失败时回落到豆包，保证有回答
+    if body.get("deep"):
+        reply, conv_id, err = _agent_reply(
+            request.session.get("username"), msg,
+            str(body.get("conversation_id") or "").strip())
+        if reply:
+            return JsonResponse({"ok": True, "reply": reply, "engine": "coze",
+                                 "conversation_id": conv_id},
+                                json_dumps_params={"ensure_ascii": False})
+        print("[mascot] 智能体调用失败，回落豆包：%s" % err, flush=True)
+
+    if not ARK_KEY:
+        return JsonResponse({"ok": False, "error": "这台电脑没有配置 AI Key：请把 Key 写入 localData/ark_api_key.txt，或设置环境变量 ARK_API_KEY 后重启项目"},
                             json_dumps_params={"ensure_ascii": False})
 
     history = []
@@ -424,5 +452,5 @@ def mascot_chat_api(request):
         return JsonResponse({"ok": False, "error": "AI 没返回内容，再问一次试试"},
                             json_dumps_params={"ensure_ascii": False})
 
-    return JsonResponse({"ok": True, "reply": reply},
+    return JsonResponse({"ok": True, "reply": reply, "engine": "doubao"},
                         json_dumps_params={"ensure_ascii": False})

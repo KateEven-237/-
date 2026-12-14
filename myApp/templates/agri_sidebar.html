@@ -274,9 +274,29 @@
     .zy-msg.me { align-self: flex-end; background: #2e7d32; color: #fff; border-bottom-right-radius: 4px; }
     .zy-msg.typing { color: #8aa294; }
     .zy-chat-foot {
-        flex: 0 0 auto; display: flex; gap: 8px; padding: 10px;
+        flex: 0 0 auto; display: flex; flex-direction: column; gap: 8px; padding: 10px;
         background: #fff; border-top: 1px solid #e3f1e6;
     }
+    /* 回答模式选择器：快速回答 / 深度思考 */
+    .zy-chat-modes { display: flex; align-items: center; gap: 6px; }
+    .zy-chat-foot .zy-mode-btn {
+        height: 24px; padding: 0 10px; border: 1px solid #d7ebdb; border-radius: 999px;
+        background: #f1f7f2; color: #4b6b59; font-size: 12px; line-height: 1; cursor: pointer;
+        transition: background .15s ease, color .15s ease, border-color .15s ease;
+    }
+    .zy-chat-foot .zy-mode-btn:hover { border-color: #8bc34a; color: #1b5e20; }
+    .zy-chat-foot .zy-mode-btn.active {
+        background: #2e7d32; border-color: #2e7d32; color: #fff;
+    }
+    .zy-chat-foot .zy-mode-btn.zy-mode-deep.active {
+        background: #1b5e20; border-color: #1b5e20;
+        box-shadow: 0 0 0 3px rgba(27, 94, 32, .12);
+    }
+    .zy-mode-hint {
+        margin-left: auto; font-size: 11px; color: #93a79b;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .zy-chat-inputrow { display: flex; gap: 8px; }
     .zy-chat-foot input {
         flex: 1; min-width: 0; height: 34px; padding: 0 10px;
         border: 1px solid #d9e6dc; border-radius: 9px;
@@ -414,11 +434,18 @@
         </div>
         <div class="zy-chat-body" id="zyChatBody"></div>
         <div class="zy-chat-foot">
-            <button type="button" class="zy-chat-mic" id="zyChatMic" title="语音输入（点击开始/结束）" aria-label="语音输入">
-                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V22h2v-3.08A7 7 0 0 0 19 12h-2z"/></svg>
-            </button>
-            <input type="text" id="zyChatInput" maxlength="500" placeholder="问问行情、销量或预测…" autocomplete="off">
-            <button type="button" id="zyChatSend">发送</button>
+            <div class="zy-chat-modes" role="group" aria-label="回答模式">
+                <button type="button" class="zy-mode-btn active" data-mode="fast" title="豆包快速回答，直接读平台数据">快速回答</button>
+                <button type="button" class="zy-mode-btn zy-mode-deep" data-mode="deep" title="调用知耘智能体深度思考，回答更全面">深度思考</button>
+                <span class="zy-mode-hint" id="zyChatModeHint">平台数据秒答</span>
+            </div>
+            <div class="zy-chat-inputrow">
+                <button type="button" class="zy-chat-mic" id="zyChatMic" title="语音输入（点击开始/结束）" aria-label="语音输入">
+                    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V22h2v-3.08A7 7 0 0 0 19 12h-2z"/></svg>
+                </button>
+                <input type="text" id="zyChatInput" maxlength="500" placeholder="问问行情、销量或预测…" autocomplete="off">
+                <button type="button" id="zyChatSend">发送</button>
+            </div>
         </div>
         <div class="zy-chat-history" id="zyChatHistoryPanel">
             <div class="zy-chat-history-head">
@@ -735,6 +762,39 @@
     var historyCloseBtn = document.getElementById('zyHistoryClose');
     var chatBusy = false;
 
+    // ---------- 回答模式：快速回答 / 深度思考 ----------
+    var MODE_KEY = 'zy_mascot_mode_v1';
+    var modeBtns = document.querySelectorAll('.zy-mode-btn');
+    var modeHint = document.getElementById('zyChatModeHint');
+    var chatMode = 'fast';
+    try {
+        if (localStorage.getItem(MODE_KEY) === 'deep') { chatMode = 'deep'; }
+    } catch (e) { /* 忽略隐私模式限制 */ }
+
+    function applyMode() {
+        for (var i = 0; i < modeBtns.length; i++) {
+            modeBtns[i].classList.toggle('active', modeBtns[i].getAttribute('data-mode') === chatMode);
+        }
+        if (modeHint) {
+            modeHint.textContent = chatMode === 'deep' ? '智能体深度思考' : '平台数据秒答';
+        }
+        if (chatInput) {
+            chatInput.placeholder = chatMode === 'deep'
+                ? '深度思考：问复杂问题或要完整分析…'
+                : '问问行情、销量或预测…';
+        }
+    }
+
+    for (var bi = 0; bi < modeBtns.length; bi++) {
+        modeBtns[bi].addEventListener('click', function () {
+            chatMode = this.getAttribute('data-mode') === 'deep' ? 'deep' : 'fast';
+            try { localStorage.setItem(MODE_KEY, chatMode); } catch (e) { /* 忽略 */ }
+            applyMode();
+            if (chatInput) { chatInput.focus(); }
+        });
+    }
+    applyMode();
+
     var CHAT_KEY = 'zy_mascot_chats_v1_{{ request.session.username|default:""|escapejs }}';
     var chats = [];
     var activeChatId = null;
@@ -745,6 +805,7 @@
             title: '新对话',
             createdAt: Date.now(),
             updatedAt: Date.now(),
+            agentConvId: '',
             messages: []
         };
     }
@@ -955,23 +1016,32 @@
         saveChats();
         addChatMsg('me', text);
 
-        var thinking = addChatMsg('bot', '农蛙正在想…', true);
+        var thinking = addChatMsg('bot', chatMode === 'deep' ? '农蛙正在深度思考…' : '农蛙正在想…', true);
         chatBusy = true;
         chatSend.disabled = true;
         playAction(MOVE_ACTIONS[1]);  // 说话动画，等回答时先动起来
 
-        var history = c.messages.slice(-7, -1).map(function (m) {
-            return { role: m.role, content: m.content };
-        });
+        var payload = { message: text };
+        if (chatMode === 'deep') {
+            // 深度思考：交给扣子智能体，用会话 id 维持多轮上下文
+            payload.deep = true;
+            payload.conversation_id = c.agentConvId || '';
+        } else {
+            var history = c.messages.slice(-7, -1).map(function (m) {
+                return { role: m.role, content: m.content };
+            });
+            payload.history = history;
+        }
         fetch('/myApp/api/mascot-chat/', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ message: text, history: history })
+            body: JSON.stringify(payload)
         }).then(function (r) {
             return r.json();
         }).then(function (d) {
             if (thinking && thinking.parentNode) { thinking.parentNode.removeChild(thinking); }
             if (d && d.ok && d.reply) {
+                if (d.conversation_id) { c.agentConvId = d.conversation_id; }
                 c.messages.push({ role: 'assistant', content: d.reply });
                 c.updatedAt = Date.now();
                 saveChats();

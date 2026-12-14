@@ -6,10 +6,10 @@ echo ========================================
 echo.
 
 echo [1/2] 启动Django服务器（单进程，无自动重载）...
-REM 如需修改订阅的硬件主题，可设置环境变量 MQTT_ALLOWED_TOPICS，例如：
-REM set MQTT_ALLOWED_TOPICS=sub555554
+REM 硬件主题已在固件固定为 sub131562（FIXED_TOPIC_SUFFIX），服务端默认精确匹配该主题
+REM 如需改用其他主题，两边必须同时修改：固件宏 + 环境变量 MQTT_ALLOWED_TOPICS
 REM 如需静默控制台输出，设置 MQTT_SILENT=1
-start "Django服务器" cmd /k "set MQTT_ALLOWED_TOPICS=sub555554 && set MQTT_SILENT=1 && python manage.py runserver 0.0.0.0:8000 --noreload"
+start "Django服务器" cmd /k "set MQTT_SILENT=1 && python manage.py runserver 0.0.0.0:8000 --noreload"
 timeout /t 3 /nobreak >nul
 
 echo [2/2] MQTT数据接收服务已由Django自动启动...

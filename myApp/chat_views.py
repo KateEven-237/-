@@ -6,7 +6,8 @@ import time
 import uuid
 
 from django.conf import settings
-from django.http import HttpResponse, JsonResponse
+from django.http import HttpResponse, JsonResponse, StreamingHttpResponse
+from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from PIL import Image, ImageOps
 
@@ -71,7 +72,7 @@ def conv_list(request):
         {
             "id": c.id,
             "title": c.title or "新对话",
-            "updated_at": c.updated_at.strftime("%Y-%m-%d %H:%M:%S"),
+            "updated_at": timezone.localtime(c.updated_at).strftime("%Y-%m-%d %H:%M:%S"),
         } for c in qs
     ]})
 
@@ -118,7 +119,7 @@ def conv_messages(request, cid):
         "title": c.title or "新对话",
         "messages": [
             {"role": m.role, "content": m.content, "image": m.image,
-             "time": m.created_at.strftime("%H:%M")}
+             "time": timezone.localtime(m.created_at).strftime("%H:%M")}
             for m in c.messages.all()
         ],
     }})
@@ -186,6 +187,95 @@ def conv_send(request, cid):
         "image": image_url,
         "conv_id": c.id,
     }})
+
+
+def _sse(event, payload):
+    """格式化一条 SSE 消息（event + JSON data）。"""
+    return "event: %s\ndata: %s\n\n" % (event, json.dumps(payload, ensure_ascii=False))
+
+
+@csrf_exempt
+def conv_send_stream(request, cid):
+    """流式发送：边生成边返回，前端不再空等整段回答。"""
+    c = _owned(request, cid)
+    if not c:
+        return JsonResponse({"code": 404, "msg": "会话不存在"})
+
+    if request.content_type and request.content_type.startswith("multipart/form-data"):
+        text = (request.POST.get("text") or "").strip()
+        upload = request.FILES.get("image")
+    else:
+        text = (_json(request).get("text") or "").strip()
+        upload = None
+
+    if not text and not upload:
+        return JsonResponse({"code": 400, "msg": "内容不能为空"})
+
+    image_url, image_id = "", ""
+    if upload:
+        try:
+            image_url, abs_path = _save_image(upload)
+            image_id = coze_client.upload_image(abs_path)
+        except ValueError as e:
+            return JsonResponse({"code": 400, "msg": str(e)})
+        except Exception as e:  # noqa: BLE001
+            return JsonResponse({"code": 500, "msg": "图片上传失败：%s" % str(e)[:60]})
+
+    ChatMessage.objects.create(conv=c, role="user", content=text, image=image_url)
+    user_key = "zhiyun-u%s" % _uid(request)
+
+    def gen():
+        answer, title = "", c.title
+        yield _sse("status", {"text": "正在思考…"})
+        try:
+            conv_id = c.coze_conv_id
+            if not conv_id:
+                conv_id = coze_client.create_conversation(user_key)
+                c.coze_conv_id = conv_id
+                c.save(update_fields=["coze_conv_id"])
+
+            for ev in coze_client.ask_stream(conv_id, text, user_key, image_id=image_id):
+                kind = ev.get("type")
+                if kind == "chat":
+                    new_id = ev.get("conversation_id")
+                    if new_id and new_id != c.coze_conv_id:
+                        c.coze_conv_id = new_id
+                        c.save(update_fields=["coze_conv_id"])
+                elif kind == "reasoning":
+                    yield _sse("reason", {"text": ev["text"]})
+                elif kind == "answer":
+                    answer += ev["text"]
+                    yield _sse("delta", {"text": ev["text"]})
+                elif kind == "tool":
+                    stage = "正在调用数据工具…" if ev.get("state") == "start" else "正在整理结果…"
+                    yield _sse("status", {"text": stage})
+                elif kind == "error":
+                    answer = "抱歉，这次没能拿到回答（%s）。请稍后再问一次。" % ev["message"][:80]
+                    yield _sse("error", {"message": answer})
+                elif kind == "done" and not answer and ev.get("answer"):
+                    answer = ev["answer"]
+                    yield _sse("delta", {"text": answer})
+        except Exception as e:  # noqa: BLE001
+            if not answer:
+                answer = "抱歉，这次没能拿到回答（%s）。请稍后再问一次。" % str(e)[:80]
+            yield _sse("error", {"message": answer})
+        finally:
+            if not answer:
+                answer = "抱歉，我没有生成有效回答，请换个说法再试一次。"
+            try:
+                ChatMessage.objects.create(conv=c, role="assistant", content=answer)
+                if title in ("", "新对话"):
+                    title = text[:24] if text else "图片识别"
+                    c.title = title
+                c.save(update_fields=["title", "updated_at"])
+            except Exception:  # noqa: BLE001
+                pass
+            yield _sse("done", {"answer": answer, "title": title, "conv_id": c.id})
+
+    resp = StreamingHttpResponse(gen(), content_type="text/event-stream; charset=utf-8")
+    resp["Cache-Control"] = "no-cache"
+    resp["X-Accel-Buffering"] = "no"
+    return resp
 
 
 @csrf_exempt

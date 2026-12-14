@@ -52,6 +52,7 @@ urlpatterns = [
     path('api/conv/new/', chat_views.conv_new, name='conv_new'),
     path('api/conv/<int:cid>/messages/', chat_views.conv_messages, name='conv_messages'),
     path('api/conv/<int:cid>/send/', chat_views.conv_send, name='conv_send'),
+    path('api/conv/<int:cid>/stream/', chat_views.conv_send_stream, name='conv_send_stream'),
     path('api/conv/<int:cid>/rename/', chat_views.conv_rename, name='conv_rename'),
     path('api/conv/<int:cid>/delete/', chat_views.conv_delete, name='conv_delete'),
     path('api/asr/', chat_views.asr, name='chat_asr'),

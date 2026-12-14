@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>知耘 AI 助手</title>
+  <title>知耘农蛙AI助手</title>
   <style>
     * { box-sizing: border-box; }
     html, body {
@@ -38,10 +38,12 @@
     }
     .zy-home:hover { background: #f3f5f7; color: #1f2328; border-color: #d9dde2; }
 
-    .zy-brand { display: flex; align-items: center; gap: 9px; padding: 0 6px 14px; }
-    .zy-brand img { width: 26px; height: 26px; border-radius: 8px; object-fit: contain; }
-    .zy-brand b { font-size: 15px; font-weight: 700; color: #14261a; white-space: nowrap; }
-    .zy-brand i { font-style: normal; font-size: 11px; color: #a4abb3; }
+    .zy-brand { display: flex; align-items: center; gap: 8px; padding: 0 4px 14px; }
+    .zy-brand img { width: 52px; height: 52px; border-radius: 16px; object-fit: contain; }
+    .zy-brand b {
+      display: block; font-size: 30px; line-height: 1.15; letter-spacing: -.5px;
+      font-weight: 700; color: #14261a; white-space: nowrap;
+    }
 
     .zy-pest {
       display: flex; align-items: center; justify-content: center; gap: 6px;
@@ -338,11 +340,19 @@
     }
 
     /* 空状态 */
-    .zy-welcome { text-align: center; padding: 60px 20px 0; }
-    .zy-welcome .ic {
-      width: 56px; height: 56px; border-radius: 18px; margin: 0 auto 16px;
-      background: #eaf5ee; color: #1f7a4d; display: flex; align-items: center;
-      justify-content: center; font-size: 24px;
+    .zy-welcome { text-align: center; padding: 40px 20px 0; }
+    .zy-welcome-mascot {
+      display: block; width: 148px; height: 148px; margin: 0 auto 12px;
+      object-fit: contain;
+      filter: drop-shadow(0 16px 26px rgba(31, 122, 77, .18));
+      animation: zyMascotFloat 3.6s ease-in-out infinite;
+    }
+    @keyframes zyMascotFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-7px); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .zy-welcome-mascot { animation: none; }
     }
     .zy-welcome h2 { font-size: 20px; margin: 0 0 8px; color: #14261a; }
     .zy-welcome p { font-size: 13.5px; color: #8a9199; margin: 0 0 22px; }
@@ -422,6 +432,13 @@
       font-size: 11.5px; color: #b3bac1; }
 
     /* 等待动画 */
+    .zy-stage { font-size: 12px; color: #98a1a9; margin-bottom: 4px; }
+    .zy-think {
+      font-size: 12px; line-height: 1.6; color: #a9b2b9; white-space: pre-wrap;
+      word-break: break-word; border-left: 2px solid #e4ece7; padding-left: 8px;
+      margin-bottom: 8px; max-height: 72px; overflow: hidden;
+    }
+    .zy-think[hidden] { display: none; }
     .zy-dots-anim { display: inline-flex; gap: 4px; align-items: center; padding: 4px 0; }
     .zy-dots-anim i {
       width: 6px; height: 6px; border-radius: 50%; background: #b8c0c8;
@@ -566,8 +583,8 @@
       <a class="zy-home" href="/myApp/home/">← 返回首页</a>
     </div>
     <div class="zy-brand">
-      <img src="/static/assets/images/zhiyunlogo2.png" alt="知耘">
-      <div><b>知耘 AI</b> <i>助手</i></div>
+      <img src="/static/assets/images/zhiyunlogo2.png" alt="知耘农蛙AI">
+      <div><b>知耘农蛙AI</b></div>
     </div>
     <button class="zy-pest" id="zyPest">🌿 常见病虫害简览</button>
     <button class="zy-new" id="zyNew">＋ 开启新对话</button>
@@ -938,8 +955,8 @@
     function renderWelcome() {
       chatInner.innerHTML =
         '<div class="zy-welcome">' +
-        '<div class="ic">🌱</div>' +
-        '<h2>你好，我是知耘 AI 助手</h2>' +
+        '<img class="zy-welcome-mascot" src="/static/assets/images/mascot_farmer.png" alt="知耘农蛙">' +
+        '<h2>你好，我是知耘农蛙AI助手</h2>' +
         '<p>可以问我种什么、怎么种、种多少，也能查实时的田间环境数据</p>' +
         '<div class="zy-chips">' +
         '<span class="zy-chip">现在环境数据是多少</span>' +
@@ -1024,6 +1041,39 @@
     cameraBtn.addEventListener("click", () => { if (!sending) openCamera(); });
     fileInput.addEventListener("change", () => pickImage(fileInput.files[0]));
     el("zyAttachDel").addEventListener("click", () => resetAttach(true));
+
+    /* 支持直接粘贴剪贴板里的图片，和文字一起发送 */
+    function pastedImage(data) {
+      let file = null, count = 0;
+      for (const item of data.items || []) {
+        if (item.kind !== "file" || !/^image\//i.test(item.type || "")) continue;
+        const f = item.getAsFile();
+        if (!f) continue;
+        count++;
+        if (!file) file = f;
+      }
+      return { file: file, count: count };
+    }
+
+    input.addEventListener("paste", handlePasteImage);
+    document.addEventListener("paste", e => {
+      if (e.defaultPrevented) return;
+      const t = e.target;
+      if (!t || t === input || t.tagName === "INPUT" || t.tagName === "TEXTAREA") return;
+      handlePasteImage(e);
+    });
+
+    function handlePasteImage(e) {
+      if (sending) return;
+      const data = e.clipboardData;
+      if (!data) return;
+      const got = pastedImage(data);
+      if (!got.file) return;          // 普通文字粘贴走默认行为
+      e.preventDefault();
+      pickImage(got.file);
+      voiceTip(got.count > 1 ? "一次只能发送一张图片，已选第一张" : "已粘贴图片，可继续输入文字一起发送");
+    }
+
     chatInner.addEventListener("click", e => {
       const img = e.target.closest(".zy-msg-img img");
       if (img && img.src) window.open(img.src, "_blank");
@@ -1244,6 +1294,131 @@
       if (txEl) prefetchSpeech(txEl.textContent);
     });
 
+    /* ---------- 流式渲染：思考/调用状态 + 逐字显示 ---------- */
+    function bubbleParts(holder) {
+      const bd = holder.querySelector(".bd");
+      return {
+        bd: bd,
+        think: bd.querySelector(".zy-think"),
+        stage: bd.querySelector(".zy-stage"),
+        dots: bd.querySelector(".zy-dots-anim")
+      };
+    }
+
+    function finishBubble(holder, answer) {
+      const parts = bubbleParts(holder);
+      if (parts.dots) parts.dots.remove();
+      if (parts.stage) parts.stage.remove();
+      if (parts.think) parts.think.remove();
+      let tx = parts.bd.querySelector(".tx");
+      if (!tx) {
+        tx = document.createElement("div");
+        tx.className = "tx";
+        parts.bd.appendChild(tx);
+      }
+      if (!tx.textContent.trim()) {
+        tx.textContent = answer || "抱歉，我没有生成有效回答，请换个说法再试一次。";
+      }
+      if (!parts.bd.querySelector(".time")) {
+        const time = document.createElement("div");
+        time.className = "time";
+        time.innerHTML = '<button type="button" class="zy-play" title="用扣子平台音色播报这条回答">播报</button><span>刚刚</span>';
+        parts.bd.appendChild(time);
+      }
+      scrollBottom();
+      prefetchSpeech(tx.textContent);
+      return tx.textContent;
+    }
+
+    async function streamSend(text, holder) {
+      const resp = await fetch(API + "/" + currentId + "/stream/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: text })
+      });
+      if (!resp.ok) throw new Error("服务异常（HTTP " + resp.status + "），请稍后重试。");
+      if (!resp.body) throw new Error("当前浏览器不支持流式输出，请更换 Chrome / Edge。");
+
+      // 兼容后端未升级/被网关改写的情况：退回一次性返回
+      if ((resp.headers.get("Content-Type") || "").indexOf("text/event-stream") < 0) {
+        const r = await readJson(resp);
+        holder.remove();
+        if (r.code !== 0) throw new Error(r.msg || "请求失败");
+        appendMsg({ role: "assistant", content: r.data.answer, time: "刚刚" });
+        prefetchSpeech(r.data.answer);
+        el("zyCrumb").textContent = r.data.title || el("zyCrumb").textContent;
+        await loadConvs();
+        return;
+      }
+
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder("utf-8");
+      const parts = bubbleParts(holder);
+      let buf = "", evt = "", answer = "", title = "", txEl = null, raf = 0;
+
+      const scheduleScroll = () => {
+        if (raf) return;
+        raf = requestAnimationFrame(() => { raf = 0; scrollBottom(); });
+      };
+
+      const ensureTx = () => {
+        if (txEl) return txEl;
+        if (parts.dots) parts.dots.remove();
+        if (parts.stage) parts.stage.remove();
+        if (parts.think) parts.think.remove();
+        txEl = document.createElement("div");
+        txEl.className = "tx";
+        parts.bd.appendChild(txEl);
+        return txEl;
+      };
+
+      const consume = (ev, data) => {
+        if (!data) return;
+        if (ev === "status") {
+          if (parts.stage) parts.stage.textContent = data.text || "";
+        } else if (ev === "reason") {
+          if (!parts.think || !parts.think.isConnected) return;
+          parts.think.hidden = false;
+          parts.think.textContent = (parts.think.textContent + (data.text || "")).slice(-280);
+          scheduleScroll();
+        } else if (ev === "delta") {
+          answer += data.text || "";
+          ensureTx().textContent += (data.text || "");
+          scheduleScroll();
+        } else if (ev === "error") {
+          answer = data.message || answer;
+          ensureTx().textContent = answer;
+          scheduleScroll();
+        } else if (ev === "done") {
+          if (!answer && data.answer) answer = data.answer;
+          if (data.title) title = data.title;
+        }
+      };
+
+      while (true) {
+        const chunk = await reader.read();
+        if (chunk.done) break;
+        buf += decoder.decode(chunk.value, { stream: true });
+        let idx;
+        while ((idx = buf.indexOf("\n")) >= 0) {
+          const line = buf.slice(0, idx).replace(/\r$/, "");
+          buf = buf.slice(idx + 1);
+          if (!line) { evt = ""; continue; }
+          if (line.indexOf("event:") === 0) {
+            evt = line.slice(6).trim();
+          } else if (line.indexOf("data:") === 0) {
+            let data = null;
+            try { data = JSON.parse(line.slice(5).trim()); } catch (err) { data = null; }
+            consume(evt, data);
+          }
+        }
+      }
+
+      finishBubble(holder, answer);
+      if (title) el("zyCrumb").textContent = title;
+      await loadConvs();
+    }
+
     async function send() {
       const text = input.value.trim();
       if ((!text && !pendingFile) || sending) return;
@@ -1265,37 +1440,36 @@
       const holder = document.createElement("div");
       holder.className = "zy-msg a";
       holder.innerHTML = '<div class="av">知</div><div class="bd">' +
+        '<div class="zy-think" hidden></div>' +
+        '<div class="zy-stage">正在思考…</div>' +
         '<div class="zy-dots-anim"><i></i><i></i><i></i></div></div>';
       chatInner.appendChild(holder);
       scrollBottom();
 
       try {
-        let r;
         if (file) {
           const fd = new FormData();
           fd.append("text", text);
           fd.append("image", file, file.name || "photo.jpg");
           const resp = await fetch(API + "/" + currentId + "/send/",
                                    { method: "POST", body: fd });
-          r = await readJson(resp);
-        } else {
-          r = await api("/" + currentId + "/send/", {
-            method: "POST", body: JSON.stringify({ text: text })
-          });
-        }
-        holder.remove();
-        if (r.code === 0) {
-          if (r.data.image && preview) {
-            const sentImg = chatInner.querySelector('.zy-msg-img img[src="' + preview + '"]');
-            if (sentImg) sentImg.src = r.data.image;
-            URL.revokeObjectURL(preview);
+          const r = await readJson(resp);
+          holder.remove();
+          if (r.code === 0) {
+            if (r.data.image && preview) {
+              const sentImg = chatInner.querySelector('.zy-msg-img img[src="' + preview + '"]');
+              if (sentImg) sentImg.src = r.data.image;
+              URL.revokeObjectURL(preview);
+            }
+            appendMsg({ role: "assistant", content: r.data.answer, time: "刚刚" });
+            prefetchSpeech(r.data.answer);
+            el("zyCrumb").textContent = r.data.title || el("zyCrumb").textContent;
+            await loadConvs();
+          } else {
+            appendMsg({ role: "assistant", content: "出错了：" + (r.msg || "未知错误"), time: "刚刚" });
           }
-          appendMsg({ role: "assistant", content: r.data.answer, time: "刚刚" });
-          prefetchSpeech(r.data.answer);
-          el("zyCrumb").textContent = r.data.title || el("zyCrumb").textContent;
-          await loadConvs();
         } else {
-          appendMsg({ role: "assistant", content: "出错了：" + (r.msg || "未知错误"), time: "刚刚" });
+          await streamSend(text, holder);
         }
       } catch (e) {
         holder.remove();

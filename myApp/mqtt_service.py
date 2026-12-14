@@ -62,10 +62,18 @@ MQTT_PORT = int(os.getenv("MQTT_PORT", "1883"))
 MQTT_TOPIC = "#"
 MQTT_KEEPALIVE = 60
 
-# 允许接收的硬件主题白名单；默认用面板显示的 sub555554，可用逗号分隔环境变量覆盖
+# 允许接收的硬件主题：与固件 FIXED_TOPIC_SUFFIX 保持一致（默认 sub131562）
+# 多个主题用逗号分隔，设为 * 表示不做过滤
 ALLOWED_TOPICS = set(
-    t.strip() for t in os.getenv("MQTT_ALLOWED_TOPICS", "sub555554").split(",") if t.strip()
+    t.strip() for t in os.getenv("MQTT_ALLOWED_TOPICS", "sub131562").split(",") if t.strip()
 )
+
+
+def is_allowed_topic(topic):
+    """判断是否为本项目硬件主题（精确匹配）。"""
+    if not ALLOWED_TOPICS or "*" in ALLOWED_TOPICS:
+        return True
+    return topic in ALLOWED_TOPICS
 
 # 可选：如果需要认证，在这里配置（先尝试匿名连接）
 MQTT_USERNAME = None  # 如果需要认证，设置用户名
@@ -134,10 +142,11 @@ def on_message(client, userdata, msg):
     message_stats['last_message_topic'] = msg.topic
     
     try:
-        # 白名单过滤：只处理允许的硬件主题，避免其他设备干扰
-        if ALLOWED_TOPICS and msg.topic not in ALLOWED_TOPICS:
+        # 主题过滤：只处理 sub 前缀的硬件主题，避免公共 Broker 上其他设备干扰
+        if not is_allowed_topic(msg.topic):
             message_stats['filtered'] += 1
-            logger.info(f"[WARNING] 忽略非白名单主题: {msg.topic}")
+            logger.warning(f"忽略非硬件主题: {msg.topic}")
+            print(f"[MQTT消息] [WARNING] 忽略非硬件主题: {msg.topic}", flush=True)
             return
 
         # 记录所有收到的消息（用于调试）- 使用INFO级别确保能看到

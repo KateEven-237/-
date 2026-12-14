@@ -36,8 +36,7 @@ def create_conversation(user_key="zhiyun-web"):
     return str(data["data"]["id"])
 
 
-def _chat(conv_id, user_key, question, image_id=None):
-    """发起一次对话，返回 chat_id。带 image_id 时按图文混合消息发送。"""
+def _chat_body(conv_id, user_key, question, image_id=None, stream=False):
     if image_id:
         content = json.dumps([
             {"type": "text", "text": question or "请帮我识别这张图片"},
@@ -51,12 +50,18 @@ def _chat(conv_id, user_key, question, image_id=None):
     body = {
         "bot_id": BOT_ID,
         "user_id": user_key,
-        "stream": False,
+        "stream": stream,
         "auto_save_history": True,
         "additional_messages": [message],
     }
     if conv_id:
         body["conversation_id"] = conv_id
+    return body
+
+
+def _chat(conv_id, user_key, question, image_id=None):
+    """发起一次对话，返回 chat_id。带 image_id 时按图文混合消息发送。"""
+    body = _chat_body(conv_id, user_key, question, image_id, stream=False)
     r = _session.post(BASE + "/v3/chat", headers=HEADERS, json=body, timeout=60)
     data = r.json()
     if data.get("code") != 0:
@@ -186,6 +191,82 @@ def ask(conv_id, question, user_key="zhiyun-web", timeout=90, interval=1.0, imag
             if m.get("role") == "assistant" and str(m.get("content", "")).strip():
                 answer = str(m["content"])
     return answer.strip(), conv_id2, reasoning.strip()
+
+
+def ask_stream(conv_id, question, user_key="zhiyun-web", image_id=None):
+    """流式对话，逐块产出事件字典：
+
+    {"type": "chat", "conversation_id": ...}
+    {"type": "reasoning", "text": ...}   思考过程增量
+    {"type": "answer", "text": ...}      回答正文增量
+    {"type": "tool", "state": "start"|"end", "name": ...}
+    {"type": "error", "message": ...}
+    {"type": "done", "answer": ..., "conversation_id": ...}
+
+    调用方需自行累积 answer 增量；done 里的 answer 是兜底全文。
+    """
+    body = _chat_body(conv_id, user_key, question, image_id, stream=True)
+    r = _session.post(BASE + "/v3/chat", headers=HEADERS, json=body,
+                      stream=True, timeout=(15, 300))
+    if r.status_code != 200:
+        raise RuntimeError("流式对话失败: HTTP %s %s" % (r.status_code, r.text[:120]))
+
+    event = ""
+    answer = ""
+    conv_id2 = conv_id or ""
+    try:
+        for raw in r.iter_lines(decode_unicode=False):
+            if raw is None:
+                continue
+            line = raw.decode("utf-8", "replace")
+            if line.startswith("event:"):
+                event = line[6:].strip()
+                continue
+            if not line.startswith("data:"):
+                continue
+            try:
+                d = json.loads(line[5:].strip())
+            except Exception:
+                continue
+            if not isinstance(d, dict):
+                continue
+
+            if event == "conversation.chat.created":
+                conv_id2 = str(d.get("conversation_id") or conv_id2)
+                yield {"type": "chat", "conversation_id": conv_id2}
+            elif event == "conversation.message.delta":
+                if d.get("type") != "answer":
+                    continue
+                thinking = d.get("reasoning_content") or ""
+                text = d.get("content") or ""
+                if thinking:
+                    yield {"type": "reasoning", "text": thinking}
+                if text:
+                    answer += text
+                    yield {"type": "answer", "text": text}
+            elif event == "conversation.message.completed":
+                mtype = d.get("type")
+                if mtype == "function_call":
+                    name = ""
+                    try:
+                        name = (json.loads(d.get("content") or "{}") or {}).get("name", "")
+                    except Exception:
+                        pass
+                    yield {"type": "tool", "state": "start", "name": name}
+                elif mtype == "tool_response":
+                    yield {"type": "tool", "state": "end", "name": ""}
+                elif mtype == "answer" and not answer:
+                    answer = str(d.get("content") or "")
+            elif event == "conversation.chat.failed":
+                msg = ((d.get("last_error") or {}).get("msg")) or "对话执行失败"
+                yield {"type": "error", "message": msg}
+                return
+            elif event == "done":
+                break
+    finally:
+        r.close()
+
+    yield {"type": "done", "answer": answer, "conversation_id": conv_id2}
 
 
 def delete_conversation(conv_id):
