@@ -1,0 +1,15 @@
+烧录说明
+========================================
+1. 用 Keil 打开 Stm32Code\Project\template.uvprojx
+2. 点击 Rebuild 重新编译整个工程
+3. 用 ST-Link 将新生成的 template.hex 烧录到板子
+4. 不要直接烧录旧的 hex 文件，它不包含本次修复
+
+本次修复内容
+----------------------------------------
+文件：Stm32Code\User\mqttwifi\mqtt_drv.c
+函数：MQTT_Buff_Init()
+改动：清零 ConnectPack_flag、SubscribePack_flag、Ping_flag
+
+作用：硬件断线重连后会重新订阅控制主题，
+      不再出现“能上报数据、但收不到控制指令”的假在线状态。
