@@ -7,6 +7,10 @@
 
 界面外壳与其它页面统一（侧边栏 / 顶栏 / 卡片），支持关键词全量检索。
 """
+import json
+import socket
+import time
+import urllib.request
 from datetime import datetime
 
 import pymysql
@@ -100,6 +104,54 @@ def live_summary_api(request):
         for r in (data.get("latest") or [])
     ]
     return JsonResponse(data)
+
+
+# 摄像头接入参数：TL-IPC44AW 连在电脑的 Windows 移动热点上，由 ICS 分配地址
+CAMERA_HOST = "192.168.137.146"
+CAMERA_RTSP_PORT = 554
+GO2RTC_STREAMS_API = "http://127.0.0.1:1984/api/streams"
+
+
+def camera_status(request):
+    """园区摄像头状态：探测 RTSP 端口，并从 go2rtc 取编码/观看信息。"""
+    if not _is_logged_in(request):
+        return JsonResponse({"success": False, "error": "未登录"}, status=403)
+
+    online = False
+    try:
+        with socket.create_connection((CAMERA_HOST, CAMERA_RTSP_PORT), timeout=1.5):
+            online = True
+    except OSError:
+        online = False
+
+    payload = {
+        "success": True, "online": online, "host": CAMERA_HOST,
+        "checkedAt": time.strftime("%H:%M:%S"),
+        "video": "", "audio": "", "viewers": 0,
+    }
+    if online:
+        try:
+            with urllib.request.urlopen(GO2RTC_STREAMS_API, timeout=2) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            for stream in data.values():
+                for producer in stream.get("producers") or []:
+                    for receiver in producer.get("receivers") or []:
+                        codec = receiver.get("codec") or {}
+                        kind = codec.get("codec_type")
+                        if kind == "video" and not payload["video"]:
+                            payload["video"] = (
+                                str(codec.get("codec_name", "")).upper()
+                                + (" " + codec["profile"] if codec.get("profile") else "")
+                            ).strip()
+                        if kind == "audio" and not payload["audio"]:
+                            rate = codec.get("sample_rate")
+                            payload["audio"] = str(codec.get("codec_name", "")).upper() + (
+                                (" %sHz" % rate) if rate else ""
+                            )
+                payload["viewers"] += len(stream.get("consumers") or [])
+        except Exception:
+            pass
+    return JsonResponse(payload)
 
 
 def realtime_api(request):

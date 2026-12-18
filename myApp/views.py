@@ -525,6 +525,33 @@ def load_local_monthly_rows():
     return rows
 
 
+def _dashboard_price_trend():
+    """大屏底部价格走势：复用首页口径（近 12 个月实际均价 + 未来 12 个月预测均值）。"""
+    try:
+        from myApp import agri_pages
+        df = agri_pages._dataset()
+        monthly = df.groupby("ym").agg(price=("avgPrice", "mean")).reset_index()
+        recent = monthly.tail(12)
+        fc = agri_pages._forecasts()
+        series_items = list((fc.get("series") or {}).values())
+        if not series_items:
+            raise ValueError("no forecast")
+        price_fc = [0.0] * 12
+        for item in series_items:
+            for i, row in enumerate(item.get("priceForecast", [])):
+                price_fc[i] += row["value"]
+        price_fc = [round(v / max(len(series_items), 1), 2) for v in price_fc]
+        fc_labels = [r["ym"] for r in series_items[0]["priceForecast"]]
+        actual = [round(float(v), 2) for v in recent["price"]]
+        return json.dumps({
+            "labels": [d.strftime("%Y-%m") for d in recent["ym"]] + fc_labels,
+            "actual": actual + [None] * 12,
+            "forecast": [None] * (len(actual) - 1) + [actual[-1] if actual else None] + price_fc,
+        }, ensure_ascii=False)
+    except Exception:
+        return json.dumps({"labels": [], "actual": [], "forecast": []}, ensure_ascii=False)
+
+
 def dashboard(request):
     """数据可视化大屏"""
     userInfo = _get_user(request)
@@ -532,10 +559,22 @@ def dashboard(request):
         return redirect('/myApp/login/')
     csv_rows = load_local_monthly_rows()
 
+    # 摄像头播放地址：本机访问走 go2rtc 本地端口，其它情况走公网视频子域名
+    host = request.get_host().split(":")[0].lower()
+    cam_base = "http://127.0.0.1:1984" if host in ("127.0.0.1", "localhost") else "https://cam.our-zyzn.asia"
+    camera = {
+        "model": "TL-IPC44AW 全彩",
+        "ip": "192.168.137.146",
+        "muteUrl": cam_base + "/stream.html?src=camera_mute&mode=mse",
+    }
+    price_trend = _dashboard_price_trend()
+
     # 处理空数据：直接返回安全占位，避免前端 JSON.parse 报错
     if not csv_rows:
         empty_ctx = {
             'userInfo': userInfo,
+            'camera': camera,
+            'price_trend': price_trend,
             'summary_card': json.dumps({}, ensure_ascii=False),
             'volume_chart': json.dumps({}, ensure_ascii=False),
             'value_matrix': json.dumps({}, ensure_ascii=False),
@@ -867,6 +906,8 @@ def dashboard(request):
         'soil_map_data': json.dumps(soil_map_data, ensure_ascii=False),
         'month_options': month_options,
         'selected_month': selected_month,
+        'camera': camera,
+        'price_trend': price_trend,
     }
     return render(request, 'dashboard.html', context)
 

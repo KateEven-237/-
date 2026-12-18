@@ -62,10 +62,12 @@ MQTT_PORT = int(os.getenv("MQTT_PORT", "1883"))
 MQTT_TOPIC = "#"
 MQTT_KEEPALIVE = 60
 
-# 允许接收的硬件主题：与固件 FIXED_TOPIC_SUFFIX 保持一致（默认 sub131562）
-# 多个主题用逗号分隔，设为 * 表示不做过滤
+# 允许接收的硬件主题：sub131562 为固件固定主题（FIXED_TOPIC_SUFFIX）
+# sub866767 为尚未烧录新固件时板子当前随机出的主题，烧录后可删掉
 ALLOWED_TOPICS = set(
-    t.strip() for t in os.getenv("MQTT_ALLOWED_TOPICS", "sub131562").split(",") if t.strip()
+    t.strip()
+    for t in os.getenv("MQTT_ALLOWED_TOPICS", "sub131562,sub866767").split(",")
+    if t.strip()
 )
 
 

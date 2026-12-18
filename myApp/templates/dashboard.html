@@ -248,6 +248,36 @@
         .zd-change-item .val { font-size: 12px; font-weight: 700; width: 52px; text-align: right; flex-shrink: 0; }
         .zd-change-item .val.up { color: var(--warn); }
         .zd-change-item .val.down { color: #33d17a; }
+
+        /* 底部：价格走势 / 实景监控 / 设备信息 */
+        .zd-cam-bottom { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr) minmax(0, .78fr);
+            gap: 14px; margin-top: 14px; align-items: stretch; }
+        @media (max-width: 1400px) {
+            .zd-cam-bottom { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+            .zd-cam-bottom .zd-info-panel { grid-column: 1 / -1; }
+        }
+        @media (max-width: 900px) {
+            .zd-cam-bottom { grid-template-columns: 1fr; }
+            .zd-cam-bottom .zd-info-panel { grid-column: auto; }
+        }
+        .zd-cam-bottom .zd-panel { margin: 0; display: flex; flex-direction: column; }
+        .zd-price-chart { flex: 1 1 auto; width: 100%; min-height: 260px; }
+        .zd-cam-frame { position: relative; width: 100%; aspect-ratio: 16 / 9; height: auto;
+            overflow: hidden; border-radius: 4px; background: #04120c;
+            border: 1px solid rgba(47, 224, 138, .22);
+            box-shadow: inset 0 0 26px rgba(47, 224, 138, .08); }
+        .zd-cam-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+        .zd-cam-info { margin-top: 8px; }
+        .zd-cam-state { display: flex; align-items: center;
+            font-size: 12px; color: var(--txt-dim); margin-bottom: 4px; }
+        .zd-cam-state .zd-dot { margin-right: 6px; }
+        .zd-cam-row { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0;
+            border-bottom: 1px dashed rgba(47, 224, 138, .12); font-size: 11px; }
+        .zd-cam-row span { color: var(--txt-faint); }
+        .zd-cam-row b { color: var(--txt); font-weight: 600; }
+        .zd-cam-tip { margin-top: 8px; font-size: 11px; line-height: 1.7; color: var(--txt-dim);
+            background: rgba(47, 224, 138, .06); border: 1px solid rgba(47, 224, 138, .14);
+            border-radius: 4px; padding: 7px 10px; }
     </style>
 </head>
 <body>
@@ -382,6 +412,34 @@
                     </div>
                 </div>
             </div>
+        </div>
+    </div>
+
+    <!-- 底部：价格走势 / 园区实景监控 / 设备信息 -->
+    <div class="zd-cam-bottom">
+        <div class="zd-panel">
+            <div class="zd-panel-title"><h3>全市蔬菜平均价格走势</h3><span class="right">近 12 个月 + 未来 12 个月预测</span><span class="deco"><i></i><i></i><i></i></span></div>
+            <div class="zd-price-chart" id="zdPriceTrend"></div>
+        </div>
+        <div class="zd-panel">
+            <div class="zd-panel-title"><h3>园区实景监控</h3><span class="right">{{ camera.model }} · 实时画面（静音）</span><span class="deco"><i></i><i></i><i></i></span></div>
+            <div class="zd-cam-frame">
+                <iframe id="zdCam" src="{{ camera.muteUrl }}" loading="lazy" allow="autoplay; fullscreen"></iframe>
+            </div>
+        </div>
+        <div class="zd-panel zd-info-panel">
+            <div class="zd-panel-title"><h3>设备信息</h3><span class="right">实时状态</span><span class="deco"><i></i><i></i><i></i></span></div>
+            <div class="zd-cam-info">
+                <div class="zd-cam-state"><span class="zd-dot" id="zdCamDot"></span><span id="zdCamText">正在检测…</span></div>
+                <div class="zd-cam-row"><span>设备型号</span><b>{{ camera.model }}</b></div>
+                <div class="zd-cam-row"><span>设备地址</span><b>{{ camera.ip }}</b></div>
+                <div class="zd-cam-row"><span>接入链路</span><b>RTSP → go2rtc → MSE</b></div>
+                <div class="zd-cam-row"><span>视频编码</span><b id="zdCamVideo">—</b></div>
+                <div class="zd-cam-row"><span>音频编码</span><b>已关闭</b></div>
+                <div class="zd-cam-row"><span>当前观看</span><b id="zdCamViewers">—</b></div>
+                <div class="zd-cam-row"><span>检测时间</span><b id="zdCamChecked">—</b></div>
+            </div>
+            <div class="zd-cam-tip">视频已在服务端剥离音频轨，所有页面均无声；若显示离线，请检查摄像头电源与电脑移动热点是否开启。</div>
         </div>
     </div>
 </div>
@@ -759,6 +817,67 @@
         window.addEventListener('resize', function () {
             Object.keys(sparks).forEach(function (k) { sparks[k].resize(); });
         });
+    })();
+
+    // ---------- 全市蔬菜平均价格走势 ----------
+    (function initPriceTrend() {
+        var data = JSON.parse('{{ price_trend|escapejs }}');
+        var el = document.getElementById('zdPriceTrend');
+        if (!el || !data.labels || !data.labels.length) return;
+        var chart = echarts.init(el);
+        chart.setOption({
+            backgroundColor: 'transparent',
+            tooltip: {
+                trigger: 'axis', backgroundColor: TOOLTIP.backgroundColor,
+                borderColor: TOOLTIP.borderColor, textStyle: TOOLTIP.textStyle
+            },
+            legend: {
+                data: ['实际均价', '预测均价'], right: 0, top: 0,
+                textStyle: { color: NEON.dim, fontSize: 11 }, itemWidth: 18, itemHeight: 10
+            },
+            grid: { left: 44, right: 14, top: 34, bottom: 26 },
+            xAxis: { type: 'category', data: data.labels,
+                axisLabel: { color: AXIS.color, fontSize: 10, interval: 2 },
+                axisLine: { lineStyle: { color: AXIS.line } } },
+            yAxis: { type: 'value', name: '元/公斤', nameTextStyle: { color: NEON.dim, fontSize: 10 },
+                scale: true, axisLabel: { color: AXIS.color, fontSize: 10 },
+                splitLine: { lineStyle: { color: AXIS.split } } },
+            series: [
+                { name: '实际均价', type: 'line', data: data.actual, smooth: true,
+                  symbol: 'emptyCircle', symbolSize: 6,
+                  lineStyle: { color: NEON.mid, width: 2, shadowColor: 'rgba(47,224,138,.5)', shadowBlur: 8 },
+                  itemStyle: { color: NEON.bright, borderColor: NEON.mid } },
+                { name: '预测均价', type: 'line', data: data.forecast, smooth: true,
+                  symbol: 'emptyCircle', symbolSize: 5,
+                  lineStyle: { color: NEON.up, width: 2, type: 'dashed' },
+                  itemStyle: { color: NEON.up } }
+            ]
+        });
+        window.addEventListener('resize', function () { chart.resize(); });
+    })();
+
+    // ---------- 园区实景监控 ----------
+    (function initCam() {
+        var dot = document.getElementById('zdCamDot');
+        var text = document.getElementById('zdCamText');
+        if (!dot || !text) return;
+
+        function paint(d) {
+            dot.className = 'zd-dot' + (d.online ? ' on' : '');
+            text.textContent = d.online ? '在线 · 画面正常' : '离线 · 请检查设备';
+            document.getElementById('zdCamVideo').textContent = d.video || '—';
+            document.getElementById('zdCamViewers').textContent = (d.viewers || 0) + ' 路';
+            document.getElementById('zdCamChecked').textContent = d.checkedAt || '—';
+        }
+
+        function poll() {
+            fetch('/myApp/api/camera/status/', { credentials: 'same-origin' })
+                .then(function (r) { return r.json(); })
+                .then(function (d) { if (d && d.success !== false) paint(d); })
+                .catch(function () { paint({ online: false }); });
+        }
+        poll();
+        setInterval(poll, 5000);
     })();
 })();
 </script>
