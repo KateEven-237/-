@@ -31,6 +31,7 @@ CHECK_INTERVAL = int(os.environ.get("AUTO_COLLECT_INTERVAL", "600"))
 _started = False
 _lock = threading.Lock()
 _last_cnhnb = 0.0          # 上次采惠农网重庆行情的时间戳
+_last_synced_date = None   # 上一次同步到公共库时的最新日期
 
 
 def _log(msg):
@@ -180,13 +181,18 @@ def sync_quote_serving(reason):
 
 def collect_round(reason):
     """跑一轮：三个价格来源 + 逐笔真实成交 + 成交额汇总 + 同步公共库。"""
+    global _last_synced_date
     collect_cqnync(reason)
     collect_pfsc(reason)
     collect_cnhnb_cq(reason)
+    # 三个价格源采完先同步一次，行情列表不用等逐笔成交跑完
+    sync_quote_serving(reason + "：价格源")
+    _last_synced_date = _db_max_date()
     collect_orders(reason)
     collect_volume(reason)
-    sync_quote_serving(reason)
-    return _db_max_date()
+    sync_quote_serving(reason + "：成交数据")
+    _last_synced_date = _db_max_date()
+    return _last_synced_date
 
 
 def _loop():
@@ -239,6 +245,16 @@ def _loop():
             collect_orders("定时检查")
         except Exception as exc:
             _log("检查逐笔成交异常: %s" % exc)
+
+        # 定时循环里采到新数据时，也要同步到公共库
+        try:
+            global _last_synced_date
+            cur_max = _db_max_date()
+            if cur_max is not None and cur_max != _last_synced_date:
+                sync_quote_serving("定时检查发现新数据 %s" % cur_max)
+                _last_synced_date = _db_max_date()
+        except Exception as exc:
+            _log("检查同步异常: %s" % exc)
 
 
 def _today():
