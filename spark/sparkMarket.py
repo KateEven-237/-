@@ -20,9 +20,10 @@ from pyspark.sql import SparkSession
 from pyspark.sql import functions as F
 from pyspark.sql.types import (DoubleType, StringType, StructField, StructType)
 
-CSV = "hdfs://node1:8020/user/hadoop/tempData_market.csv"
+CSV = os.environ.get("MARKET_CSV", "hdfs://node1:8020/user/hadoop/tempData_market.csv")
 URL = ("jdbc:mysql://node1:3306/bigdata?useSSL=false&useUnicode=true"
-       "&characterEncoding=UTF-8&connectionCollation=utf8mb4_general_ci")
+       "&characterEncoding=UTF-8&connectionCollation=utf8mb4_general_ci"
+       "&rewriteBatchedStatements=true&useServerPrepStmts=false")
 PROPS = {"user": "root", "password": "root", "driver": "com.mysql.cj.jdbc.Driver"}
 
 schema = StructType([
@@ -40,15 +41,23 @@ HIVE_SYNC = os.environ.get("HIVE_SYNC", "0") == "1"   # 默认只写 MySQL（网
 
 
 def save(df, name):
-    """结果先写 MySQL 服务层；HIVE_SYNC=1 时再同步一份到 Hive。"""
+    """结果先写 MySQL 服务层；HIVE_SYNC=1 时再同步一份到 Hive。
+
+    加速要点：
+      - JDBC 批量写 + rewriteBatchedStatements，比默认逐条快数倍
+      - truncate 只清空数据、不重建表
+      - 不再 df.count()（写完后 count 会重跑整个聚合，白花几秒）
+    """
     import time as _t
     t0 = _t.time()
     (df.write.mode("overwrite").format("jdbc")
        .option("url", URL).option("dbtable", name)
        .option("user", PROPS["user"]).option("password", PROPS["password"])
-       .option("driver", PROPS["driver"]).save())
-    rows = df.count()
-    print("[ok] %s -> MySQL, rows=%d, %.1fs" % (name, rows, _t.time() - t0))
+       .option("driver", PROPS["driver"])
+       .option("batchsize", "20000")
+       .option("truncate", "true")
+       .save())
+    print("[ok] %s -> MySQL, %.1fs" % (name, _t.time() - t0))
     if HIVE_SYNC:
         try:
             df.write.mode("overwrite").saveAsTable(name)
@@ -69,6 +78,7 @@ def main():
           .schema(schema).load(CSV))
     df = (df.na.drop(subset=["product", "price", "quote_date"])
             .filter((F.col("price") > 0) & (F.col("price") < 100)))
+    df = df.cache()          # 6 次聚合共用一份缓存，避免反复读 CSV
     total = df.count()
     print("输入记录数:", total)
     if total == 0:
