@@ -1,0 +1,22 @@
+# go2rtc 配置：知耘智慧农业 - 视频接入
+# 摄像头：TP-Link TL-IPC44AW（MAC F8-C9-03-DE-A6-2E）
+# 接入方式：Windows 移动热点 abcd，摄像头固定拿到 192.168.137.146
+log:
+  level: info
+
+api:
+  listen: "127.0.0.1:1984"
+
+rtsp:
+  listen: "127.0.0.1:8554"
+
+webrtc:
+  listen: ":8555"
+
+streams:
+  # 子码流（H.264），已剥离音频轨（#media=video），任何观看端都不会出声
+  camera: "rtsp://admin:abc123456@192.168.137.146:554/stream2#media=video"
+  # 兼容旧页面的静音别名
+  camera_mute: "rtsp://admin:abc123456@192.168.137.146:554/stream2#media=video"
+  # 主码流（H.265），同样只保留视频，用于录像或后续转码
+  camera_hd: "rtsp://admin:abc123456@192.168.137.146:554/stream1#media=video"
