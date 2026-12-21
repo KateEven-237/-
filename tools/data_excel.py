@@ -184,10 +184,16 @@ def do_import(args):
 
     print("读取 %s：%d 行数据" % (os.path.basename(path), len(rows)))
     ok, bad = [], []
+    # 中文来源名 → 内部代码（导出的 Excel/CSV 里是中文，导回时要还原成代码）
+    LABEL_TO_SOURCE = {
+        "惠农网重庆": "cnhnb_cq", "惠农网全国": "cnhnb",
+        "双福日报": "cqnync", "农业农村部": "pfsc", "重点平台": "realtime",
+    }
     for ln, r in rows:
         product = str(r.get("product") or "").strip()
         place = str(r.get("place") or "").strip()
         source = str(r.get("source") or "cnhnb").strip()
+        source = LABEL_TO_SOURCE.get(source, source)
         try:
             price = float(r.get("price"))
         except (TypeError, ValueError):

@@ -34,3 +34,11 @@ spark/_*.py
 
 # 截图
 shots/
+
+# 运行时生成的临时导出 / 调试文件
+_doc*.txt
+_dump*.py
+spark/tempData_market_*.csv
+spark/tempDetail*.csv
+spider/tempDetail.csv
+行情数据_全量_*.csv
