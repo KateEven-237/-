@@ -1,71 +1,182 @@
 {% extends "agri_base.html" %}
 {% block title %}首页 · 知耘智农{% endblock %}
 {% block head %}
+<link href="/static/assets/css/farmSelect.css?v=14" rel="stylesheet">
 <style>
-    /* 成交量 TOP50：大图片 + 成交条，分页轮播 */
-    .vol-viewport { overflow: hidden; }
-    .vol-track { display: flex; transition: transform .55s cubic-bezier(.4, 0, .2, 1); }
-    .vol-page { flex: 0 0 100%; display: grid; grid-template-columns: 1fr 1fr;
-        gap: 5px 16px; align-content: space-between; min-height: 316px; }
-    .vol-dots { display: flex; justify-content: center; gap: 6px; margin-top: 8px; }
-    .vol-dots i { width: 6px; height: 6px; border-radius: 50%; background: #d6e6d9;
-        cursor: pointer; transition: width .2s ease, background .2s ease; }
-    .vol-dots i.active { width: 16px; border-radius: 3px; background: #2e7d32; }
-    .vol-item { display: flex; align-items: center; gap: 10px; min-width: 0; }
-    .vol-thumb { position: relative; width: 62px; height: 62px; flex: 0 0 62px;
-        border-radius: 12px; overflow: hidden; background: #eef5ef; }
-    .vol-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .vol-thumb .ph { display: flex; align-items: center; justify-content: center;
-        width: 100%; height: 100%; color: #2e7d32; font-weight: 700; font-size: 20px; }
-    .vol-rank { position: absolute; left: 4px; top: 4px; min-width: 18px; height: 18px;
-        padding: 0 4px; border-radius: 9px; background: rgba(27, 94, 32, .78); color: #fff;
-        font-size: 10px; display: flex; align-items: center; justify-content: center; }
-    .vol-item:nth-child(-n+3) .vol-rank { background: #2e7d32; box-shadow: 0 0 0 2px rgba(46, 125, 50, .16); }
-    .vol-info { flex: 1; min-width: 0; }
-    .vol-name { font-size: 13px; color: #2e5b3a; font-weight: 600;
+    /* 顶部种植区域栏 */
+    .farm-card { padding: 18px 24px 16px; }
+    .farm-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .farm-title { font-size: 20px; font-weight: 700; color: #1b5e20; letter-spacing: .6px; }
+    .farm-title small { font-size: 12px; font-weight: 400; color: #9099aa; margin-left: 8px; letter-spacing: 0; }
+    .district-map { width: 100%; height: 360px; }
+    .dd-modules { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px;
+        margin-top: auto; padding-top: 8px; }
+    .dd-mod { grid-column: span 2; background: #f4f9f5; border-radius: 14px;
+        padding: 12px 14px; min-width: 0; }
+    .dd-mod.soil { grid-column: span 3; }
+    .dd-mod > span { display: block; font-size: 11.5px; color: #93a79b; }
+    .dd-mod b { display: block; margin-top: 4px; font-size: 14px; color: #1b5e20;
+        line-height: 1.45; font-weight: 600; word-break: break-all; }
+    .dd-mod b .dd-nb { white-space: nowrap; }
+    .farm-mini { height: 30px; border: 1px solid #d9e3dc; border-radius: 999px; padding: 0 12px;
+        font-size: 12px; color: #5f766a; background: #fff; cursor: pointer; }
+    .farm-mini:hover { border-color: #2e7d32; color: #2e7d32; }
+    .farm-note { font-size: 11.5px; color: #93a79b; line-height: 1.7; margin-top: 10px; }
+    .kpi-note { font-size: 11.5px; color: #b0bcc4; margin-top: 4px; }
+    /* 适宜性三级分级（右栏） */
+    .grade-card .zy-card-title small { max-width: 60%; text-align: right; }
+    .grade-total { margin-top: 4px; }
+    .grade-total .value { font-size: 30px; font-weight: 700; color: #1b5e20; line-height: 1.2; }
+    .grade-total .unit { font-size: 13px; color: #8a94a6; margin-left: 4px; font-weight: 400; }
+    .grade-scope { font-size: 12.5px; color: #93a79b; margin: -6px 0 14px; }
+    .grade-blocks { display: flex; gap: 10px; }
+    .grade-block { flex: 1; min-width: 0; border-radius: 16px; background: #f4f9f5; padding: 14px 16px; }
+    .grade-block b { display: block; font-size: 28px; line-height: 1.15; color: #1b5e20; }
+    .grade-block span { display: block; font-size: 13.5px; color: #2e5b3a; font-weight: 600; margin-top: 3px; }
+    .grade-block em { display: block; font-style: normal; font-size: 11px; color: #8a94a6;
+        line-height: 1.6; margin-top: 6px; }
+    .grade-block.good { background: #e8f5e9; }
+    .grade-block.warn { background: #fff6e6; }
+    .grade-block.warn b { color: #ef8c00; }
+    .grade-block.bad { background: #fdeeee; }
+    .grade-block.bad b { color: #d9534f; }
+    .grade-legend { font-size: 11.5px; color: #93a79b; line-height: 1.8; margin-top: 12px; }
+    /* 品种推荐排行 */
+    .rank-tabs { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-start;
+        margin: 14px 0 4px; }
+    .rank-tab { flex: 0 0 auto; padding: 4px 14px; text-align: center;
+        border: 1px solid #e2ebe5; background: #fff; border-radius: 999px;
+        font-size: 12px; color: #5f766a; cursor: pointer; transition: all .2s ease; }
+    .rank-tab:hover { border-color: #8bc34a; color: #2e7d32; }
+    .rank-tab.active { background: #2e7d32; border-color: #2e7d32; color: #fff; }
+    .rank-list { flex: 0 0 auto; height: 240px; min-height: 240px; overflow-y: auto; margin-top: 4px; }
+    .rank-row { display: flex; align-items: center; gap: 10px; padding: 8px 0;
+        border-bottom: 1px solid #f3f6f4; }
+    .rank-row:last-child { border-bottom: none; }
+    .rank-thumb { width: 40px; height: 40px; flex: 0 0 40px; border-radius: 10px;
+        overflow: hidden; background: #eef5ef; }
+    .rank-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .rank-thumb .ph { display: flex; align-items: center; justify-content: center;
+        width: 100%; height: 100%; font-size: 15px; font-weight: 700; color: #2e7d32; }
+    .rank-main { flex: 1; min-width: 0; }
+    .rank-name { font-size: 14px; font-weight: 600; color: #1b5e20; }
+    .rank-grade { font-size: 11px; border-radius: 3px; padding: 1px 6px; margin-left: 6px; font-weight: 400; }
+    .rank-grade.good { background: #e8f5e9; color: #1b5e20; }
+    .rank-grade.warn { background: #fff6e6; color: #ef8c00; }
+    .rank-grade.bad { background: #fdeeee; color: #d9534f; }
+    .rank-note { font-size: 11.5px; color: #93a79b; margin-top: 2px;
         white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .vol-bar { height: 7px; background: #eef5ef; border-radius: 4px; overflow: hidden; margin: 5px 0 4px; }
-    .vol-bar i { display: block; height: 100%; border-radius: 4px;
-        background: linear-gradient(90deg, #a5d6a7, #2e7d32); }
-    .vol-val { font-size: 11px; color: #93a79b; }
-    /* 种植推荐：图文卡片轮播，每页 5 个 */
-    .rec-viewport { overflow: hidden; }
-    .rec-track { display: flex; transition: transform .55s cubic-bezier(.4, 0, .2, 1); }
-    .rec-page { flex: 0 0 100%; display: flex; flex-direction: column; gap: 6px; min-height: 330px; }
-    .rec-item { display: flex; align-items: center; gap: 10px; min-width: 0; height: 58px; }
-    .rec-thumb { position: relative; width: 48px; height: 48px; flex: 0 0 48px;
-        border-radius: 10px; overflow: hidden; background: #eef5ef; }
-    .rec-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .rec-thumb .ph { display: flex; align-items: center; justify-content: center;
-        width: 100%; height: 100%; color: #2e7d32; font-weight: 700; font-size: 17px; }
-    .rec-rank { position: absolute; left: 3px; top: 3px; min-width: 16px; height: 16px;
-        padding: 0 4px; border-radius: 8px; background: rgba(27, 94, 32, .78); color: #fff;
-        font-size: 9px; display: flex; align-items: center; justify-content: center; }
-    .rec-info { flex: 1; min-width: 0; }
-    .rec-name { font-size: 13px; color: #2e5b3a; font-weight: 600;
-        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .rec-meta { font-size: 11px; color: #93a79b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .rec-reason { font-size: 11px; color: #6b8a75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .rec-link { flex: 0 0 auto; text-decoration: none; }
-    /* 市场环境摘要：三维环形评分 */
-    .env-metrics { display: flex; gap: 6px; }
-    .env-metric { flex: 1 1 0; min-width: 0; text-align: center; }
-    .env-ring { height: 92px; }
-    .env-metric .name { font-size: 12px; font-weight: 600; color: #2e5b3a; margin-top: 2px; }
-    .env-metric .desc { font-size: 10px; color: #93a79b; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    /* 等高行：卡片上下边界对齐（仅桌面端，Bootstrap 3 栅格） */
+    .rank-score { flex: 0 0 auto; font-size: 12px; font-weight: 600; color: #2e7d32;
+        background: #eef7f0; border-radius: 999px; padding: 3px 10px; }
+    /* 推荐卡片：分类滑动切换 */
+    .rec-head { display: flex; align-items: center; justify-content: space-between;
+        gap: 10px; flex-wrap: wrap; }
+    .rec-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .rec-tab { border: 1px solid #d9e3dc; background: #fff; border-radius: 999px; padding: 6px 14px;
+        font-size: 12.5px; color: #5f766a; cursor: pointer; transition: all .2s ease; }
+    .rec-tab em { font-style: normal; font-size: 11px; color: #93a79b; margin-left: 3px; }
+    .rec-tab:hover { border-color: #2e7d32; color: #2e7d32; }
+    .rec-tab.active { background: #2e7d32; border-color: #2e7d32; color: #fff; }
+    .rec-tab.active em { color: rgba(255,255,255,.8); }
+    .rec-viewport { overflow: hidden; margin-top: 12px; }
+    .rec-track { display: flex; align-items: flex-start; transition: transform .35s ease; }
+    .rec-slide { flex: 0 0 100%; min-width: 0; }
+    .rec-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px; position: relative; margin-bottom: 14px; }
+    .rec-row:last-child { margin-bottom: 0; }
+    .rec-note { font-size: 11.5px; color: #93a79b; margin-bottom: 10px; }
+    .recommend-card { display: flex; gap: 14px; padding: 14px; border: 1px solid #eef3ef;
+        border-radius: 18px; background: #fff; min-width: 0; position: relative; overflow: hidden; }
+    .recommend-card.open { background: #f5faf6; border-color: #dbe8df; }
+    .recommend-card:last-child { padding-bottom: 14px; }
+    .rc-thumb { width: 78px; height: 78px; flex: 0 0 78px; border-radius: 18px; overflow: hidden; background: #eef5ef; }
+    .rc-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .rc-thumb .ph { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%;
+        color: #2e7d32; font-weight: 700; font-size: 24px; }
+    .rc-main { flex: 1; min-width: 0; }
+    .rc-top { display: flex; align-items: flex-start; gap: 10px; }
+    .rc-title { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .rc-name { font-size: 16px; font-weight: 700; color: #1b5e20; }
+    .rc-cat { font-size: 11.5px; color: #93a79b; }
+    .rc-score-box { flex: 0 0 auto; text-align: right; }
+    .rc-score { font-size: 26px; font-weight: 700; color: #2e7d32; line-height: 1.1; }
+    .rc-score-label { font-size: 11px; color: #93a79b; }
+    .zy-tag.bad { background: #fdeeee; color: #d9534f; }
+    .rc-reason { font-size: 12.5px; color: #4a5568; line-height: 1.7; margin-top: 6px; }
+    .rc-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px;
+        padding: 12px 0; border-top: 1px solid #f2f6f3; border-bottom: 1px solid #f2f6f3; }
+    .rc-keys > div { text-align: center; }
+    .rc-keys .k { display: block; font-size: 11.5px; color: #93a79b; margin-bottom: 3px; }
+    .rc-keys b { font-size: 15px; color: #1b5e20; font-weight: 700; }
+    .rc-judge { margin-top: 10px; }
+    .rc-judge-row { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; padding: 4px 0; }
+    .rc-judge-row span { color: #8aa094; flex: 0 0 auto; }
+    .rc-judge-row em { font-style: normal; color: #2e5b3a; text-align: right; }
+    .rc-more { margin-top: 10px; width: 100%; height: 34px; border: 1px solid #d9e3dc; border-radius: 999px;
+        background: #fbfefc; color: #2e5b3a; font-size: 12.5px; cursor: pointer; transition: all .2s ease; }
+    .rc-more:hover { border-color: #2e7d32; color: #2e7d32; }
+    .recommend-card.open .rc-more { background: #eef7f0; border-color: #8bc34a; }
+    /* 详情面板：盖住被点击的那张卡片自身区域 */
+    .rc-detail { display: none; position: absolute; top: 0; bottom: 0; left: 0; right: 0;
+        z-index: 3; overflow-y: auto; padding: 10px 16px; background: #f5faf6;
+        border-radius: 17px; }
+    .recommend-card.open .rc-detail { display: block; animation: rcFade .16s ease; }
+    @keyframes rcFade { from { opacity: 0; } to { opacity: 1; } }
+    .rc-detail-head { display: flex; align-items: center; justify-content: space-between;
+        gap: 8px; margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px solid #e4eee7;
+        font-size: 13px; font-weight: 600; color: #2e5b3a; }
+    .rc-close { width: 24px; height: 24px; flex: 0 0 24px; padding: 0; border: none;
+        border-radius: 50%; background: #e8f3ea; color: #2e7d32; font-size: 15px;
+        line-height: 1; cursor: pointer; }
+    .rc-close:hover { background: #d7ecd9; }
+    .rc-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 24px; }
+    .rc-fact span { display: block; font-size: 11px; color: #9db2a4; }
+    .rc-fact b { font-size: 12.5px; font-weight: 600; color: #2e5b3a; line-height: 1.45; }
+    .rc-fact em { font-style: normal; font-size: 11.5px; color: #7a9184; margin-left: 4px; }
+    .rc-detail-label { margin: 8px 0 4px; padding-top: 6px; border-top: 1px solid #e4eee7;
+        font-size: 12px; font-weight: 600; color: #2e5b3a; }
+    .rc-bars { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px 24px; }
+    .rc-detail-foot { display: flex; align-items: center; justify-content: space-between;
+        gap: 6px; flex-wrap: wrap; margin-top: 8px; padding-top: 6px;
+        border-top: 1px solid #e4eee7; }
+    .rc-foot-note { font-size: 11.5px; color: #7a9184; }
+    .rc-foot-note b { color: #2e7d32; font-weight: 600; }
+    .rc-bar { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: #6b8a75; }
+    .rc-bar span { width: 62px; flex: 0 0 62px; }
+    .rc-bar em { width: 34px; flex: 0 0 34px; font-style: normal; color: #a3b1a7; }
+    .rc-bar-bg { flex: 1; height: 7px; border-radius: 4px; background: #eef5ef; overflow: hidden; }
+    .rc-bar-bg i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #a5d6a7, #2e7d32); }
+    .rc-bar b { width: 26px; text-align: right; color: #2e5b3a; font-weight: 600; }
+    .rc-links { display: flex; flex-wrap: wrap; gap: 6px; }
+    .rc-link { text-decoration: none; }
+    .rc-tag { font-size: 11px; color: #6b8a75; background: #f4f9f5; border-radius: 999px; padding: 2px 9px; }
+    .rec-empty { font-size: 12.5px; color: #93a79b; padding: 18px 0; }
+    /* 等高行：卡片上下边界对齐（仅桌面端） */
     @media (min-width: 1200px) {
         .home-align-row { display: flex; flex-wrap: wrap; align-items: stretch; }
         .home-align-row::before, .home-align-row::after { display: none; }
         .home-align-row > [class*="col-"] { display: flex; flex-direction: column; float: none; }
         .home-align-row .zy-card { flex: 1 1 auto; display: flex; flex-direction: column; }
-        .home-align-row .rec-viewport { flex: 1 1 auto; display: flex; align-items: center; }
-        .home-align-row .rec-track { width: 100%; }
-        .home-align-row #priceChart { flex: 1 1 auto; }
+        /* 排行列表填满卡片剩余高度，避免底部空白 */
+        .home-align-row .zy-card-title, .home-align-row .grade-scope,
+        .home-align-row .grade-blocks, .home-align-row .rank-tabs { flex: 0 0 auto; }
+        .home-align-row .rank-list { flex: 1 1 0; height: auto; min-height: 220px; }
     }
-    /* 推荐依据与建议 */
-    .basis-line { display: flex; align-items: center; gap: 8px; margin: 12px 0 5px; font-size: 12px; color: #2e5b3a; }
-    .basis-names { font-size: 12px; line-height: 1.6; color: #6b8a75; }
+    @media (max-width: 991px) {
+        .fm-mask { padding: 16px; }
+        .district-map { height: 260px; }
+        .dd-modules { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .dd-mod { grid-column: span 1; }
+        .dd-mod.soil { grid-column: span 1; }
+        .rank-list { height: 220px; min-height: 220px; }
+        .fm-district-list { grid-template-columns: repeat(2, 1fr); }
+        .rc-keys { grid-template-columns: 1fr; gap: 6px; }
+        .grade-blocks { flex-direction: column; }
+    }
+    @media (max-width: 768px) {
+        .rec-row { grid-template-columns: 1fr; }
+        .rc-facts, .rc-bars { grid-template-columns: 1fr; }
+    }
 </style>
 {% endblock %}
 {% block content %}
@@ -79,7 +190,7 @@
         <div class="page-header">
             <div class="page-title">
                 <ol class="breadcrumb text-right">
-                    <li><a href="#">数据总览</a></li>
+                    <li><a href="#">种植决策</a></li>
                     <li class="active">首页</li>
                 </ol>
             </div>
@@ -87,236 +198,528 @@
     </div>
 </div>
 
-<div class="row">
-    <div class="col-md-4 col-6 mb-3">
-        <div class="zy-kpi">
-            <div class="label">本月涨价品种</div>
-            <div class="value">{{ kpis.upCount }}<span class="unit">/ {{ kpis.upTotal }} 种</span></div>
-            <div class="delta">均价环比上涨品种数，看多强空弱</div>
+<!-- 种植区域：左区县地图+数据，右三级适宜性分级 -->
+<div class="row home-align-row">
+    <div class="col-lg-6">
+        <div class="zy-card">
+            <div class="zy-card-title">种植区域
+                <button type="button" class="farm-mini" id="openFarmModal">修改地块条件</button>
+            </div>
+            <div id="districtMap" class="district-map"></div>
+            <div class="dd-modules">
+                <div class="dd-mod">
+                    <span>地块区县</span>
+                    <b>{{ profile.district }}</b>
+                </div>
+                <div class="dd-mod">
+                    <span>当前气象</span>
+                    <b id="ddWeather">加载中…</b>
+                </div>
+                <div class="dd-mod">
+                    <span>地块条件</span>
+                    <b>{{ band.label }} · {{ mode.label }} · {{ terrain.label }}</b>
+                </div>
+                <div class="dd-mod soil">
+                    <span>土壤湿度</span>
+                    <b>{{ soilHumidity }}</b>
+                </div>
+                <div class="dd-mod soil">
+                    <span>土壤酸碱</span>
+                    <b>{{ soilPh }}{% if soilPhHint %} <span class="dd-nb">{{ soilPhHint }}</span>{% endif %}</b>
+                </div>
+            </div>
         </div>
     </div>
-    <div class="col-md-4 col-6 mb-3">
-        <div class="zy-kpi">
-            <div class="label">本月平均价</div>
-            <div class="value">{{ kpis.avgPrice }}<span class="unit">元/公斤</span></div>
-            <div class="delta">环比 <span class="{% if '-' in kpis.priceMoM %}down{% else %}up{% endif %}">{{ kpis.priceMoM }}</span> · 同比 <span class="{% if '-' in kpis.priceYoY %}down{% else %}up{% endif %}">{{ kpis.priceYoY }}</span></div>
-        </div>
-    </div>
-    <div class="col-md-4 col-6 mb-3">
-        <div class="zy-kpi">
-            <div class="label">本月总成交量</div>
-            <div class="value">{{ kpis.volumeWanTon }}<span class="unit">万吨</span></div>
-            <div class="delta">环比 <span class="{% if '-' in kpis.volumeMoM %}down{% else %}up{% endif %}">{{ kpis.volumeMoM }}</span> · 量价结合看供需</div>
+    <div class="col-lg-6">
+        <div class="zy-card grade-card">
+            <div class="zy-card-title">适宜品种
+                <small>共 {{ gradePanel.value }} 个 / {{ gradePanel.total }} 个品种</small>
+            </div>
+            <div class="grade-scope">{{ gradePanel.scope }}</div>
+            <div class="grade-blocks">
+                {% for g in gradePanel.grades %}
+                <div class="grade-block {{ g.cls }}" title="{{ g.desc }}">
+                    <b>{{ g.value }}</b>
+                    <span>{{ g.label }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            <div class="rank-tabs" id="rankTabs">
+                <button type="button" class="rank-tab" data-grade="高度适宜">高度适宜</button>
+                <button type="button" class="rank-tab" data-grade="条件适宜">条件适宜</button>
+                <button type="button" class="rank-tab" data-grade="暂不适宜">暂不适宜</button>
+            </div>
+            <div class="rank-list" id="rankList">
+                {% for r in rankRows %}
+                <div class="rank-row" data-grade="{{ r.grade }}">
+                    <div class="rank-thumb">
+                        {% if r.img %}
+                        <img src="{{ r.img }}" alt="{{ r.name }}" loading="lazy">
+                        {% else %}
+                        <span class="ph">{{ r.name|first }}</span>
+                        {% endif %}
+                    </div>
+                    <div class="rank-main">
+                        <div class="rank-name">{{ r.name }}
+                            <span class="rank-grade {{ r.gradeClass }}">{{ r.grade }}</span>
+                        </div>
+                        <div class="rank-note">{{ r.note }}</div>
+                    </div>
+                    <span class="rank-score">{{ r.scoreText }}</span>
+                </div>
+                {% endfor %}
+            </div>
         </div>
     </div>
 </div>
 
 <div class="row home-align-row">
-    <div class="col-lg-6">
+    <div class="col-lg-12">
         <div class="zy-card">
-            <div class="zy-card-title">成交量排行 <small>{{ dataMonth }} · TOP50 · 每 4 秒轮播</small></div>
-            <div class="vol-viewport">
-                <div class="vol-track" id="volTrack">
-                    {% for page in vol_pages %}
-                    <div class="vol-page">
-                        {% for it in page %}
-                        <div class="vol-item">
-                            <div class="vol-thumb">
-                                {% if it.img %}
-                                <img src="{{ it.img }}" alt="{{ it.name }}" loading="lazy">
-                                {% else %}
-                                <span class="ph">{{ it.name|first }}</span>
-                                {% endif %}
-                                <span class="vol-rank">{{ it.rank }}</span>
-                            </div>
-                            <div class="vol-info">
-                                <div class="vol-name">{{ it.name }}</div>
-                                <div class="vol-bar"><i style="width:{{ it.pct }}%"></i></div>
-                                <div class="vol-val">{{ it.volumeText }}</div>
-                            </div>
-                        </div>
-                        {% endfor %}
-                    </div>
+            <div class="zy-card-title">种植推荐
+                <small>适宜品种 {{ eligibleCount }} 个 · 已剔除不适宜 {{ blockedCount }} 个</small>
+            </div>
+            {% if not eligibleCount %}
+            <div class="rec-empty">当前地块条件下没有品种通过适地性准入。请先完善地块档案（灌溉水源、坡地条件、栽培方式），或咨询本地农技人员后再做品种决策。</div>
+            {% endif %}
+            <div class="rec-head">
+                <div class="rec-tabs" id="recTabs">
+                    {% for t in tabs %}
+                    <button type="button" class="rec-tab {% if forloop.first %}active{% endif %}" data-index="{{ forloop.counter0 }}">
+                        {{ t.label }}<em>{{ t.cards|length }}</em>
+                    </button>
                     {% endfor %}
                 </div>
             </div>
-            <div class="vol-dots" id="volDots"></div>
-        </div>
-    </div>
-    <div class="col-lg-6">
-        <div class="zy-card">
-            <div class="zy-card-title">全市蔬菜平均价格走势 <small>近 12 个月 + 未来 12 个月预测</small></div>
-            <div id="priceChart" style="height:320px;"></div>
-        </div>
-    </div>
-</div>
-
-<div class="row home-align-row">
-    <div class="col-lg-6">
-        <div class="zy-card">
-            <div class="zy-card-title">种植推荐 <small>共 {{ rec_total }} 个品种 · {{ kpis.recommendCount }} 个重点推荐 · 每 4 秒轮播</small></div>
-            <div class="rec-viewport">
+            <div class="rec-viewport" id="recViewport">
                 <div class="rec-track" id="recTrack">
-                    {% for page in rec_pages %}
-                    <div class="rec-page">
-                        {% for r in page %}
-                        <div class="rec-item">
-                            <div class="rec-thumb">
-                                {% if r.img %}
-                                <img src="{{ r.img }}" alt="{{ r.name }}" loading="lazy">
-                                {% else %}
-                                <span class="ph">{{ r.name|first }}</span>
-                                {% endif %}
-                                <span class="rec-rank">{{ r.rank }}</span>
+                    {% for t in tabs %}
+                    <div class="rec-slide" data-slide="{{ t.key }}">
+                        <div class="rec-note">{{ t.note }}</div>
+                {% for row in t.rows %}
+                <div class="rec-row">
+                    {% for r in row %}
+                    <div class="recommend-card">
+                    <div class="rc-thumb">
+                        {% if r.img %}
+                        <img src="{{ r.img }}" alt="{{ r.name }}" loading="lazy">
+                        {% else %}
+                        <span class="ph">{{ r.name|first }}</span>
+                        {% endif %}
+                    </div>
+                    <div class="rc-main">
+                        <div class="rc-top">
+                            <div class="rc-title">
+                                <span class="rc-name">{{ r.name }}</span>
+                                <span class="rc-cat">{{ r.category }}</span>
+                                <span class="zy-tag {{ r.gradeClass }}">{{ r.grade }}</span>
+                                <span class="zy-tag {% if r.level == '首选推荐' %}good{% elif r.level == '市场机会' %}warn{% else %}mid{% endif %}">{{ r.level }}</span>
                             </div>
-                            <div class="rec-info">
-                                <div class="rec-name">{{ r.name }}
-                                    <span class="zy-tag {% if r.level == '重点推荐' %}good{% elif r.level == '稳产保供' %}mid{% else %}warn{% endif %}">{{ r.level }}</span>
-                                </div>
-                                <div class="rec-meta">评分 {{ r.score|floatformat:2 }} · 现价 {{ r.latestPrice }} 元/公斤</div>
-                                <div class="rec-reason">{{ r.reason }}</div>
+                            <div class="rc-score-box">
+                                <div class="rc-score">{{ r.scoreText }}</div>
+                                <div class="rc-score-label">综合评分</div>
                             </div>
-                            <a class="zy-tag mid rec-link" href="/myApp/predict/?veg={{ r.name|urlencode }}">预测</a>
                         </div>
-                        {% endfor %}
+                        <div class="rc-reason">{{ r.reason }}</div>
+
+                        <div class="rc-keys">
+                            <div>
+                                <span class="k">建议播种期</span>
+                                <b>{{ r.plantText }}</b>
+                            </div>
+                            <div>
+                                <span class="k">预计采收期</span>
+                                <b>{{ r.harvestText }}</b>
+                            </div>
+                            <div>
+                                <span class="k">目标上市期</span>
+                                <b>{{ r.targetText }}</b>
+                            </div>
+                        </div>
+
+                        <div class="rc-judge">
+                            <div class="rc-judge-row"><span>上市期供应</span><em>{{ r.supplyText }}（{{ r.supplyPercent }}）</em></div>
+                            <div class="rc-judge-row"><span>种植条件</span><em>{{ r.suitText }}</em></div>
+                            <div class="rc-judge-row"><span>当前天气</span><em>{{ r.todayShort }}</em></div>
+                            <div class="rc-judge-row"><span>数据可信度</span><em>{{ r.confidenceLabel }}</em></div>
+                        </div>
+
+                        <button type="button" class="rc-more">查看推荐详情 ▾</button>
+                        <div class="rc-detail">
+                            <div class="rc-detail-head">
+                                <span>{{ r.name }} · 推荐详情</span>
+                                <button type="button" class="rc-close" aria-label="关闭推荐详情">×</button>
+                            </div>
+                            <div class="rc-facts">
+                                <div class="rc-fact">
+                                    <span>价格预测</span>
+                                    <b>{{ r.priceText }} 元/公斤</b>
+                                    <em>{{ r.priceChangeText }}（较近两年同期）</em>
+                                </div>
+                                <div class="rc-fact">
+                                    <span>上市期成交量</span>
+                                    <b>{{ r.volumeText }}</b>
+                                    <em>{{ r.supplyText }}</em>
+                                </div>
+                                <div class="rc-fact">
+                                    <span>露地参照</span>
+                                    <b>播期 {{ r.openPlantText }}</b>
+                                    <em>采收 {{ r.openHarvestText }}</em>
+                                </div>
+                                <div class="rc-fact">
+                                    <span>设施育苗</span>
+                                    {% if r.nurseryText %}
+                                    <b>{{ r.nurseryText }}</b><em>定植前约 1 个月</em>
+                                    {% else %}
+                                    <b>—</b><em>当前季节无需育苗</em>
+                                    {% endif %}
+                                </div>
+                                <div class="rc-fact">
+                                    <span>生长季温度</span>
+                                    <b>{{ r.seasonTempText }}</b>
+                                    <em>适温 {{ r.tempRangeText }} · 气候估算</em>
+                                </div>
+                                <div class="rc-fact">
+                                    <span>地块扣分项</span>
+                                    <b>{{ r.deductText }}</b>
+                                </div>
+                            </div>
+                            <div class="rc-detail-label">评分拆解</div>
+                            <div class="rc-bars">
+                                {% for b in r.scoreBreakdown %}
+                                <div class="rc-bar">
+                                    <span>{{ b.label }}</span>
+                                    <em>{{ b.weight }}</em>
+                                    <div class="rc-bar-bg"><i style="width:{{ b.value }}%"></i></div>
+                                    <b>{{ b.value }}</b>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            <div class="rc-detail-foot">
+                                <div class="rc-foot-note">可信度 <b>{{ r.confidenceLabel }}</b>（{{ r.confidence }}/100）· 历史数据 24 个月 · 预测为 80% 置信区间</div>
+                                <div class="rc-links">
+                                    <a class="zy-tag mid rc-link" href="{{ r.predictUrl }}">销量预测</a>
+                                    <a class="zy-tag mid rc-link" href="{{ r.marketUrl }}">行情分析</a>
+                                    {% for tag in r.riskTags %}<span class="rc-tag">{{ tag }}</span>{% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% empty %}
+                <div class="rec-empty">当前地块条件下暂无符合该分组的品种。可调整地块档案，或在「稳健种植」中查看风险更低的品种。</div>
+                {% endfor %}
                     </div>
                     {% endfor %}
                 </div>
             </div>
-            <div class="vol-dots" id="recDots"></div>
-        </div>
-    </div>
-    <div class="col-lg-6">
-        <div class="zy-card">
-            <div class="zy-card-title">市场环境摘要 <small>{{ env.fcStart }} ~ {{ env.fcEnd }}</small></div>
-            <div class="env-metrics">
-                <div class="env-metric">
-                    <div class="env-ring" id="ringDemand"></div>
-                    <div class="name">整体需求</div>
-                    <div class="desc">{{ env.demandDesc }}</div>
-                </div>
-                <div class="env-metric">
-                    <div class="env-ring" id="ringMarket"></div>
-                    <div class="name">市场稳定性</div>
-                    <div class="desc">{{ env.marketDesc }}</div>
-                </div>
-                <div class="env-metric">
-                    <div class="env-ring" id="ringPrice"></div>
-                    <div class="name">价格稳定性</div>
-                    <div class="desc">{{ env.priceDesc }}</div>
-                </div>
-            </div>
-
-        </div>
-        <div class="zy-card">
-            <div class="zy-card-title">推荐依据与建议</div>
-            <div class="basis-line"><span class="zy-tag good">重点推荐 {{ rec_basis.goodCount }}</span>{{ rec_basis.goodAdvice }}</div>
-            <div class="basis-names">代表品种：{{ rec_basis.goodNames|join:"、" }}</div>
-            <div class="basis-line"><span class="zy-tag mid">稳产保供 {{ rec_basis.midCount }}</span>{{ rec_basis.midAdvice }}</div>
-            <div class="basis-names">代表品种：{{ rec_basis.midNames|join:"、" }}</div>
         </div>
     </div>
 </div>
 
+<!-- 修改地块条件的弹窗：区县 → 海拔 → 坡度 → 环境 -->
+<div class="fm-mask" id="farmModal">
+    <div class="fm-card">
+        <div class="fm-head">
+            <div class="fm-title">请选择您的种植情况</div>
+            <div class="fm-step" id="fmStepText">第 1 / 4 步</div>
+        </div>
+        <div class="fm-progress"><i id="fmBar"></i></div>
+        <form method="get" action="/myApp/home/" id="farmForm">
+            <input type="hidden" name="district" id="fmDistrict" value="{{ profile.district }}">
+            <input type="hidden" name="band" id="fmBand" value="{{ profile.band }}">
+            <input type="hidden" name="terrain" id="fmTerrain" value="{{ profile.terrain }}">
+            <input type="hidden" name="mode" id="fmMode" value="{{ profile.mode }}">
+            <input type="hidden" name="confirm" value="1">
+
+            <div class="fm-panel active" data-step="1">
+                <div class="fm-q">地块的区县？</div>
+                <div class="fm-q-desc">用于定位地块位置和查看当地气象，不影响品种分级。</div>
+                <div class="fm-district-list">
+                    {% for d in districts %}
+                    <button type="button" class="fm-chip {% if d == profile.district %}active{% endif %}"
+                            data-field="district" data-value="{{ d }}" title="{{ d }}">{{ d }}</button>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="fm-panel" data-step="2">
+                <div class="fm-group">
+                    <div class="fm-q">海拔的高度？</div>
+                    <div class="fm-q-desc">海拔越高，同一品种的播期和上市期越往后推。</div>
+                    <div class="fm-options">
+                        {% for b in band_options %}
+                        <button type="button" class="fm-opt {% if b.key == profile.band %}active{% endif %}"
+                                data-field="band" data-value="{{ b.key }}">
+                            <b>{{ b.label }}</b>
+                            <span class="fm-opt-range">{{ b.range }}</span>
+                            <em>{{ b.note }}</em>
+                        </button>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="fm-group">
+                    <div class="fm-q">地块的坡度</div>
+                    <div class="fm-q-desc">坡度决定水土流失风险，陡坡种块根类会被直接排除。</div>
+                    <div class="fm-options">
+                        {% for t in terrain_options %}
+                        <button type="button" class="fm-opt {% if t.key == profile.terrain %}active{% endif %}"
+                                data-field="terrain" data-value="{{ t.key }}">
+                            <b>{{ t.label }}</b>
+                            <em>{{ t.hint }}</em>
+                        </button>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="fm-group">
+                    <div class="fm-q">种植的环境</div>
+                    <div class="fm-q-desc">有棚比露天能提早上市，但投入也更高。</div>
+                    <div class="fm-options">
+                        {% for m in mode_options %}
+                        <button type="button" class="fm-opt {% if m.key == profile.mode %}active{% endif %}"
+                                data-field="mode" data-value="{{ m.key }}">
+                            <b>{{ m.label }}</b>
+                            <em>{{ m.hint }}</em>
+                        </button>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="fm-foot">
+                <button type="button" class="fm-back" id="fmBack" disabled>上一步</button>
+                <button type="button" class="fm-next" id="fmNext">下一步</button>
+                <button type="submit" class="fm-done" id="fmDone" style="display:none;">进入首页</button>
+            </div>
+        </form>
+    </div>
+</div>
 {% endblock %}
 {% block scripts %}
 <script>
-var priceData = {{ chart_price|safe }};
+var selectedDistrict = '{{ profile.district|escapejs }}';
 
-echarts.init(document.getElementById('priceChart')).setOption({
-    tooltip: { trigger: 'axis' },
-    legend: { data: ['实际均价', '预测均价'], right: 0, top: 0 },
-    grid: { left: 46, right: 18, top: 40, bottom: 34 },
-    xAxis: { type: 'category', data: priceData.labels, axisLabel: { fontSize: 10, interval: 2 } },
-    yAxis: { type: 'value', name: '元/公斤', scale: true, axisLabel: { fontSize: 10 } },
-    series: [
-        { name: '实际均价', type: 'line', data: priceData.actual, smooth: true, symbolSize: 4,
-          lineStyle: { color: '#2e7d32', width: 2 }, itemStyle: { color: '#2e7d32' } },
-        { name: '预测均价', type: 'line', data: priceData.forecast, smooth: true, symbolSize: 4,
-          lineStyle: { color: '#e08a3c', width: 2, type: 'dashed' }, itemStyle: { color: '#e08a3c' } }
-    ]
-});
-
-// 成交量排行 + 种植推荐：同频轮播
+// 种植区域选择弹窗：区县 → 海拔 → 坡度 → 环境，选完进入首页
 (function () {
-    var items = [];
-    var timer = null;
+    var mask = document.getElementById('farmModal');
+    var form = document.getElementById('farmForm');
+    if (!mask || !form) { return; }
+    var panels = mask.querySelectorAll('.fm-panel');
+    var stepText = document.getElementById('fmStepText');
+    var bar = document.getElementById('fmBar');
+    var backBtn = document.getElementById('fmBack');
+    var nextBtn = document.getElementById('fmNext');
+    var doneBtn = document.getElementById('fmDone');
+    var openBtn = document.getElementById('openFarmModal');
+    var step = 1;
+    var total = panels.length;
 
-    function stop() { if (timer) { clearInterval(timer); timer = null; } }
-    function play() {
-        stop();
-        timer = setInterval(function () {
-            for (var i = 0; i < items.length; i++) { items[i].next(); }
-        }, 4000);
+    // 挂到 body 下，避免内容容器的定位/裁剪影响 fixed 定位
+    if (mask.parentNode !== document.body) { document.body.appendChild(mask); }
+
+    function syncOffset() {
+        if (window.innerWidth <= 991) {
+            mask.style.paddingLeft = '16px';
+            return;
+        }
+        var sb = document.querySelector('.sidebar');
+        var w = sb ? Math.round(sb.getBoundingClientRect().width) : 250;
+        mask.style.paddingLeft = (w + 20) + 'px';
     }
 
-    function create(trackId, dotsId) {
-        var track = document.getElementById(trackId);
-        var dotsBox = document.getElementById(dotsId);
-        if (!track || !dotsBox) { return; }
-        var pages = track.children.length;
-        if (pages <= 1) { return; }
-        var idx = 0;
-
-        for (var i = 0; i < pages; i++) {
-            var d = document.createElement('i');
-            if (i === 0) { d.className = 'active'; }
-            d.setAttribute('data-i', i);
-            dotsBox.appendChild(d);
+    function show(n) {
+        step = Math.max(1, Math.min(total, n));
+        for (var i = 0; i < panels.length; i++) {
+            panels[i].classList.toggle('active', parseInt(panels[i].getAttribute('data-step'), 10) === step);
         }
+        stepText.textContent = '第 ' + step + ' / ' + total + ' 步';
+        bar.style.width = (step / total * 100) + '%';
+        backBtn.disabled = step === 1;
+        nextBtn.style.display = step === total ? 'none' : 'inline-block';
+        doneBtn.style.display = step === total ? 'inline-block' : 'none';
+    }
 
-        function go(n) {
-            idx = (n + pages) % pages;
-            track.style.transform = 'translateX(-' + (idx * 100) + '%)';
-            for (var j = 0; j < dotsBox.children.length; j++) {
-                dotsBox.children[j].className = (j === idx) ? 'active' : '';
+    function open() {
+        syncOffset();
+        mask.classList.add('is-open');
+        show(1);
+    }
+
+    document.querySelectorAll('.fm-chip, .fm-opt').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var field = btn.getAttribute('data-field');
+            var value = btn.getAttribute('data-value');
+            var input = document.getElementById('fm' + field.charAt(0).toUpperCase() + field.slice(1));
+            if (input) { input.value = value; }
+            var group = btn.parentNode.querySelectorAll('.fm-chip, .fm-opt');
+            for (var i = 0; i < group.length; i++) {
+                group[i].classList.toggle('active', group[i] === btn);
             }
-        }
-
-        dotsBox.addEventListener('click', function (e) {
-            var d = e.target.closest('i');
-            if (!d) { return; }
-            go(parseInt(d.getAttribute('data-i'), 10));
-            play();
         });
+    });
 
-        var card = track.closest('.zy-card');
-        if (card) {
-            card.addEventListener('mouseenter', stop);
-            card.addEventListener('mouseleave', play);
-        }
-        items.push({ next: function () { go(idx + 1); } });
+    backBtn.addEventListener('click', function () { show(step - 1); });
+    nextBtn.addEventListener('click', function () { show(step + 1); });
+    if (openBtn) { openBtn.addEventListener('click', open); }
+    syncOffset();
+    window.addEventListener('resize', syncOffset);
+    if (window.MutationObserver && document.body) {
+        new MutationObserver(syncOffset).observe(document.body, {
+            attributes: true, attributeFilter: ['class']
+        });
     }
-
-    create('volTrack', 'volDots');
-    create('recTrack', 'recDots');
-    play();
 })();
 
-// 市场环境摘要：整体需求 / 市场稳定性 / 价格稳定性 三维环形评分
+// 种植区域：只展示当前区县的地图形状 + 当地气象
 (function () {
-    function ring(id, score) {
-        var el = document.getElementById(id);
-        if (!el) { return; }
-        var color = score >= 65 ? '#2e7d32' : (score >= 45 ? '#ef8c00' : '#e57373');
-        echarts.init(el).setOption({
-            title: {
-                text: String(score), left: 'center', top: '32%',
-                textStyle: { fontSize: 20, fontWeight: 700, color: color }
+    var el = document.getElementById('districtMap');
+    var weatherEl = document.getElementById('ddWeather');
+    if (!el) { return; }
+    var chart = echarts.init(el);
+    var weather = {};
+
+    function render(registered) {
+        chart.setOption({
+            tooltip: {
+                trigger: 'item',
+                formatter: function () {
+                    var w = weather[selectedDistrict];
+                    return '<strong>' + selectedDistrict + '</strong>' +
+                        (w ? '<br/>气温：' + w.temperature + '℃<br/>湿度：' + w.humidity + '%'
+                           : '<br/>气象数据暂不可用');
+                }
             },
             series: [{
-                type: 'pie', radius: ['72%', '92%'], center: ['50%', '50%'],
-                silent: true, label: { show: false }, labelLine: { show: false },
-                data: [
-                    { value: score, itemStyle: { color: color } },
-                    { value: 100 - score, itemStyle: { color: '#eef5ef' } }
-                ]
+                type: 'map', map: registered, roam: false,
+                top: 16, bottom: 16, left: 'center',
+                label: { show: true, fontSize: 13, color: '#1b5e20', fontWeight: 'bold',
+                    textBorderColor: '#ffffff', textBorderWidth: 2 },
+                itemStyle: { areaColor: '#2e7d32', borderColor: '#1b5e20', borderWidth: 1.2,
+                    shadowBlur: 12, shadowColor: 'rgba(46,125,50,.18)' },
+                emphasis: { itemStyle: { areaColor: '#43a047' } }
             }]
+        }, true);
+    }
+
+    function loadWeather() {
+        fetch('/myApp/api/cq-weather/').then(function (r) { return r.json(); })
+            .then(function (res) {
+                if (res && res.success && res.data) {
+                    res.data.forEach(function (w) { weather[w.name] = w; });
+                    var cur = weather[selectedDistrict];
+                    weatherEl.innerHTML = cur
+                        ? '<span class="dd-nb">' + cur.temperature + '℃</span> · ' +
+                          '<span class="dd-nb">湿度 ' + cur.humidity + '%</span>' +
+                          (res.source === 'estimate' ? ' <span class="dd-nb">（气候参考值）</span>' : '')
+                        : '暂无数据';
+                } else {
+                    weatherEl.textContent = '暂无数据';
+                }
+            }).catch(function () { weatherEl.textContent = '暂无数据'; });
+    }
+
+    fetch('/myApp/api/chongqing-map/').then(function (r) { return r.json(); })
+        .then(function (gj) {
+            var features = (gj && gj.features) || [];
+            var own = features.filter(function (f) {
+                return f.properties && f.properties.name === selectedDistrict;
+            });
+            if (own.length) {
+                echarts.registerMap('cqDistrictHome', { type: 'FeatureCollection', features: own });
+                render('cqDistrictHome');
+            } else {
+                echarts.registerMap('cqDistrictHome', gj);
+                render('cqDistrictHome');
+            }
+        }).catch(function () {
+            el.innerHTML = '<div style="padding:70px 20px;text-align:center;color:#93a79b;font-size:12px;">地图加载失败，可点击上方「修改地块条件」重新选择</div>';
+        });
+
+    loadWeather();
+    window.addEventListener('resize', function () { chart.resize(); });
+})();
+
+// 适宜品种排行：按分级筛选
+(function () {
+    var tabs = document.querySelectorAll('.rank-tab');
+    var rows = document.querySelectorAll('.rank-row');
+    if (!tabs.length) { return; }
+    function apply(grade) {
+        for (var i = 0; i < rows.length; i++) {
+            rows[i].style.display = (!grade || rows[i].getAttribute('data-grade') === grade) ? '' : 'none';
+        }
+        for (var j = 0; j < tabs.length; j++) {
+            tabs[j].classList.toggle('active', !!grade && tabs[j].getAttribute('data-grade') === grade);
+        }
+    }
+    for (var k = 0; k < tabs.length; k++) {
+        tabs[k].addEventListener('click', function () {
+            // 再点一次已选中的分级则取消筛选，恢复全部品种
+            apply(this.classList.contains('active') ? null : this.getAttribute('data-grade'));
         });
     }
-    ring('ringDemand', {{ env.demandScore }});
-    ring('ringMarket', {{ env.marketScore }});
-    ring('ringPrice', {{ env.priceScore }});
+})();
+
+(function () {
+    var tabs = document.querySelectorAll('.rec-tab');
+    var track = document.getElementById('recTrack');
+    var viewport = document.getElementById('recViewport');
+    var total = track ? track.children.length : 0;
+    var index = 0;
+
+    function go(i) {
+        if (!total) { return; }
+        index = Math.max(0, Math.min(total - 1, i));
+        track.style.transform = 'translateX(' + (-index * 100) + '%)';
+        for (var a = 0; a < tabs.length; a++) {
+            tabs[a].classList.toggle('active', a === index);
+        }
+    }
+    if (track) { go(0); }
+
+    for (var k = 0; k < tabs.length; k++) {
+        tabs[k].addEventListener('click', function () {
+            go(parseInt(this.getAttribute('data-index'), 10) || 0);
+        });
+    }
+
+    // 横向滑动一次切换一类推荐
+    if (viewport) {
+        var startX = null, startY = null;
+        viewport.addEventListener('touchstart', function (e) {
+            startX = e.touches[0].clientX;
+            startY = e.touches[0].clientY;
+        }, { passive: true });
+        viewport.addEventListener('touchend', function (e) {
+            if (startX === null) { return; }
+            var dx = e.changedTouches[0].clientX - startX;
+            var dy = e.changedTouches[0].clientY - startY;
+            startX = startY = null;
+            if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+                go(index + (dx < 0 ? 1 : -1));
+            }
+        });
+    }
+
+    document.addEventListener('click', function (e) {
+        if (!e.target.closest) { return; }
+        var closeBtn = e.target.closest('.rc-close');
+        if (closeBtn) {
+            var c = closeBtn.closest('.recommend-card');
+            if (c) {
+                c.classList.remove('open');
+                var m = c.querySelector('.rc-more');
+                if (m) { m.textContent = '查看推荐详情 ▾'; }
+            }
+            return;
+        }
+        var btn = e.target.closest('.rc-more');
+        if (!btn) { return; }
+        var card = btn.closest('.recommend-card');
+        var open = card.classList.toggle('open');
+        btn.textContent = open ? '收起推荐详情 ▴' : '查看推荐详情 ▾';
+    });
 })();
 </script>
 {% endblock %}

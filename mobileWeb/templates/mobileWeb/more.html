@@ -1,0 +1,88 @@
+{% extends "mobileWeb/base.html" %}
+{% block title %}更多 · 知耘智农{% endblock %}
+{% block head %}
+<style>
+    .user-card {
+        display: flex; align-items: center; gap: 13px;
+        background: linear-gradient(135deg, #1b5e20, #2e7d32);
+        color: #fff; border-radius: 20px; padding: 18px 18px;
+        margin-bottom: 12px; box-shadow: 0 8px 18px rgba(27, 94, 32, .2);
+    }
+    .user-avatar {
+        width: 50px; height: 50px; border-radius: 50%; flex: none;
+        background: rgba(255, 255, 255, .18); border: 1px solid rgba(255, 255, 255, .28);
+        display: flex; align-items: center; justify-content: center;
+        font-size: 21px; font-weight: 800;
+    }
+    .user-name { font-size: 17px; font-weight: 700; }
+    .user-desc { font-size: 11px; color: rgba(255, 255, 255, .7); margin-top: 3px; }
+    .user-tag {
+        margin-left: auto; flex: none; font-size: 10px;
+        background: rgba(255, 255, 255, .18); border-radius: 999px; padding: 3px 9px;
+    }
+    .link-grid { grid-template-columns: repeat(3, 1fr); }
+    .link-item { padding: 17px 6px 14px; font-size: 12px; }
+    .logout {
+        display: block; width: 100%; margin-top: 4px; height: 46px; line-height: 46px;
+        text-align: center; border-radius: 14px; background: #fff;
+        color: #c0392b; font-size: 14px; font-weight: 600; text-decoration: none;
+        border: 1px solid #f3dede;
+    }
+    .foot-note { text-align: center; font-size: 10px; color: #a5b1a9; padding: 16px 0 4px; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="user-card">
+    <div class="user-avatar">{{ userInfo.username|slice:":1"|upper }}</div>
+    <div>
+        <div class="user-name">{{ userInfo.username }}</div>
+        <div class="user-desc">知耘智农 · 重庆蔬菜产销数据平台</div>
+    </div>
+    <span class="user-tag">移动版</span>
+</div>
+
+<div class="card">
+    <div class="card-head"><span class="card-title">功能入口</span></div>
+    <div class="link-grid">
+        <a class="link-item" href="/myApp/dashboard/">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M8 15.5v-3M12 15.5v-6M16 15.5v-4.5"/></svg>
+            数据大屏
+        </a>
+        <a class="link-item" href="/device/">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3"/><rect x="4.5" y="6" width="15" height="14.5" rx="3"/><circle cx="12" cy="13" r="3.4"/></svg>
+            设备控制
+        </a>
+        <a class="link-item" href="/m/realtime/">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 4 12 2.5-6h5"/></svg>
+            实时行情
+        </a>
+        <a class="link-item" href="/myApp/wordCloud/">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 13a3 3 0 0 1 1.4-5.6A4.5 4.5 0 0 1 14.6 5a3.8 3.8 0 0 1 4.9 4.4A3.2 3.2 0 0 1 18 15.5H7a2.5 2.5 0 0 1-2.5-2.5z"/></svg>
+            词云分析
+        </a>
+        <a class="link-item" href="/myApp/chat/">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H9l-4 4V6.5z"/><path d="M8.5 9h7M8.5 12h4.5"/></svg>
+            知耘 AI
+        </a>
+        <a class="link-item" href="/myApp/editPassword/">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.4 3.5-5.2 7-5.2s6.2 1.8 7 5.2"/></svg>
+            修改密码
+        </a>
+        <a class="link-item" href="/myApp/home/">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="11" rx="2"/><path d="M9 20h6M12 16v4"/></svg>
+            桌面版
+        </a>
+        <a class="link-item" href="/myApp/predict/?veg=">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V5M4 19.5h16"/><path d="M7.5 15.5l4-4.2 3 2.6 5-5.4"/></svg>
+            桌面预测
+        </a>
+        <a class="link-item" href="/admin/" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14.2 3h-4.4l-.3 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2l.3 2.6h4.4l.3-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg>
+            后台管理
+        </a>
+    </div>
+</div>
+
+<a class="logout" href="/myApp/logOut/">退出登录</a>
+<div class="foot-note">知耘智农 · 移动端适配版</div>
+{% endblock %}

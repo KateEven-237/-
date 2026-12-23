@@ -1,0 +1,140 @@
+{% extends "agri_base.html" %}
+{% block title %}选择种植情况 · 知耘智农{% endblock %}
+{% block head %}
+<link href="/static/assets/css/farmSelect.css?v=14" rel="stylesheet">
+{% endblock %}
+{% block content %}
+<div class="row">
+    <div class="col-lg-8 p-r-0 title-margin-right">
+        <div class="page-header">
+            <div class="page-title"><h1>首页</h1></div>
+        </div>
+    </div>
+    <div class="col-lg-4 p-l-0 title-margin-left">
+        <div class="page-header">
+            <div class="page-title">
+                <ol class="breadcrumb text-right">
+                    <li><a href="#">种植决策</a></li>
+                    <li class="active">选择种植情况</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 首次进入：在内容区完成种植情况选择，左侧导航栏保留 -->
+<div class="zy-card fs-inline">
+    <h1 class="fs-title">请选择您的种植情况</h1>
+
+    <form method="get" action="/myApp/home/" id="farmForm">
+        <input type="hidden" name="district" id="fmDistrict" value="{{ profile.district }}">
+        <input type="hidden" name="band" id="fmBand" value="{{ profile.band }}">
+        <input type="hidden" name="terrain" id="fmTerrain" value="{{ profile.terrain }}">
+        <input type="hidden" name="mode" id="fmMode" value="{{ profile.mode }}">
+        <input type="hidden" name="confirm" value="1">
+
+        <div class="fm-panel active" data-step="1">
+            <div class="fm-q">地块的区县？</div>
+            <div class="fm-q-desc">用于定位地块位置和查看当地气象，不影响品种分级。</div>
+            <div class="fm-district-list">
+                {% for d in districts %}
+                <button type="button" class="fm-chip {% if d == profile.district %}active{% endif %}"
+                        data-field="district" data-value="{{ d }}" title="{{ d }}">{{ d }}</button>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="fm-panel" data-step="2">
+            <div class="fm-group">
+                <div class="fm-q">海拔的高度？</div>
+                <div class="fm-q-desc">海拔越高，同一品种的播期和上市期越往后推。</div>
+                <div class="fm-options">
+                    {% for b in band_options %}
+                    <button type="button" class="fm-opt {% if b.key == profile.band %}active{% endif %}"
+                            data-field="band" data-value="{{ b.key }}">
+                        <b>{{ b.label }}</b>
+                        <span class="fm-opt-range">{{ b.range }}</span>
+                        <em>{{ b.note }}</em>
+                    </button>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="fm-group">
+                <div class="fm-q">地块的坡度</div>
+                <div class="fm-q-desc">坡度决定水土流失风险，陡坡种块根类会被直接排除。</div>
+                <div class="fm-options">
+                    {% for t in terrain_options %}
+                    <button type="button" class="fm-opt {% if t.key == profile.terrain %}active{% endif %}"
+                            data-field="terrain" data-value="{{ t.key }}">
+                        <b>{{ t.label }}</b>
+                        <em>{{ t.hint }}</em>
+                    </button>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="fm-group">
+                <div class="fm-q">种植的环境</div>
+                <div class="fm-q-desc">有棚比露天能提早上市，但投入也更高。</div>
+                <div class="fm-options">
+                    {% for m in mode_options %}
+                    <button type="button" class="fm-opt {% if m.key == profile.mode %}active{% endif %}"
+                            data-field="mode" data-value="{{ m.key }}">
+                        <b>{{ m.label }}</b>
+                        <em>{{ m.hint }}</em>
+                    </button>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="fm-foot">
+            <button type="button" class="fm-back" id="fmBack" disabled>上一步</button>
+            <button type="button" class="fm-next" id="fmNext">下一步</button>
+            <button type="submit" class="fm-done" id="fmDone" style="display:none;">进入首页</button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+    var form = document.getElementById('farmForm');
+    if (!form) { return; }
+    var panels = document.querySelectorAll('.fm-panel');
+    var backBtn = document.getElementById('fmBack');
+    var nextBtn = document.getElementById('fmNext');
+    var doneBtn = document.getElementById('fmDone');
+    var step = 1;
+    var total = panels.length;
+
+    function show(n) {
+        step = Math.max(1, Math.min(total, n));
+        for (var i = 0; i < panels.length; i++) {
+            panels[i].classList.toggle('active', parseInt(panels[i].getAttribute('data-step'), 10) === step);
+        }
+        backBtn.disabled = step === 1;
+        nextBtn.style.display = step === total ? 'none' : 'inline-block';
+        doneBtn.style.display = step === total ? 'inline-block' : 'none';
+        window.scrollTo(0, 0);
+    }
+
+    var choices = document.querySelectorAll('.fm-chip, .fm-opt');
+    for (var k = 0; k < choices.length; k++) {
+        choices[k].addEventListener('click', function () {
+            var field = this.getAttribute('data-field');
+            var value = this.getAttribute('data-value');
+            var input = document.getElementById('fm' + field.charAt(0).toUpperCase() + field.slice(1));
+            if (input) { input.value = value; }
+            var group = this.parentNode.querySelectorAll('.fm-chip, .fm-opt');
+            for (var i = 0; i < group.length; i++) {
+                group[i].classList.toggle('active', group[i] === this);
+            }
+        });
+    }
+
+    backBtn.addEventListener('click', function () { show(step - 1); });
+    nextBtn.addEventListener('click', function () { show(step + 1); });
+    show(1);
+})();
+</script>
+{% endblock %}

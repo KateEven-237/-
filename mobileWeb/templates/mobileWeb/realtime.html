@@ -1,0 +1,144 @@
+{% extends "mobileWeb/base.html" %}
+{% block title %}实时行情 · 知耘智农{% endblock %}
+{% block content %}
+<form class="searchbar" id="rtSearch" onsubmit="return false;">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
+    <input id="rtKeyword" type="search" list="rtProducts" placeholder="搜索品种，如 番茄 / 空心菜" autocomplete="off">
+    <datalist id="rtProducts"></datalist>
+</form>
+
+<div class="kpi-grid">
+    <div class="kpi"><div class="label">记录数</div><div class="value" id="rtTotal">-</div><div class="delta">重庆专区</div></div>
+    <div class="kpi"><div class="label">品种数</div><div class="value" id="rtProducts2">-</div><div class="delta">已采集</div></div>
+    <div class="kpi"><div class="label">市场数</div><div class="value" id="rtMarkets">-</div><div class="delta">报价来源</div></div>
+</div>
+
+<div class="summary-bar" id="rtSummary">加载中…</div>
+
+<div class="card">
+    <div class="card-head">
+        <span class="card-title">近14天均价</span>
+        <span class="card-note">元/斤</span>
+    </div>
+    <div id="rtChart" class="chart" style="height:180px"></div>
+</div>
+
+<div class="card">
+    <div class="card-head">
+        <span class="card-title">最新报价</span>
+        <span class="card-note" id="rtMatched"></span>
+    </div>
+    <div id="rtList"><div class="loading">加载中…</div></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.staticfile.net/echarts/5.4.3/echarts.min.js" onerror="this.onerror=null;this.src='/static/assets/js/echarts.min.js'"></script>
+<script>
+(function () {
+    var api = '/myApp/api/realtime/';
+    var keyword = document.getElementById('rtKeyword');
+    var listBox = document.getElementById('rtList');
+    var summary = document.getElementById('rtSummary');
+    var matched = document.getElementById('rtMatched');
+    var chart = null;
+    var timer = null;
+    var productsLoaded = false;
+
+    function fmtPrice(v) {
+        return (v === null || v === undefined || isNaN(v)) ? '-' : Number(v).toFixed(2);
+    }
+
+    function renderChart(trend) {
+        var el = document.getElementById('rtChart');
+        if (!el || !window.echarts) { return; }
+        if (!chart) { chart = echarts.init(el); }
+        var labels = (trend && trend.labels) || [];
+        var values = (trend && trend.avg) || [];
+        chart.setOption({
+            animationDuration: 400,
+            grid: { left: 4, right: 10, top: 14, bottom: 4, containLabel: true },
+            tooltip: { trigger: 'axis', confine: true, valueFormatter: function (v) { return v == null ? '-' : v + ' 元/斤'; } },
+            xAxis: {
+                type: 'category', data: labels, boundaryGap: false,
+                axisLabel: { fontSize: 9, color: '#8a94a6', interval: Math.max(0, Math.ceil(labels.length / 5) - 1) },
+                axisLine: { lineStyle: { color: '#e3ebe4' } },
+                axisTick: { show: false }
+            },
+            yAxis: {
+                type: 'value', scale: true,
+                axisLabel: { fontSize: 9, color: '#8a94a6' },
+                splitLine: { lineStyle: { color: '#f0f4f0' } }
+            },
+            series: [{
+                type: 'line', data: values, smooth: true, showSymbol: false,
+                lineStyle: { width: 2.2, color: '#2e7d32' },
+                itemStyle: { color: '#2e7d32' },
+                areaStyle: { color: 'rgba(46,125,50,.08)' }
+            }]
+        }, true);
+    }
+
+    function renderList(rows, hint) {
+        if (hint) {
+            listBox.innerHTML = '<div class="empty">' + hint + '</div>';
+            return;
+        }
+        if (!rows || !rows.length) {
+            listBox.innerHTML = '<div class="empty">暂无实时报价</div>';
+            return;
+        }
+        listBox.innerHTML = rows.map(function (r) {
+            var change = r.change || '-';
+            var cls = change.indexOf('+') === 0 ? 'up' : (change.indexOf('-') === 0 ? 'down' : 'flat');
+            return '<div class="quote-item">' +
+                '<div class="qi-main">' +
+                '<div class="qi-name">' + r.name + '<span class="qi-tag">' + (r.category || '其他') + '</span></div>' +
+                '<div class="qi-meta">' + (r.place || '重庆') + ' · ' + (r.date || '') + '</div>' +
+                '</div>' +
+                '<div class="qi-price">' +
+                '<b>' + fmtPrice(r.price) + '</b><span>' + (r.unit || '元/斤') + '</span>' +
+                '<em class="' + cls + '">' + change + '</em>' +
+                '</div>' +
+                '</div>';
+        }).join('');
+    }
+
+    function load(q) {
+        summary.textContent = '加载中…';
+        fetch(api + '?limit=120&q=' + encodeURIComponent(q || ''))
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                if (!data.success) { throw new Error(data.hint || '接口异常'); }
+                document.getElementById('rtTotal').textContent = data.total;
+                document.getElementById('rtProducts2').textContent = data.products;
+                document.getElementById('rtMarkets').textContent = data.markets;
+                matched.textContent = data.matched ? '共 ' + data.matched + ' 条' : '';
+                summary.innerHTML = '均价 <b>' + fmtPrice(data.avg_price) + '</b> 元/斤 · 区间 ' +
+                    fmtPrice(data.min_price) + ' ~ ' + fmtPrice(data.max_price) +
+                    ' · 最新日期 ' + (data.last_date || '-');
+                renderChart(data.trend);
+                renderList(data.rows, data.hint);
+
+                if (!productsLoaded && data.product_names && data.product_names.length) {
+                    document.getElementById('rtProducts').innerHTML = data.product_names.map(function (n) {
+                        return '<option value="' + n + '"></option>';
+                    }).join('');
+                    productsLoaded = true;
+                }
+            })
+            .catch(function (err) {
+                summary.textContent = '加载失败：' + err.message;
+                listBox.innerHTML = '<div class="empty">未获取到实时行情，请稍后重试</div>';
+            });
+    }
+
+    keyword.addEventListener('input', function () {
+        clearTimeout(timer);
+        timer = setTimeout(function () { load(keyword.value.trim()); }, 400);
+    });
+    window.addEventListener('resize', function () { if (chart) { chart.resize(); } });
+
+    load('');
+})();
+</script>
+{% endblock %}

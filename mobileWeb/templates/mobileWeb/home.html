@@ -1,0 +1,127 @@
+{% extends "mobileWeb/base.html" %}
+{% block title %}首页 · 知耘智农{% endblock %}
+{% block content %}
+<div class="kpi-grid">
+    <div class="kpi">
+        <div class="label">本月涨价品种</div>
+        <div class="value">{{ kpis.upCount }}<span class="unit">/{{ kpis.upTotal }}</span></div>
+        <div class="delta">占比 {{ kpis.upPct }}%</div>
+    </div>
+    <div class="kpi">
+        <div class="label">月均价</div>
+        <div class="value">{{ kpis.avgPrice }}<span class="unit">元/kg</span></div>
+        <div class="delta">环比 <span class="{{ kpis.priceMoMClass }}">{{ kpis.priceMoM }}</span></div>
+    </div>
+    <div class="kpi">
+        <div class="label">月成交量</div>
+        <div class="value">{{ kpis.volumeWanTon }}<span class="unit">万吨</span></div>
+        <div class="delta">环比 <span class="{{ kpis.volumeMoMClass }}">{{ kpis.volumeMoM }}</span></div>
+    </div>
+</div>
+
+{% if live %}
+<a class="live-strip" href="/m/realtime/">
+    <div><b>{{ live.total }}</b><span>实时记录</span></div>
+    <div><b>{{ live.newToday }}</b><span>今日新增</span></div>
+    <div><b>{{ live.avgPrice }}</b><span>均价(元/斤)</span></div>
+</a>
+{% endif %}
+
+<div class="card">
+    <div class="card-head">
+        <span class="card-title">全市均价走势</span>
+        <span class="card-note">近12月 · 预测6月</span>
+    </div>
+    <div id="homeChart" class="chart" style="height:220px"></div>
+</div>
+
+<div class="card">
+    <div class="card-head">
+        <span class="card-title">种植推荐</span>
+        <a class="card-link" href="/myApp/home/">桌面版完整推荐</a>
+    </div>
+    {% for r in recs %}
+    <a class="rec-item" href="/m/market/?veg={{ r.name|urlencode }}">
+        {% if r.img %}<img class="rec-img" src="{{ r.img }}" alt="{{ r.name }}" loading="lazy" decoding="async" onerror="this.style.display='none'">{% else %}<div class="rec-img"></div>{% endif %}
+        <div class="rec-main">
+            <div class="rec-name">{{ r.name }}
+                <span class="badge {% if r.level == '重点推荐' %}good{% else %}mid{% endif %}">{{ r.level }}</span>
+            </div>
+            <div class="rec-reason">{{ r.reason }}</div>
+        </div>
+        <div class="rec-score"><b>{{ r.scorePct }}</b><span>综合分</span></div>
+    </a>
+    {% empty %}
+    <div class="empty">暂无推荐数据</div>
+    {% endfor %}
+</div>
+
+<div class="link-grid">
+    <a class="link-item" href="/m/realtime/">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 4 12 2.5-6h5"/></svg>
+        实时行情
+    </a>
+    <a class="link-item" href="/device/">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3"/><rect x="4.5" y="6" width="15" height="14.5" rx="3"/><circle cx="12" cy="13" r="3.4"/></svg>
+        设备控制
+    </a>
+    <a class="link-item" href="/myApp/dashboard/">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M8 15.5v-3M12 15.5v-6M16 15.5v-4.5"/></svg>
+        数据大屏
+    </a>
+    <a class="link-item" href="/myApp/wordCloud/">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 13a3 3 0 0 1 1.4-5.6A4.5 4.5 0 0 1 14.6 5a3.8 3.8 0 0 1 4.9 4.4A3.2 3.2 0 0 1 18 15.5H7a2.5 2.5 0 0 1-2.5-2.5z"/></svg>
+        词云
+    </a>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.staticfile.net/echarts/5.4.3/echarts.min.js" onerror="this.onerror=null;this.src='/static/assets/js/echarts.min.js'"></script>
+{{ chart|json_script:"home-chart-data" }}
+<script>
+(function () {
+    var el = document.getElementById('homeChart');
+    var holder = document.getElementById('home-chart-data');
+    if (!el || !holder || !window.echarts) { return; }
+    var data = JSON.parse(holder.textContent);
+    if (!data.labels || !data.labels.length) { return; }
+    var chart = echarts.init(el);
+    var step = Math.max(1, Math.ceil(data.labels.length / 6));
+    chart.setOption({
+        animationDuration: 500,
+        grid: { left: 4, right: 12, top: 20, bottom: 4, containLabel: true },
+        tooltip: {
+            trigger: 'axis', confine: true,
+            valueFormatter: function (v) { return v == null ? '-' : v + ' 元/kg'; }
+        },
+        xAxis: {
+            type: 'category', data: data.labels, boundaryGap: false,
+            axisLabel: { fontSize: 9, color: '#8a94a6', interval: step - 1 },
+            axisLine: { lineStyle: { color: '#e3ebe4' } },
+            axisTick: { show: false }
+        },
+        yAxis: {
+            type: 'value', scale: true,
+            axisLabel: { fontSize: 9, color: '#8a94a6' },
+            splitLine: { lineStyle: { color: '#f0f4f0' } }
+        },
+        series: [
+            {
+                name: '历史均价', type: 'line', data: data.actual, smooth: true,
+                showSymbol: false, connectNulls: false,
+                lineStyle: { width: 2.2, color: '#2e7d32' },
+                itemStyle: { color: '#2e7d32' },
+                areaStyle: { color: 'rgba(46,125,50,.08)' }
+            },
+            {
+                name: '预测均价', type: 'line', data: data.forecast, smooth: true,
+                showSymbol: false, connectNulls: false,
+                lineStyle: { width: 2, type: 'dashed', color: '#f0a04b' },
+                itemStyle: { color: '#f0a04b' }
+            }
+        ]
+    });
+    window.addEventListener('resize', function () { chart.resize(); });
+})();
+</script>
+{% endblock %}

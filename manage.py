@@ -16,6 +16,16 @@ def main():
             pass
 
     os.environ.setdefault("DJANGO_SETTINGS_MODULE", "system.settings")
+
+    # runserver 时顺带建立公网隧道（自动重载的子进程不重复启动）
+    if len(sys.argv) > 1 and sys.argv[1] == "runserver" \
+            and os.environ.get("RUN_MAIN") != "true":
+        try:
+            from system.public_tunnel import extract_port, start_public_tunnel
+            start_public_tunnel(extract_port(sys.argv[2:]))
+        except Exception as exc:
+            print("[公网隧道] 启动失败：%s" % exc, flush=True)
+
     try:
         from django.core.management import execute_from_command_line
     except ImportError as exc:

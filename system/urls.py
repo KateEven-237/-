@@ -21,5 +21,7 @@ from myApp import agri_pages
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("", agri_pages.landing, name='landing'),
-    path('myApp/',include('myApp.urls'))
+    path('myApp/',include('myApp.urls')),
+    path('device/', include('DeviceControl.backend.urls')),
+    path('m/', include('mobileWeb.urls')),
 ]

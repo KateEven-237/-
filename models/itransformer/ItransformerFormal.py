@@ -58,15 +58,17 @@ class ITransformer(nn.Module):
         self.blocks = nn.ModuleList([_Block(d_model, n_heads, d_ff, dropout) for _ in range(e_layers)])
         self.head = nn.Linear(d_model, horizon * len(QUANTILES))
 
-    def forward(self, x):  # x: (B, LOOKBACK, n_vars)
-        z = self.embed(x.permute(0, 2, 1))  # (B, n_vars, d_model)
+    # === 代码演示 ===
+    def forward(self, x):
+        z = self.embed(x.permute(0, 2, 1))
         for b in self.blocks:
             z = b(z)
-        out = self.head(z)  # (B, n_vars, H*3)
+        out = self.head(z)
         return out.view(x.size(0), self.n_vars, self.horizon, len(QUANTILES))
 
 
 # ==================== 损失函数 ====================
+#==== 代码演示 ===
 def _pinball(pred, true, q):
     diff = true - pred
     return torch.max(q * diff, (q - 1) * diff).mean()

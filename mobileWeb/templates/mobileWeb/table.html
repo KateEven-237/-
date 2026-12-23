@@ -1,0 +1,43 @@
+{% extends "mobileWeb/base.html" %}
+{% block title %}行情列表 · 知耘智农{% endblock %}
+{% block content %}
+<form class="searchbar" method="get" action="/m/table/">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
+    <input type="search" name="q" value="{{ q }}" placeholder="搜索品种 / 产地 / 品类">
+    {% if cat %}<input type="hidden" name="cat" value="{{ cat }}">{% endif %}
+</form>
+
+<div class="chips">
+    <a class="chip {% if not cat %}active{% endif %}" href="?q={{ q|urlencode }}">全部</a>
+    {% for c in categories %}
+    <a class="chip {% if cat == c %}active{% endif %}" href="?cat={{ c|urlencode }}&q={{ q|urlencode }}">{{ c }}</a>
+    {% endfor %}
+</div>
+
+<div class="summary-bar">共 {{ total }} 条 · 均价 {{ avg_price }} 元/斤 · 采集 {{ last_collected }}</div>
+
+<div class="card">
+    {% for r in rows %}
+    <div class="quote-item">
+        {% if r.img %}<img class="qi-img" src="{{ r.img }}" alt="{{ r.name }}" loading="lazy" decoding="async" onerror="this.style.display='none'">{% else %}<div class="qi-img"></div>{% endif %}
+        <div class="qi-main">
+            <div class="qi-name">{{ r.name }}<span class="qi-tag">{{ r.category }}</span></div>
+            <div class="qi-meta">{{ r.region|default:"重庆专区" }} · {{ r.date }}</div>
+        </div>
+        <div class="qi-price">
+            <b>{{ r.price|floatformat:2 }}</b><span>{{ r.unit|default:"元/斤" }}</span>
+            <em class="{{ r.trend }}">{{ r.change }}</em>
+        </div>
+    </div>
+    {% empty %}
+    <div class="empty">暂无行情数据，可稍后刷新或检查采集服务</div>
+    {% endfor %}
+    {% if rows %}
+    <div class="pager">
+        <a class="{% if not prev_url %}disabled{% endif %}" href="{{ prev_url|default:'#' }}">上一页</a>
+        <span class="pinfo">{{ page }} / {{ pages }}</span>
+        <a class="{% if not next_url %}disabled{% endif %}" href="{{ next_url|default:'#' }}">下一页</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

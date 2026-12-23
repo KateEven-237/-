@@ -42,3 +42,7 @@ spark/tempData_market_*.csv
 spark/tempDetail*.csv
 spider/tempDetail.csv
 行情数据_全量_*.csv
+
+# 公网隧道工具（体积大，本地按需下载）
+tools/cloudflared.exe
+tools/bin/cloudflared.exe

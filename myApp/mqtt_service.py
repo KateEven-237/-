@@ -36,9 +36,13 @@ latest_soil_data = {
     'ph': None,          # 土壤pH值 (sensor6)
     'temperature': None, # 温度 (sensor1)
     'co2': None,         # CO2 (sensor5)
+    'switches': {},      # 继电器状态 {switch1..switch6}
     'timestamp': None,   # 数据接收时间
     'last_update': None  # 最后更新时间（用于判断数据是否过期）
 }
+
+# 最近一次收到的本设备数据主题（固件每次上电随机生成 subXXXXXX）
+latest_device_data_topic = None
 
 # MQTT连接状态
 mqtt_client = None
@@ -144,26 +148,37 @@ def on_message(client, userdata, msg):
     message_stats['last_message_topic'] = msg.topic
     
     try:
-        # 主题过滤：只处理 sub 前缀的硬件主题，避免公共 Broker 上其他设备干扰
+        # 解码消息
+        try:
+            payload = msg.payload.decode('utf-8')
+        except Exception as decode_error:
+            payload = str(msg.payload)
+            logger.warning(f"消息解码失败，使用原始数据: {decode_error}")
+
+        # 主题过滤：优先匹配固件固定主题，同时兼容固件上电随机生成的本设备主题
         if not is_allowed_topic(msg.topic):
-            message_stats['filtered'] += 1
-            logger.warning(f"忽略非硬件主题: {msg.topic}")
-            print(f"[MQTT消息] [WARNING] 忽略非硬件主题: {msg.topic}", flush=True)
-            return
+            is_device_topic = False
+            if msg.topic.startswith("sub"):
+                try:
+                    probe = json.loads(payload)
+                    # 本设备数据包含 switch1..6 和 threshold1..7，可与其他设备区分
+                    if isinstance(probe, dict) and "switch1" in probe and "threshold1" in probe:
+                        is_device_topic = True
+                except Exception:
+                    pass
+            if not is_device_topic:
+                message_stats['filtered'] += 1
+                logger.warning(f"忽略非硬件主题: {msg.topic}")
+                print(f"[MQTT消息] [WARNING] 忽略非硬件主题: {msg.topic}", flush=True)
+                return
+            logger.info(f"[OK] 识别到本设备随机主题: {msg.topic}")
 
         # 记录所有收到的消息（用于调试）- 使用INFO级别确保能看到
         logger.info(f"【收到MQTT消息】主题: {msg.topic}, 数据长度: {len(msg.payload)}字节")
         # 同时打印到控制台，确保能看到
         print(f"\n{'='*60}", flush=True)
         print(f"[MQTT消息] [OK] 收到消息 #{message_stats['total_received']} - 主题: {msg.topic}, 数据长度: {len(msg.payload)}字节", flush=True)
-        
-        # 解码消息
-        try:
-            payload = msg.payload.decode('utf-8')
-            print(f"[MQTT消息] 消息内容: {payload[:200]}...", flush=True)
-        except Exception as decode_error:
-            payload = str(msg.payload)
-            print(f"[MQTT消息] [WARNING] 解码失败，使用原始数据: {decode_error}", flush=True)
+        print(f"[MQTT消息] 消息内容: {payload[:200]}...", flush=True)
         
         logger.info(f"【消息内容】{payload[:500]}...")  # 显示前500字符用于调试
         
@@ -226,7 +241,8 @@ def on_message(client, userdata, msg):
             raise
         
         # 提取土壤数据
-        global latest_soil_data
+        global latest_soil_data, latest_device_data_topic
+        latest_device_data_topic = msg.topic
         soil_humidity = data.get('sensor4')   # 土壤湿度
         air_humidity = data.get('sensor2')    # 空气湿度
         ph = data.get('sensor6')              # 土壤pH值
@@ -279,6 +295,19 @@ def on_message(client, userdata, msg):
         
         latest_soil_data['timestamp'] = time.time()
         latest_soil_data['last_update'] = time.strftime('%Y-%m-%d %H:%M:%S')
+
+        # 解析继电器状态（switch1..switch6），供控制页显示真实执行结果
+        switches = {}
+        for index in range(1, 7):
+            key = 'switch%d' % index
+            value = data.get(key)
+            if value is not None:
+                try:
+                    switches[key] = int(value)
+                except (ValueError, TypeError):
+                    pass
+        if switches:
+            latest_soil_data['switches'] = switches
         
         # 同时将数据写入Django缓存（跨进程共享）
         try:
@@ -527,6 +556,7 @@ def get_latest_soil_data():
                 'ph': cache_ph,
                 'temperature': cache_temperature,
                 'co2': cache_co2,
+                'switches': latest_soil_data.get('switches', {}),
                 'timestamp': cache_timestamp,
                 'last_update': cache_last_update,
                 'status': status if status != 'connected' else 'connected'
@@ -556,6 +586,7 @@ def get_latest_soil_data():
         'ph': latest_soil_data.get('ph'),
         'temperature': latest_soil_data.get('temperature'),
         'co2': latest_soil_data.get('co2'),
+        'switches': latest_soil_data.get('switches', {}),
         'timestamp': latest_soil_data.get('timestamp'),
         'last_update': latest_soil_data.get('last_update'),
         'status': status if status != 'connected' else 'connected'

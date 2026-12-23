@@ -1,0 +1,86 @@
+/* 种植情况选择：独立选择页 + 首页修改弹窗共用样式 */
+
+/* ---------- 选项卡片（三组尺寸统一） ---------- */
+.fm-options { display: flex; gap: 10px; flex-wrap: wrap; align-items: stretch; }
+.fm-opt { flex: 1 1 0; min-width: 150px; height: 124px; box-sizing: border-box;
+    display: flex; flex-direction: column; text-align: left; overflow: hidden;
+    border: 1px solid #e2ebe5; background: #fff; border-radius: 16px; padding: 14px 16px;
+    cursor: pointer; transition: all .18s ease; }
+.fm-opt b { display: block; font-size: 17px; color: #2e5b3a; font-weight: 700; line-height: 1.3; }
+.fm-opt .fm-opt-range { display: block; margin-top: 3px; font-size: 13px;
+    color: #5f766a; line-height: 1.4; }
+.fm-opt em { display: block; margin-top: 7px; font-style: normal; font-size: 12.5px;
+    color: #93a79b; line-height: 1.6; }
+.fm-opt:hover { border-color: #8bc34a; transform: translateY(-1px); }
+.fm-opt.active { border-color: #2e7d32; background: #eef7f0;
+    box-shadow: 0 0 0 3px rgba(46, 125, 50, .1); }
+.fm-opt.active b { color: #1b5e20; }
+
+/* ---------- 区县选择 ---------- */
+.fm-district-list { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+    max-height: 300px; overflow: auto; padding-right: 4px; }
+.fm-chip { height: 38px; border: 1px solid #e2ebe5; border-radius: 999px; background: #fff;
+    font-size: 13px; color: #5f766a; cursor: pointer; padding: 0 6px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fm-chip:hover { border-color: #8bc34a; color: #2e7d32; }
+.fm-chip.active { border-color: #2e7d32; background: #2e7d32; color: #fff; }
+
+/* ---------- 首页「修改地块条件」弹窗 ---------- */
+.fm-mask { position: fixed; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%;
+    z-index: 3000; display: none; align-items: center; justify-content: center;
+    box-sizing: border-box; padding: 64px 20px 20px 270px;
+    background: rgba(20, 40, 26, .45); }
+.fm-mask.is-open { display: flex !important; }
+.fm-card { width: 100%; max-width: 640px; height: 750px; max-height: 90vh; overflow: hidden;
+    display: flex; flex-direction: column;
+    background: #fff; border-radius: 24px; padding: 24px 26px 20px; box-sizing: border-box; }
+.fm-card form { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+.fm-card .fm-panel.active { flex: 1 1 auto; overflow: hidden; min-height: 0;
+    display: flex; flex-direction: column; }
+.fm-card .fm-foot { margin-top: auto; }
+.fm-card .fm-opt { height: 132px; }
+.fm-card .fm-group + .fm-group { margin-top: 16px; }
+.fm-card .fm-q-desc { margin-bottom: 8px; }
+/* 区县网格铺满面板，避免留白与内部滚动 */
+.fm-card .fm-district-list { flex: 1 1 auto; max-height: none; overflow: visible;
+    grid-auto-rows: 1fr; align-content: stretch; padding-bottom: 16px; }
+.fm-card .fm-chip { height: 100%; min-height: 36px; }
+.fm-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.fm-title { font-size: 19px; font-weight: 700; color: #1b5e20; }
+.fm-step { font-size: 12px; color: #93a79b; }
+.fm-progress { height: 4px; border-radius: 2px; background: #eef5ef; margin: 12px 0 16px; overflow: hidden; }
+.fm-progress i { display: block; height: 100%; width: 25%; border-radius: 2px;
+    background: #2e7d32; transition: width .25s ease; }
+.fm-panel { display: none; }
+.fm-panel.active { display: block; }
+.fm-q { font-size: 17px; font-weight: 700; color: #2e5b3a; margin-bottom: 5px; }
+.fm-q-desc { font-size: 13.5px; color: #8a94a6; margin-bottom: 12px; line-height: 1.6; }
+.fm-group + .fm-group { margin-top: 24px; }
+.fm-foot { display: flex; align-items: center; gap: 10px; margin-top: 18px; }
+.fm-foot button { height: 38px; border-radius: 999px; padding: 0 22px; font-size: 13px; cursor: pointer; }
+.fm-back { border: 1px solid #d9e3dc; background: #fff; color: #5f766a; }
+.fm-back:disabled { opacity: .45; cursor: default; }
+.fm-next, .fm-done { border: none; background: #2e7d32; color: #fff; margin-left: auto; }
+.fm-next:hover, .fm-done:hover { background: #1b5e20; }
+
+/* ---------- 首次进入：内容区内的种植情况选择 ---------- */
+.fs-inline { padding: 26px 34px 22px; min-height: calc(100vh - 168px);
+    display: flex; flex-direction: column; box-sizing: border-box; }
+.fs-inline form { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+.fs-inline .fm-panel.active { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+.fs-inline .fm-foot { margin-top: auto; padding-top: 18px; }
+/* 内容紧凑排布，不做拉伸 */
+.fs-inline .fm-district-list { max-height: none; }
+/* 第 1 步：区县网格按剩余高度均分行高，铺满内容区 */
+.fs-inline .fm-panel[data-step="1"] .fm-district-list {
+    flex: 1 1 auto; max-height: none; grid-auto-rows: 1fr; align-content: stretch; }
+.fs-inline .fm-panel[data-step="1"] .fm-chip { height: 100%; min-height: 38px; }
+.fs-inline .fs-title { margin: 0 0 16px; text-align: left; font-size: 24px; font-weight: 700; color: #1b5e20; }
+
+@media (max-width: 991px) {
+    .fm-mask { padding: 16px; }
+    .fm-district-list { grid-template-columns: repeat(2, 1fr); }
+    .fm-opt { min-width: 120px; height: auto; min-height: 96px; overflow: visible; }
+    .fs-inline { padding: 20px 18px 18px; min-height: calc(100vh - 180px); }
+    .fs-inline .fs-title { font-size: 20px; }
+}

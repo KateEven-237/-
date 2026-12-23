@@ -1,0 +1,225 @@
+{% extends "mobileWeb/base.html" %}
+{% block title %}{{ page_title }} · 知耘智农{% endblock %}
+{% block content %}
+<div id="forecastPage"
+     data-api="{{ api_url }}"
+     data-mode="{{ mode }}"
+     data-digits="{{ digits }}"
+     data-unit="{{ unit }}"
+     data-value-name="{{ value_name }}">
+
+    <div class="card picker-card">
+        <div class="picker-row">
+            <select id="vegSelect" class="veg-select" aria-label="选择品种">
+                {% for group in veg_groups %}
+                <optgroup label="{{ group.category }}">
+                    {% for item in group.items %}
+                    <option value="{{ item.name }}" {% if item.name == default_veg %}selected{% endif %}>{{ item.name }}</option>
+                    {% endfor %}
+                </optgroup>
+                {% endfor %}
+            </select>
+            <div class="seg" id="monthSeg">
+                <button type="button" data-months="3">3月</button>
+                <button type="button" data-months="6" class="active">6月</button>
+                <button type="button" data-months="12">12月</button>
+            </div>
+        </div>
+        <div class="model-note">iTransformer 多变量时序模型 · 80% 预测区间 · 自动刷新</div>
+    </div>
+
+    <div id="summaryBar" class="summary-bar">加载中…</div>
+
+    <div class="card">
+        <div class="card-head">
+            <span class="card-title">{{ value_name }}走势</span>
+            <span class="card-note">近12月 + 预测</span>
+        </div>
+        <div id="forecastChart" class="chart" style="height:250px"></div>
+    </div>
+
+    <div class="card">
+        <div class="card-head">
+            <span class="card-title">{{ list_title }}</span>
+            <span class="card-note" id="listCount"></span>
+        </div>
+        <div id="forecastList"><div class="loading">加载中…</div></div>
+    </div>
+
+    <div class="card">
+        <div class="card-head"><span class="card-title">种植与销售建议</span></div>
+        <div class="advice-level" id="adviceLevel"></div>
+        <div class="advice-conclusion" id="adviceConclusion"></div>
+        <ul class="advice-list" id="advicePoints"></ul>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.staticfile.net/echarts/5.4.3/echarts.min.js" onerror="this.onerror=null;this.src='/static/assets/js/echarts.min.js'"></script>
+<script>
+(function () {
+    var root = document.getElementById('forecastPage');
+    if (!root) { return; }
+    var api = root.getAttribute('data-api');
+    var mode = root.getAttribute('data-mode');
+    var digits = parseInt(root.getAttribute('data-digits') || '0', 10);
+    var unit = root.getAttribute('data-unit');
+    var valueName = root.getAttribute('data-value-name');
+
+    var select = document.getElementById('vegSelect');
+    var seg = document.getElementById('monthSeg');
+    var summaryBar = document.getElementById('summaryBar');
+    var listBox = document.getElementById('forecastList');
+    var listCount = document.getElementById('listCount');
+    var chartEl = document.getElementById('forecastChart');
+    var chart = null;
+
+    var months = 6;
+    var loading = false;
+
+    function fmt(n) {
+        if (n === null || n === undefined || isNaN(n)) { return '-'; }
+        return Number(n).toLocaleString('zh-CN', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    }
+    function signed(v) {
+        return (v > 0 ? '+' : '') + (v * 100).toFixed(1) + '%';
+    }
+    function pctClass(v) {
+        if (v > 0.0005) { return 'up'; }
+        if (v < -0.0005) { return 'down'; }
+        return 'flat';
+    }
+
+    function renderChart(data) {
+        if (!chartEl || !window.echarts) { return; }
+        if (!chart) { chart = echarts.init(chartEl); }
+        var history = (data.history || []).slice(-12);
+        var forecast = data.forecast || [];
+        var labels = history.map(function (h) { return h.ym; })
+            .concat(forecast.map(function (f) { return f.ym; }));
+        var actual = history.map(function (h) {
+            return mode === 'price' ? h.price : h.volume;
+        }).concat(forecast.map(function () { return null; }));
+        var fcSeries = history.map(function () { return null; });
+        if (history.length) { fcSeries[history.length - 1] = actual[history.length - 1]; }
+        forecast.forEach(function (f) { fcSeries.push(f.value); });
+
+        var step = Math.max(1, Math.ceil(labels.length / 6));
+        chart.setOption({
+            animationDuration: 450,
+            grid: { left: 4, right: 12, top: 26, bottom: 4, containLabel: true },
+            tooltip: {
+                trigger: 'axis', confine: true,
+                valueFormatter: function (v) { return v == null ? '-' : fmt(v) + ' ' + unit; }
+            },
+            legend: {
+                top: 0, right: 0, itemWidth: 12, itemHeight: 6,
+                textStyle: { fontSize: 10, color: '#8a94a6' }
+            },
+            xAxis: {
+                type: 'category', data: labels, boundaryGap: false,
+                axisLabel: { fontSize: 9, color: '#8a94a6', interval: step - 1 },
+                axisLine: { lineStyle: { color: '#e3ebe4' } },
+                axisTick: { show: false }
+            },
+            yAxis: {
+                type: 'value', scale: true,
+                axisLabel: { fontSize: 9, color: '#8a94a6' },
+                splitLine: { lineStyle: { color: '#f0f4f0' } }
+            },
+            series: [
+                {
+                    name: '历史' + valueName, type: 'line', data: actual, smooth: true,
+                    showSymbol: false, connectNulls: false,
+                    lineStyle: { width: 2.2, color: '#2e7d32' },
+                    itemStyle: { color: '#2e7d32' },
+                    areaStyle: { color: 'rgba(46,125,50,.08)' }
+                },
+                {
+                    name: '预测' + valueName, type: 'line', data: fcSeries, smooth: true,
+                    showSymbol: false, connectNulls: false,
+                    lineStyle: { width: 2, type: 'dashed', color: '#f0a04b' },
+                    itemStyle: { color: '#f0a04b' }
+                }
+            ]
+        }, true);
+    }
+
+    function renderList(data) {
+        var rows = data.forecast || [];
+        listCount.textContent = rows.length ? '共 ' + rows.length + ' 个月' : '';
+        if (!rows.length) {
+            listBox.innerHTML = '<div class="empty">暂无预测数据</div>';
+            return;
+        }
+        listBox.innerHTML = rows.map(function (f) {
+            return '<div class="fc-row">' +
+                '<span class="fc-ym">' + f.ym + '</span>' +
+                '<b class="fc-val">' + fmt(f.value) + '<small>' + unit + '</small></b>' +
+                '<span class="fc-range">' + fmt(f.low) + ' ~ ' + fmt(f.high) + '</span>' +
+                '</div>';
+        }).join('');
+    }
+
+    function renderAdvice(data) {
+        var level = data.adviceLevel || '';
+        var levelEl = document.getElementById('adviceLevel');
+        var cls = /扩大|看涨/.test(level) ? 'good' : (/收缩|看跌/.test(level) ? 'warn' : 'mid');
+        levelEl.innerHTML = level ? '<span class="badge ' + cls + '">' + level + '</span>' : '';
+        document.getElementById('adviceConclusion').textContent = data.advice || '';
+        document.getElementById('advicePoints').innerHTML = (data.advicePoints || []).map(function (p) {
+            return '<li><span class="k">' + p.label + '</span>' + p.text + '</li>';
+        }).join('');
+    }
+
+    function renderSummary(data) {
+        if (mode === 'price') {
+            summaryBar.innerHTML = '最新均价 <b>' + fmt(data.latest) + '</b> 元/公斤 · 环比 ' +
+                '<span class="' + pctClass(data.mom) + '">' + signed(data.mom) + '</span> · 同比 ' +
+                '<span class="' + pctClass(data.yoy) + '">' + signed(data.yoy) + '</span>';
+        } else {
+            var wape = data.metrics && data.metrics.wape != null
+                ? (data.metrics.wape * 100).toFixed(1) + '%' : '-';
+            summaryBar.innerHTML = '模型 WAPE <b>' + wape + '</b> · 历史 ' +
+                (data.history || []).length + ' 个月 · 预测 ' + (data.forecast || []).length + ' 个月';
+        }
+    }
+
+    function load() {
+        if (loading) { return; }
+        loading = true;
+        var veg = select.value;
+        summaryBar.textContent = '加载中…';
+        listBox.innerHTML = '<div class="loading">加载中…</div>';
+        fetch(api + '?veg=' + encodeURIComponent(veg) + '&months=' + months)
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                if (!data.success) { throw new Error(data.error || '预测接口返回异常'); }
+                renderSummary(data);
+                renderChart(data);
+                renderList(data);
+                renderAdvice(data);
+            })
+            .catch(function (err) {
+                summaryBar.textContent = '加载失败：' + err.message;
+                listBox.innerHTML = '<div class="empty">未获取到预测数据，请稍后重试</div>';
+            })
+            .finally(function () { loading = false; });
+    }
+
+    select.addEventListener('change', load);
+    seg.addEventListener('click', function (e) {
+        var btn = e.target.closest('button[data-months]');
+        if (!btn) { return; }
+        months = parseInt(btn.getAttribute('data-months'), 10);
+        Array.prototype.forEach.call(seg.querySelectorAll('button'), function (b) {
+            b.classList.toggle('active', b === btn);
+        });
+        load();
+    });
+    window.addEventListener('resize', function () { if (chart) { chart.resize(); } });
+
+    load();
+})();
+</script>
+{% endblock %}

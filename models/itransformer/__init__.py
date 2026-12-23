@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """iTransformer 销量/价格联合预测模型。"""
-from .itransformer import (  # noqa: F401
+from .ItransformerFormal import (  # noqa: F401
     build_forecasts,
     load_data,
     ITransformer,

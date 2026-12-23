@@ -47,6 +47,7 @@ urlpatterns = [
     path('chat/', views.chat, name='chat'),
     path('api/sales-forecast/', agri_pages.sales_api, name='sales_forecast_api'),
     path('api/market-forecast/', agri_pages.market_api, name='market_forecast_api'),
+    path('api/market-detail/', agri_pages.market_detail_api, name='market_detail_api'),
 
     # 知耘 AI 会话接口
     path('api/conv/list/', chat_views.conv_list, name='conv_list'),
