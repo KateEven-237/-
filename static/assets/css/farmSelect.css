@@ -33,14 +33,15 @@
 .fm-mask.is-open { display: flex !important; }
 .fm-card { width: 100%; max-width: 640px; height: 750px; max-height: 90vh; overflow: hidden;
     display: flex; flex-direction: column;
-    background: #fff; border-radius: 24px; padding: 24px 26px 20px; box-sizing: border-box; }
+    background: #fff; border-radius: 24px; padding: 20px 26px 16px; box-sizing: border-box; }
 .fm-card form { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
-.fm-card .fm-panel.active { flex: 1 1 auto; overflow: hidden; min-height: 0;
-    display: flex; flex-direction: column; }
-.fm-card .fm-foot { margin-top: auto; }
-.fm-card .fm-opt { height: 132px; }
-.fm-card .fm-group + .fm-group { margin-top: 16px; }
-.fm-card .fm-q-desc { margin-bottom: 8px; }
+.fm-card .fm-panel.active { flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; min-height: 0;
+    display: flex; flex-direction: column; padding-right: 4px; }
+.fm-card .fm-foot { margin-top: auto; padding-top: 10px; }
+.fm-card .fm-opt { height: 104px; padding: 10px 14px; }
+.fm-card .fm-group + .fm-group { margin-top: 12px; }
+.fm-card .fm-q { font-size: 16px; margin-bottom: 3px; }
+.fm-card .fm-q-desc { margin-bottom: 6px; font-size: 12.5px; }
 /* 区县网格铺满面板，避免留白与内部滚动 */
 .fm-card .fm-district-list { flex: 1 1 auto; max-height: none; overflow: visible;
     grid-auto-rows: 1fr; align-content: stretch; padding-bottom: 16px; }
@@ -48,8 +49,8 @@
 .fm-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .fm-title { font-size: 19px; font-weight: 700; color: #1b5e20; }
 .fm-step { font-size: 12px; color: #93a79b; }
-.fm-progress { height: 4px; border-radius: 2px; background: #eef5ef; margin: 12px 0 16px; overflow: hidden; }
-.fm-progress i { display: block; height: 100%; width: 25%; border-radius: 2px;
+.fm-progress { height: 4px; border-radius: 2px; background: #eef5ef; margin: 10px 0 12px; overflow: hidden; }
+.fm-progress i { display: block; height: 100%; width: 50%; border-radius: 2px;
     background: #2e7d32; transition: width .25s ease; }
 .fm-panel { display: none; }
 .fm-panel.active { display: block; }
@@ -75,6 +76,10 @@
 .fs-inline .fm-panel[data-step="1"] .fm-district-list {
     flex: 1 1 auto; max-height: none; grid-auto-rows: 1fr; align-content: stretch; }
 .fs-inline .fm-panel[data-step="1"] .fm-chip { height: 100%; min-height: 38px; }
+/* 第 2 步：四组条件（海拔/坡度/环境/面积）紧凑排布，一屏放得下 */
+.fs-inline .fm-panel[data-step="2"] .fm-group + .fm-group { margin-top: 16px; }
+.fs-inline .fm-panel[data-step="2"] .fm-q-desc { margin-bottom: 8px; }
+.fs-inline .fm-panel[data-step="2"] .fm-opt { height: 108px; padding: 12px 14px; }
 .fs-inline .fs-title { margin: 0 0 16px; text-align: left; font-size: 24px; font-weight: 700; color: #1b5e20; }
 
 @media (max-width: 991px) {
@@ -84,3 +89,11 @@
     .fs-inline { padding: 20px 18px 18px; min-height: calc(100vh - 180px); }
     .fs-inline .fs-title { font-size: 20px; }
 }
+
+/* ---------- 地块面积输入框（第二大步内） ---------- */
+.fm-area { display: flex; align-items: center; gap: 8px; max-width: 240px; }
+.fm-area-input { width: 150px; height: 40px; border: 1px solid #d9e3dc; border-radius: 10px;
+    padding: 0 12px; font-size: 16px; color: #1b5e20; outline: none; box-sizing: border-box; }
+.fm-area-input:focus { border-color: #8bc34a; box-shadow: 0 0 0 3px rgba(46,125,50,.1); }
+.fm-area-unit { font-size: 14px; color: #5f766a; }
+.fm-card .fm-area-input { height: 36px; font-size: 15px; }

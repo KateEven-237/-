@@ -1,5 +1,11 @@
 {% extends "agri_base.html" %}
 {% block title %}销量预测 · 知耘智农{% endblock %}
+{% block head %}
+<style>
+    /* KPI 卡片文案居中 */
+    .zy-kpi { text-align: center; }
+</style>
+{% endblock %}
 {% block content %}
 <div class="row">
     <div class="col-lg-8 p-r-0 title-margin-right">
@@ -11,8 +17,8 @@
         <div class="page-header">
             <div class="page-title">
                 <ol class="breadcrumb text-right">
-                    <li><a href="#">预测</a></li>
-                    <li class="active">销量预测</li>
+                    <li><a href="#">种植决策</a></li>
+                    <li class="active">蔬菜销量预测</li>
                 </ol>
             </div>
         </div>
@@ -88,13 +94,8 @@
     <div id="salesChart" style="height:360px;"></div>
 </div>
 
-<div class="zy-card">
-    <div class="zy-card-title">销量季节规律 <small id="seasonNote">颜色越深销量越高 · 随上方范围选择联动</small></div>
-    <div id="seasonChart" style="height:280px;"></div>
-</div>
-
 <div class="row zy-row-eq">
-    <div class="col-lg-7">
+    <div class="col-lg-6">
         <div class="zy-card">
             <div class="zy-card-title">预测明细 <small>单位：公斤</small></div>
             <table class="zy-table">
@@ -103,9 +104,9 @@
             </table>
         </div>
     </div>
-    <div class="col-lg-5">
+    <div class="col-lg-6">
         <div class="zy-card">
-            <div class="zy-card-title">种植与销售建议 <small id="adviceLevel"></small></div>
+            <div class="zy-card-title">种植建议 <small id="adviceLevel"></small></div>
             <div class="zy-advice" id="advice"><span style="color:#8a94a6;">点击开始预测后生成</span></div>
         </div>
     </div>
@@ -114,11 +115,9 @@
 {% block scripts %}
 <script>
 var chart = echarts.init(document.getElementById('salesChart'));
-var seasonChart = echarts.init(document.getElementById('seasonChart'));
 var picker = zyVegPicker('vegPicker');
 var chartLabels = [];
 var chartHistLen = 0;
-var seasonAll = null;
 var rangeEl = document.getElementById('salesRange');
 
 function activeSpan() {
@@ -153,20 +152,6 @@ function applyRange(span, instant) {
     }
     requestAnimationFrame(step);
 }
-function renderSeason() {
-    if (!seasonAll || !seasonAll.years || !seasonAll.years.length) { return; }
-    var span = activeSpan();
-    var n = span > 0 ? Math.ceil(span / 12) : seasonAll.years.length;
-    var start = Math.max(0, seasonAll.years.length - n);
-    zyRenderSeason(seasonChart, {
-        years: seasonAll.years.slice(start),
-        data: seasonAll.data.slice(start)
-    }, '销量', '公斤', 0);
-    var note = document.getElementById('seasonNote');
-    if (note) {
-        note.textContent = '颜色越深销量越高 · 当前 ' + (span > 0 ? '近 ' + (span / 12) + ' 年' : '全部年份');
-    }
-}
 if (rangeEl) {
     rangeEl.addEventListener('click', function (e) {
         var btn = e.target.closest ? e.target.closest('button') : null;
@@ -175,7 +160,6 @@ if (rangeEl) {
         for (var i = 0; i < btns.length; i++) { btns[i].classList.remove('active'); }
         btn.classList.add('active');
         applyRange(parseInt(btn.getAttribute('data-span'), 10));
-        renderSeason();
     });
 }
 var initialVeg = new URLSearchParams(location.search).get('veg');
@@ -207,21 +191,6 @@ function loadData(tip) {
             document.getElementById('kPeak').textContent = peak.ym;
             document.getElementById('kPeakDelta').textContent = '峰值 ' + zyFmt(peak.value) + ' 公斤 · 低谷 ' + trough.ym;
             renderZyAdvice(d);
-            if (window.zyMascotAdvice) {
-                var firstPct = (fc[0].value - last.volume) / last.volume * 100;
-                window.zyMascotAdvice({
-                    title: veg + ' · 未来 ' + months + ' 个月销量预测',
-                    lines: [
-                        '最新月销量 ' + zyFmt(last.volume) + ' 公斤，未来首月预测 ' + zyFmt(fc[0].value) +
-                            ' 公斤（' + (firstPct >= 0 ? '+' : '') + firstPct.toFixed(1) + '%）。',
-                        '未来 ' + fc.length + ' 个月合计 ' + zyFmt(sum) + ' 公斤，峰值 ' + peak.ym + '，低谷 ' + trough.ym + '。'
-                    ],
-                    advice: d.advice || d.adviceLevel
-                });
-            }
-            seasonAll = d.seasonal;
-            renderSeason();
-
             var rows = fc.map(function (x) {
                 var isPeak = x.ym === peak.ym;
                 return '<tr' + (isPeak ? ' style="background:#f1f8e9;"' : '') + '><td>' + x.ym +

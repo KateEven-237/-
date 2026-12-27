@@ -779,7 +779,7 @@ def dashboard(request):
             'img': ('/static/vegImg/%s.jpg' % veg_name) if os.path.exists(local_path) else '',
             'bar': round(float(pop) / 5 * 100, 1) if pop else 0,
         })
-    heat_pages = [heat_items[i:i + 8] for i in range(0, len(heat_items), 8)]
+    heat_pages = [heat_items[i:i + 4] for i in range(0, len(heat_items), 4)]
 
     # 概要卡片
     avg_price = None
@@ -795,9 +795,11 @@ def dashboard(request):
         if prices:
             avg_price = round(sum(prices) / len(prices), 2)
     # 概要卡片：本月热度最高取当月热度榜第一名（真实数据）
+    max_prices = [r['max_price'] for r in selected_rows if r['max_price'] is not None]
     summary_card = {
         'top_hot': (heat_sorted[0].get('name') if heat_sorted else '--'),
-        'avg_price': f"{avg_price:.2f}" if avg_price is not None else '--'
+        'avg_price': f"{avg_price:.2f}" if avg_price is not None else '--',
+        'max_price': f"{max(max_prices):.2f}" if max_prices else '--'
     }
 
     # 价值矩阵
@@ -882,7 +884,7 @@ def dashboard(request):
         local_path = os.path.join(BASE_DIR, 'static', 'vegImg', c['name'] + '.jpg')
         c['img'] = ('/static/vegImg/%s.jpg' % c['name']) if os.path.exists(local_path) else ''
         c['bar'] = round(abs(c['pct']) / max_abs * 100, 1)
-    price_change_pages = [changes[i:i + 8] for i in range(0, len(changes), 8)]
+    price_change_pages = [changes[i:i + 4] for i in range(0, len(changes), 4)]
 
     # 气象/土壤占位数据
     soil_map_data = {'points': []}
@@ -979,7 +981,7 @@ def editPassword(request):
         userInfo.password = new_password
         userInfo.save()
         messages.success(request, '密码修改成功')
-        return redirect('/myApp/home/')
+        return redirect('/myApp/portal/')
     
     return render(request, 'editPassword.html', {'userInfo': userInfo})
 
@@ -1055,7 +1057,7 @@ def login(request):
         # 关闭浏览器即失效，下次启动在登录页点击登录再进入首页
         request.session.set_expiry(0)
 
-        response = redirect('/myApp/home/')
+        response = redirect('/myApp/portal/')
         if remember:
             response.set_cookie(
                 REMEMBER_COOKIE, _remember_value(username, password),
@@ -1067,7 +1069,7 @@ def login(request):
     # 已登录直接进首页
     if request.session.get('username') and User.objects.filter(
             username=request.session['username']).exists():
-        return redirect('/myApp/home/')
+        return redirect('/myApp/portal/')
 
     saved_user, saved_pwd = _saved_credentials(request)
     return render(request, 'login.html', {

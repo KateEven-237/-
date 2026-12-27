@@ -3,11 +3,15 @@
 import json
 import math
 import os
+import random
+import re
+from datetime import datetime
 from urllib.parse import quote
 
 import pandas as pd
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
+from django.views.decorators.csrf import csrf_exempt
 
 from myApp import agronomy
 from myApp.models import User
@@ -170,6 +174,14 @@ def _save_profile(request):
             value = (query.get(key) or "").strip()
             if value:
                 prof[key] = value
+        area = (query.get("area") or "").strip()
+        if area:
+            try:
+                value = float(area)
+                if 0.1 <= value <= 500:
+                    prof["area"] = "%g" % value
+            except ValueError:
+                pass
         if query.get("newPlot"):
             idx = len(plots) + 1
             name = "我的地块 %s" % chr(64 + min(idx, 26))
@@ -535,6 +547,8 @@ def _weather_for_district(district):
             if row.get("name") == district:
                 return row.get("temperature"), "气象"
         one = cache.get("cq_weather_one_%s" % district)
+        if isinstance(one, dict):
+            return one.get("temperature"), "气象"
         if one is not None:
             return one, "气象"
     except Exception:
@@ -566,6 +580,161 @@ def _weather_for_district(district):
     except Exception:
         pass
     return None, ""
+
+
+def portal(request):
+    """平台首页（综合入口）：首次进入先选种植情况，确认后进入首页。"""
+    user = _user(request)
+    if not user:
+        return redirect("/myApp/login/")
+
+    if request.GET:
+        changed = _save_profile(request)
+        if changed or request.GET.get("confirm") == "1":
+            return redirect("/myApp/portal/")
+
+    plots, current_plot, prof = _load_profile(request)
+    from myApp.views import CQ_DISTRICTS
+
+    if not request.session.get("farm_confirmed"):
+        return render(request, "home_select.html", {
+            "userInfo": user,
+            "active": "portal",
+            "select_action": "/myApp/portal/",
+            "farm_confirm_url": "/myApp/portal/",
+            "profile": prof,
+            "districts": [d[0] for d in CQ_DISTRICTS],
+            "band_options": agronomy.ELEVATION_BANDS,
+            "mode_options": agronomy.CULTIVATION_MODES,
+            "terrain_options": agronomy.TERRAIN_OPTIONS,
+        })
+
+    band = agronomy.band_by_key(prof.get("band"))
+    mode = agronomy.mode_by_key(prof.get("mode"))
+    terrain = agronomy.terrain_by_key(prof.get("terrain"))
+
+    df = _dataset()
+    latest_ym = df["ym"].max()
+    prev_ym = latest_ym - pd.DateOffset(months=1)
+    latest_label = latest_ym.strftime("%Y-%m")
+    cur_rows = df[df["ym"] == latest_ym]
+    prev_rows = df[df["ym"] == prev_ym]
+
+    # 核心数据：本月蔬菜均价、成交量（环比上月）
+    avg_price = float(cur_rows["avgPrice"].mean()) if len(cur_rows) else 0.0
+    prev_price = float(prev_rows["avgPrice"].mean()) if len(prev_rows) else avg_price
+    price_delta = (avg_price - prev_price) / prev_price if prev_price else 0.0
+    total_vol = float(cur_rows["volume"].sum()) if len(cur_rows) else 0.0
+    prev_vol = float(prev_rows["volume"].sum()) if len(prev_rows) else total_vol
+    vol_delta = (total_vol - prev_vol) / prev_vol if prev_vol else 0.0
+
+    def _kpi_delta(delta):
+        if delta > 0.0005:
+            return {"dir": "up", "text": "↑ %.1f%%" % (delta * 100)}
+        if delta < -0.0005:
+            return {"dir": "down", "text": "↓ %.1f%%" % (abs(delta) * 100)}
+        return {"dir": "flat", "text": "持平"}
+
+    # 硬件采集（土壤 pH / 大棚温度）与当前气温：与蔬菜种植推荐页同口径
+    soil_ph = indoor_temp = None
+    try:
+        from myApp import mqtt_service
+        soil = mqtt_service.get_latest_soil_data() or {}
+        raw_ph = soil.get("ph")
+        if raw_ph not in (None, "", 0):
+            soil_ph = float(raw_ph)
+        raw_temp = soil.get("temperature")
+        if raw_temp not in (None, "", 0):
+            indoor_temp = float(raw_temp)
+    except Exception:
+        soil_ph = indoor_temp = None
+
+    actual_temp, actual_src = _weather_for_district(prof.get("district"))
+
+    fc = _forecasts()
+    recs = _recommendations()["items"]
+    items, _, current_month, completeness = _decision_items(
+        df, prof, recs, fc, latest_ym, soil_ph=soil_ph,
+        actual_temp=actual_temp, indoor_temp=indoor_temp, actual_src=actual_src)
+    eligible = [x for x in items if x["grade"] != "暂不适宜"]
+    high = [x for x in items if x["grade"] == "高度适宜"]
+    conditional = [x for x in items if x["grade"] == "条件适宜"]
+    blocked = [x for x in items if x["grade"] == "暂不适宜"]
+    recommended = []
+    for x in sorted(eligible, key=lambda i: i["score"], reverse=True)[:4]:
+        card = _card(x, "首选推荐")
+        card["scoreText"] = "%.0f 分" % x["score"]
+        recommended.append(card)
+
+    # 市场行情概览：近 12 个月全市均价走势 + 本月环比领涨 / 领跌榜
+    monthly = df.groupby("ym").agg(price=("avgPrice", "mean")).reset_index().sort_values("ym")
+    recent = monthly.tail(12)
+    trend_data = {
+        "labels": [d.strftime("%Y-%m") for d in recent["ym"]],
+        "values": [round(float(v), 2) for v in recent["price"]],
+    }
+
+    cur_map = cur_rows.dropna(subset=["avgPrice"]).set_index("name")["avgPrice"].to_dict()
+    prev_map = prev_rows.dropna(subset=["avgPrice"]).set_index("name")["avgPrice"].to_dict()
+    movers = []
+    for name, price in cur_map.items():
+        base = prev_map.get(name)
+        if not base:
+            continue
+        change = (float(price) - float(base)) / float(base)
+        movers.append({
+            "name": name,
+            "price": "%.2f" % float(price),
+            "change": change,
+            "pct": "%.1f%%" % (abs(change) * 100),
+            "dir": "up" if change > 0 else ("down" if change < 0 else "flat"),
+        })
+    movers_up = sorted([m for m in movers if m["change"] > 0.0005],
+                       key=lambda m: m["change"], reverse=True)[:3]
+    movers_down = sorted([m for m in movers if m["change"] < -0.0005],
+                         key=lambda m: m["change"])[:3]
+
+    now = datetime.now()
+    today_text = "%d年%d月%d日 周%s" % (
+        now.year, now.month, now.day, "一二三四五六日"[now.weekday()])
+    weather_temp_text = "%.1f" % actual_temp if actual_temp is not None else "--"
+
+    quick_links = [
+        {"href": "/myApp/table/", "icon": "ti-layout-list-thumb", "title": "行情列表",
+         "desc": "查看重庆各区县蔬菜行情与价格明细"},
+        {"href": "/myApp/predict/", "icon": "ti-calendar", "title": "销量预测",
+         "desc": "预测未来销量走势，合理安排种植规模"},
+        {"href": "/myApp/chat/", "icon": "ti-comments", "title": "智能助手",
+         "desc": "农蛙智能助手，随时解答种植与行情问题"},
+        {"href": "/myApp/dashboard/", "icon": "ti-bar-chart", "title": "可视化大屏",
+         "desc": "全屏数据大屏，总览气象、环境与市场"},
+    ]
+
+    return render(request, "portal.html", {
+        "userInfo": user,
+        "active": "portal",
+        "profile": prof,
+        "band": band,
+        "mode": mode,
+        "terrain": terrain,
+        "today_text": today_text,
+        "weather_temp_text": weather_temp_text,
+        "latest_label": latest_label,
+        "kpi_price": "%.2f" % avg_price,
+        "kpi_price_delta": _kpi_delta(price_delta),
+        "kpi_volume": ("%.1f" % (total_vol / 1e7)) if total_vol else "--",
+        "kpi_volume_delta": _kpi_delta(vol_delta),
+        "kpi_eligible": len(eligible),
+        "kpi_total": len(items),
+        "kpi_high": len(high),
+        "kpi_conditional": len(conditional),
+        "grade_blocked": len(blocked),
+        "trend_data": trend_data,
+        "movers_up": movers_up,
+        "movers_down": movers_down,
+        "recommended": recommended,
+        "quick_links": quick_links,
+    })
 
 
 def home(request):
@@ -602,6 +771,7 @@ def home(request):
     soil_ph = None
     soil_humidity = None
     indoor_temp = None
+    air_humidity = None
     try:
         from myApp import mqtt_service
         soil = mqtt_service.get_latest_soil_data() or {}
@@ -614,10 +784,14 @@ def home(request):
         raw_temp = soil.get("temperature")
         if raw_temp not in (None, "", 0):
             indoor_temp = float(raw_temp)
+        raw_air = soil.get("air_humidity")
+        if raw_air not in (None, "", 0):
+            air_humidity = float(raw_air)
     except Exception:
         soil_ph = None
         soil_humidity = None
         indoor_temp = None
+        air_humidity = None
 
     # 种植区域底部数据框：土壤湿度与酸碱度（传感器未接入时显示「未接入」）
     soil_humidity_text = "未接入" if soil_humidity is None else "%.0f%%" % soil_humidity
@@ -634,6 +808,14 @@ def home(request):
 
     # 区县当前气温：实时缓存 → 实时接口（限时）→ 与前端一致的气候参考值
     actual_temp, actual_src = _weather_for_district(prof.get("district"))
+
+    # 大棚温湿度：只取硬件监测（sensor1 温度 / sensor2 空气湿度），未接入时显示「未接入」
+    if indoor_temp is None and air_humidity is None:
+        air_text = "未接入"
+    else:
+        air_text = "%s · 湿度 %s" % (
+            "—" if indoor_temp is None else "%.1f℃" % indoor_temp,
+            "—" if air_humidity is None else "%.0f%%" % air_humidity)
 
     items, _, current_month, completeness = _decision_items(
         df, prof, recs, fc, latest_ym, soil_ph=soil_ph,
@@ -656,9 +838,6 @@ def home(request):
         "label": "适宜品种",
         "value": len(eligible),
         "total": len(items),
-        "scope": "%s · %s · %s · %s" % (
-            prof.get("district") or "重庆市", band["label"],
-            agronomy.terrain_by_key(prof.get("terrain"))["label"], mode["label"]),
         "grades": [
             {"label": "高度适宜", "cls": "good", "value": len(high),
              "desc": "地形、温度、季节与土壤条件基本匹配，可直接推荐"},
@@ -708,6 +887,35 @@ def home(request):
     for t in tabs:
         t["rows"] = [t["cards"][i:i + 2] for i in range(0, len(t["cards"]), 2)]
 
+    # 品种横向对比：可切换的适宜品种指标，默认对比首选推荐前两个
+    compare_items = []
+    for x in sorted(eligible, key=lambda i: i["score"], reverse=True):
+        img_path = os.path.join(ROOT, "static", "vegImg", x["name"] + ".jpg")
+        compare_items.append({
+            "name": x["name"],
+            "category": x["category"],
+            "grade": x["grade"],
+            "img": ("/static/vegImg/%s.jpg" % x["name"]) if os.path.exists(img_path) else "",
+            "score": round(x["score"], 1),
+            "suitScore": round(x["suitScore"]),
+            "marketScore": round(x["marketScore"]),
+            "profitScore": round(x["profitScore"]),
+            "risk": round(x["risk"]),
+            "confidence": round(x["confidence"]),
+            "confidenceLabel": "高" if x["confidence"] >= 75 else ("中" if x["confidence"] >= 50 else "低"),
+            "suitText": "；".join(x["suitNotes"][:2]) or "地块条件与品种要求基本匹配",
+            "plantText": agronomy.window_label(x["plantMonths"]),
+            "harvestText": agronomy.window_label(x["harvestMonths"]),
+            "targetText": x["targetYm"],
+            "priceLow": round(x["priceLow"], 2),
+            "priceHigh": round(x["priceHigh"], 2),
+            "priceMid": round((x["priceLow"] + x["priceHigh"]) / 2, 2),
+            "priceChange": round(x["priceChange"] * 100, 1),
+            "volumeWan": round(x["volumeWan"], 1),
+            "supplyGrowth": round(x["supplyGrowth"] * 100, 1),
+        })
+    compare_default = [c["name"] for c in compare_items[:2]]
+
     return render(request, "index.html", {
         "userInfo": user,
         "active": "home",
@@ -729,6 +937,9 @@ def home(request):
         "soilHumidity": soil_humidity_text,
         "soilPh": soil_ph_value,
         "soilPhHint": soil_ph_hint,
+        "airText": air_text,
+        "compareItems": compare_items,
+        "compareDefault": compare_default,
     })
 
 
@@ -849,23 +1060,6 @@ def _read_months(request, default=6):
     return max(1, min(12, months))
 
 
-def _seasonal_matrix(veg, field):
-    """品种 × 年份 × 月份 矩阵，用于季节热力图（缺失月份为 None）。"""
-    df = _dataset()
-    g = df[df["name"] == veg]
-    if g.empty:
-        return {"years": [], "data": []}
-    years = sorted(int(y) for y in g["year"].unique())
-    data = []
-    for y in years:
-        row = [None] * 12
-        for _, r in g[g["year"] == y].iterrows():
-            v = float(r[field])
-            row[int(r["month"]) - 1] = int(round(v)) if field == "volume" else round(v, 2)
-        data.append(row)
-    return {"years": years, "data": data}
-
-
 def _fmt_num(value, digits=0):
     if digits:
         return ("{:,.%df}" % digits).format(value)
@@ -881,54 +1075,98 @@ def _range_ratio(forecast):
     return sum(ratios) / len(ratios) if ratios else 0.0
 
 
-def _sales_advice(history, forecast, months):
-    vols = [h["volume"] for h in history]
-    points = []
-    if len(vols) >= 12:
-        recent = sum(vols[-6:]) / 6
-        prev = sum(vols[-12:-6]) / 6
-        trend = (recent - prev) / prev if prev else 0
-        points.append({
-            "label": "近期走势",
-            "text": "近 6 个月月均销量 %s 公斤，较前 6 个月%s。" % (_fmt_num(recent), _pct_text(trend)),
-        })
-    base = sum(vols[-3:]) / max(len(vols[-3:]), 1)
-    pred_avg = sum(f["value"] for f in forecast) / max(len(forecast), 1)
-    change = (pred_avg - base) / base if base else 0
-    points.append({
-        "label": "未来预期",
-        "text": "未来 %d 个月预计月均销量 %s 公斤，较近 3 个月均值%s。" % (
-            months, _fmt_num(pred_avg), _pct_text(change)),
-    })
+def _plant_advice(veg, item, area=3.0, forward=None, history=None):
+    """种植建议：播期、温度、土壤、病害，并按地块面积给出规模建议。"""
+    category = item.get("category") or "叶菜"
+    window = _harvest_windows(_dataset()).get(veg) or {"start": 1, "end": 12}
+    crop = agronomy.crop_windows(category, window["start"], window["end"],
+                                 agronomy.harvest_shift(agronomy.DEFAULT_PROFILE))
+    plant = crop["plant"]
+    harvest = crop["harvest"]
+    cycle = crop["cycle"]
+    now_month = datetime.now().month
+    gap = agronomy.months_until(plant, now_month)
+    in_season = now_month in plant
+    lo, hi = agronomy.CATEGORY_TEMP.get(category, (15, 25))
+    ph_lo, ph_hi = agronomy.CATEGORY_PH.get(category, (6.0, 7.0))
+    dis_months, dis_note = agronomy.CATEGORY_DISEASE.get(
+        category, ((6, 7), "注意常见病虫害"))
+    plant_text = agronomy.window_label(plant)
+    harvest_text = agronomy.window_label(harvest)
+    season_temp = agronomy.month_climate_temp("mid", plant[0])
 
-    peak = max(forecast, key=lambda x: x["value"])
-    low = min(forecast, key=lambda x: x["value"])
-    points.append({
-        "label": "高峰窗口",
-        "text": "预计 %s 为峰值月（%s 公斤），建议提前 2–3 周安排采收与备货。" % (peak["ym"], _fmt_num(peak["value"])),
-    })
-    points.append({
-        "label": "低谷时段",
-        "text": "预计 %s 为低谷月（%s 公斤），建议与高峰月错开排产，避免集中上市压价。" % (low["ym"], _fmt_num(low["value"])),
-    })
-
-    rr = _range_ratio(forecast)
-    level_text = "波动较小" if rr < 0.25 else ("波动中等" if rr < 0.45 else "波动较大")
-    points.append({
-        "label": "风险提示",
-        "text": "预测区间平均宽度约为预测值的 %.0f%%，%s，建议按区间下限安排资金与库存。" % (rr * 100, level_text),
-    })
-
-    if change > 0.1:
-        level = "建议扩大"
-        conclusion = "综合判断：需求预期上行，可在现有基础上适度扩大种植规模（约 10%），优先保障高峰月供应。"
-    elif change < -0.08:
-        level = "建议收缩"
-        conclusion = "综合判断：需求预期偏弱，建议下调种植规模约 10%–15%，分批上市并拓展其他销路。"
+    # 规模建议：未来需求（销量）6 成 + 价格走势 4 成，幅度限制在 ±15%
+    forward = forward or item["volumeForecast"][:6]
+    history = history or []
+    recent = history[-3:]
+    recent_vol = sum(h["volume"] for h in recent) / max(len(recent), 1)
+    pred_vol = sum(f["value"] for f in forward) / max(len(forward), 1)
+    vol_growth = (pred_vol - recent_vol) / recent_vol if recent_vol else 0.0
+    prices = [h["price"] for h in history]
+    last_price = prices[-1] if prices else 0.0
+    fc_price = item["priceForecast"][:max(len(forward), 1)]
+    pred_price = sum(f["value"] for f in fc_price) / max(len(fc_price), 1)
+    price_growth = (pred_price - last_price) / last_price if last_price else 0.0
+    factor = max(-0.15, min(0.15, 0.6 * vol_growth + 0.4 * price_growth))
+    target = max(0.1, area * (1 + factor))
+    low_s = max(0.1, target * 0.95)
+    high_s = target * 1.05
+    if factor > 0.03:
+        scale_word = "适度扩大"
+    elif factor < -0.03:
+        scale_word = "适度收缩"
     else:
-        level = "建议维持"
-        conclusion = "综合判断：需求总体平稳，建议维持现有规模，按高峰月节奏安排采收即可。"
-    return {"level": level, "points": points, "conclusion": conclusion}
+        scale_word = "维持现有规模"
+    scale_text = ("%.1f—%.1f 亩" % (low_s, high_s)) if high_s - low_s >= 0.1 else ("%.1f 亩" % target)
+    scale_hint = "现有 %g 亩 · %s" % (area, scale_word)
+    if abs(factor) >= 0.03:
+        scale_hint += "约 %d%%" % abs(round(factor * 100))
+
+    if in_season:
+        level = "适播期"
+        conclusion = ("当前 %d 月正处在%s的播种期（%s），可以整地播种，"
+                      "播后注意保温保湿。" % (now_month, veg, plant_text))
+    elif gap <= 2:
+        level = "备耕期"
+        conclusion = ("距%s最佳播种期（%s）还有 %d 个月，建议先备种、深翻整地并施足基肥。" % (
+            veg, plant_text, gap))
+    else:
+        level = "规划期"
+        conclusion = ("%s的最佳播种期为 %s，当前 %d 月可先安排轮作与地块休整，"
+                      "再按播期倒排育苗。" % (veg, plant_text, now_month))
+
+    conclusion += "结合需求和价格走势，建议规模 %s（现有 %g 亩）。" % (scale_text, area)
+
+    tiles = [
+        {"icon": "calendar", "label": "推荐播种", "value": plant_text,
+         "hint": "当前处于播期" if in_season else "距播期约 %d 个月" % gap},
+        {"icon": "sprout", "label": "预计上市", "value": harvest_text,
+         "hint": "生长期约 %d 个月" % cycle},
+        {"icon": "shield", "label": "病害高发",
+         "value": "、".join("%d 月" % m for m in dis_months),
+         "hint": dis_note, "warn": True},
+        {"icon": "scale", "label": "建议规模", "value": scale_text, "hint": scale_hint},
+    ]
+    tips = [
+        {"label": "播期安排",
+         "text": ("当前可直接播种，建议在 %s 内分批下种，避免集中上市。" % plant_text)
+                 if in_season
+                 else ("建议在 %s 播种；从现在起倒排育苗，提前 25—30 天准备苗床。" % plant_text)},
+        {"label": "规模与分批",
+         "text": ("按未来需求%s、价格%s，建议规模 %s（现有 %g 亩）；首批先种约 %.1f 亩，"
+                  "分 2—3 批下种，走货顺利再补种。" % (
+                      _pct_text(vol_growth), _pct_text(price_growth), scale_text, area,
+                      target * 0.3))},
+        {"label": "温光管理",
+         "text": ("生长期适温 %d—%d℃，播期月均温约 %.0f℃；低温时用地膜或小拱棚保温，"
+                  "晴天中午及时通风。" % (lo, hi, season_temp))},
+        {"label": "土壤肥水",
+         "text": ("适宜土壤 pH %.1f—%.1f；播前深翻 20—25 厘米，每亩施腐熟有机肥 "
+                  "1500—2000 公斤，生长期保持土壤湿润不积水。" % (ph_lo, ph_hi))},
+        {"label": "病害防控",
+         "text": "%s；建议与非同科作物轮作 2 年以上，控制田间湿度，发现病株及时清除。" % dis_note},
+    ]
+    return {"level": level, "conclusion": conclusion, "tiles": tiles, "points": tips}
 
 
 def _market_advice(history, forecast, latest, mom, yoy, months):
@@ -987,15 +1225,20 @@ def sales_api(request):
 
     history = _history_full(veg)
     forecast = item["volumeForecast"][:months]
-    advice = _sales_advice(history, forecast, months)
+    _, _, prof = _load_profile(request)
+    try:
+        area = max(0.1, float(prof.get("area") or 3))
+    except (TypeError, ValueError):
+        area = 3.0
+    advice = _plant_advice(veg, item, area, forecast, history)
     return JsonResponse({
         "success": True, "veg": veg, "months": months,
         "history": history, "forecast": forecast,
-        "seasonal": _seasonal_matrix(veg, "volume"),
         "metrics": _forecasts()["metrics"]["volume"],
         "advice": advice["conclusion"],
         "adviceLevel": advice["level"],
         "advicePoints": advice["points"],
+        "tiles": advice["tiles"],
     })
 
 
@@ -1015,15 +1258,295 @@ def market_api(request):
     mom = (prices[-1] - prices[-2]) / prices[-2] if len(prices) >= 2 and prices[-2] else 0
     yoy = (prices[-1] - prices[-13]) / prices[-13] if len(prices) >= 13 and prices[-13] else 0
     advice = _market_advice(history, forecast, latest, mom, yoy, months)
+    fc_avg = sum(f["value"] for f in forecast) / max(len(forecast), 1)
+    diff = (fc_avg - latest) / latest if latest else 0
+    peak = max(forecast, key=lambda x: x["value"])
+    low = min(forecast, key=lambda x: x["value"])
+    tiles = [
+        {"icon": "coin", "label": "最新价", "value": "%.2f 元/公斤" % latest,
+         "hint": "环比%s" % _pct_text(mom)},
+        {"icon": "trend", "label": "预测均价", "value": "%.2f 元/公斤" % fc_avg,
+         "hint": "较现价%s" % _pct_text(diff)},
+        {"icon": "up", "label": "高价窗口", "value": peak["ym"],
+         "hint": "%.2f 元/公斤" % peak["value"]},
+        {"icon": "down", "label": "低价窗口", "value": low["ym"],
+         "hint": "%.2f 元/公斤" % low["value"], "warn": True},
+    ]
     return JsonResponse({
         "success": True, "veg": veg, "months": months,
         "history": history, "forecast": forecast,
-        "seasonal": _seasonal_matrix(veg, "avgPrice"),
         "latest": latest, "mom": round(mom, 4), "yoy": round(yoy, 4),
         "metrics": _forecasts()["metrics"]["price"],
         "advice": advice["conclusion"],
         "adviceLevel": advice["level"],
         "advicePoints": advice["points"],
+        "tiles": tiles,
+    })
+
+
+# ---------------- 农蛙问答：把农户的口语描述解析成地块条件 ----------------
+
+_PROFILE_ASK = {
+    "district": "地块在重庆哪个区县呀？说个名字就行，比如大渡口、江津。",
+    "band": "海拔知道个大概吗？几百米，或者河谷、半山、高山，说个感觉就行。",
+    "terrain": "地是平的，还是带点坡？拿不准也没关系。",
+    "mode": "露天种，还是搭了小棚、大棚？",
+}
+_GREET_WORDS = ("你好", "您好", "哈喽", "hello", "hi", "在吗", "在么", "嗨")
+_WHO_WORDS = ("你是谁", "你叫什么", "你能做什么", "你会什么", "怎么用", "怎么使用")
+_THANKS_WORDS = ("谢谢", "感谢", "辛苦")
+
+
+def _small_talk(text):
+    """寒暄、问身份这类话不当成地块描述，先用聊天口吻接住。"""
+    t = (text or "").strip().lower()
+    if any(k in t for k in _WHO_WORDS):
+        return ("我是农蛙，专门帮你把地块情况翻译成条件：区县、海拔、坡度、棚型。"
+                "你随便说一句，我就帮你填好。")
+    if any(k in t for k in _THANKS_WORDS):
+        return "不客气，地块条件还有要补的，随时跟我说。"
+    if len(t) <= 12 and any(k in t for k in _GREET_WORDS):
+        return random.choice([
+            "你好呀，我在。跟我说说地块吧，在哪个区县、坡不坡、露天还是搭棚？",
+            "来啦。随便讲讲就行，像「我家在江津，坡地，露天种菜」，我就能帮你填。",
+        ])
+    return ""
+_BAND_TEXT = {"low": "河谷", "mid": "半山", "high": "高山"}
+_BAND_RANGE = {"low": "400 米以下", "mid": "400—800 米", "high": "800 米以上"}
+_TERRAIN_TEXT = {"平地": "平地", "缓坡": "缓坡", "较陡坡": "陡坡"}
+_MODE_TEXT = {"open": "露天", "simple": "小棚", "greenhouse": "大棚"}
+
+# 按区县常见情况推断：主城沿江六区多为河谷，渝东北/渝东南山区多为高山，其余按半山
+_DISTRICT_LOW = ("渝中区", "大渡口区", "江北区", "沙坪坝区", "九龙坡区", "南岸区")
+_DISTRICT_HIGH = (
+    "城口县", "巫溪县", "巫山县", "奉节县", "石柱土家族自治县", "武隆区",
+    "彭水苗族土家族自治县", "酉阳土家族苗族自治县", "秀山土家族苗族自治县", "黔江区")
+
+
+def _infer_profile_by_district(district):
+    """农户说不清海拔/坡度/棚型时，按区县常见情况给出估计值。"""
+    if district in _DISTRICT_HIGH:
+        band = "high"
+    elif district in _DISTRICT_LOW:
+        band = "low"
+    else:
+        band = "mid"
+    return {"band": band, "terrain": "缓坡", "mode": "open"}
+
+
+def _district_names():
+    from myApp.views import CQ_DISTRICTS
+    return [d[0] for d in CQ_DISTRICTS]
+
+
+def _rule_parse_profile(text):
+    """关键词兜底解析：区县按名称匹配，海拔看米数或山地叫法，坡度与环境看常见说法。"""
+    text = text or ""
+    out = {}
+
+    for name in sorted(_district_names(), key=len, reverse=True):
+        base = name.rstrip("区县")
+        if name in text or (base and base in text):
+            out["district"] = name
+            break
+
+    alt = re.search(r"(\d{2,4})\s*(?:米|m|M)", text)
+    if alt:
+        meters = int(alt.group(1))
+        out["band"] = "high" if meters >= 800 else ("mid" if meters >= 400 else "low")
+    elif any(k in text for k in ("半山", "山腰", "二半山", "中山")):
+        out["band"] = "mid"
+    elif any(k in text for k in ("高山", "山顶", "高海拔", "山上", "高寒")):
+        out["band"] = "high"
+    elif any(k in text for k in ("河谷", "低山", "江边", "河边", "丘陵", "海拔低")):
+        out["band"] = "low"
+
+    if any(k in text for k in ("陡坡", "很陡", "坡陡", "陡")):
+        out["terrain"] = "较陡坡"
+    elif any(k in text for k in ("缓坡", "斜坡", "坡地", "山坡", "半坡", "坡上", "有坡")):
+        out["terrain"] = "缓坡"
+    elif any(k in text for k in ("平地", "平的", "坝子", "水田", "田坝", "大田")):
+        out["terrain"] = "平地"
+    elif out.get("band") in ("mid", "high"):
+        # 只说了山上、半山腰这类位置，没提坡度：按重庆最常见的缓坡估计
+        out["terrain"] = "缓坡"
+
+    if any(k in text for k in ("大棚", "温室", "暖棚", "棚里")):
+        out["mode"] = "greenhouse"
+    elif any(k in text for k in ("小棚", "拱棚", "地膜", "覆膜", "薄膜", "简易棚")):
+        out["mode"] = "simple"
+    elif any(k in text for k in ("露天", "露地", "没棚", "无棚", "不搭棚", "没搭棚")):
+        out["mode"] = "open"
+
+    return out
+
+
+def _llm_parse_profile(text):
+    """调用豆包把口语描述转成结构化地块条件；失败时返回空字典，由关键词结果兜底。"""
+    try:
+        from myApp import mascot_ai
+    except Exception:
+        return {}
+    if not mascot_ai.ARK_KEY:
+        return {}
+
+    prompt = (
+        "你是知耘智农的农蛙助手，负责从农户的大白话里判断地块条件。\n"
+        "只输出一个 JSON 对象，不要解释、不要 Markdown 代码块。\n"
+        "字段与取值：\n"
+        "- district：重庆区县完整名称，必须从下面的列表里选，没提到输出空字符串。\n"
+        "- band：海拔档位，low（河谷，400 米以下）、mid（半山，400—800 米）、"
+        "high（高山，800 米以上），没提到输出空字符串。\n"
+        "- terrain：平地、缓坡、较陡坡 三选一，没提到输出空字符串。\n"
+        "- mode：open（露天）、simple（小棚或地膜）、greenhouse（大棚或温室），"
+        "没提到输出空字符串。\n"
+        "判断提示：山腰、二半山算 mid；山上、高寒算 high；讲坡地、斜坡算缓坡，"
+        "讲很陡、陡坡算较陡坡；讲田、坝子、平整算平地；只说到棚没说大小算 greenhouse。\n"
+        "区县列表：%s\n" % "、".join(_district_names())
+    )
+    try:
+        import requests
+        sess = requests.Session()
+        sess.trust_env = False
+        sess.proxies = {}
+        resp = sess.post(
+            mascot_ai.ARK_BASE + "/chat/completions",
+            headers={"Authorization": "Bearer " + mascot_ai.ARK_KEY,
+                     "Content-Type": "application/json"},
+            json={"model": mascot_ai.ARK_MODEL, "temperature": 0,
+                  "max_tokens": 150, "thinking": {"type": "disabled"},
+                  "messages": [{"role": "system", "content": prompt},
+                               {"role": "user", "content": text}]},
+            timeout=12,
+        )
+        content = resp.json()["choices"][0]["message"]["content"]
+    except Exception:
+        return {}
+
+    content = re.sub(r"```(?:json)?", "", content or "").replace("```", "")
+    start, end = content.find("{"), content.rfind("}")
+    if start < 0 or end <= start:
+        return {}
+    try:
+        obj = json.loads(content[start:end + 1])
+    except Exception:
+        return {}
+
+    out = {}
+    district = str(obj.get("district") or "").strip()
+    if district:
+        for name in sorted(_district_names(), key=len, reverse=True):
+            if name.rstrip("区县") == district.rstrip("区县") or name in district:
+                out["district"] = name
+                break
+    if obj.get("band") in ("low", "mid", "high"):
+        out["band"] = obj["band"]
+    if obj.get("terrain") in ("平地", "缓坡", "较陡坡"):
+        out["terrain"] = obj["terrain"]
+    if obj.get("mode") in ("open", "simple", "greenhouse"):
+        out["mode"] = obj["mode"]
+    return out
+
+
+@csrf_exempt
+def farm_profile_parse_api(request):
+    """农户说一句地块情况，自动解析成区县/海拔/坡度/环境，并给出下一句追问。"""
+    if not _user(request):
+        return JsonResponse({"ok": False, "error": "请先登录"}, status=403)
+    if request.method != "POST":
+        return JsonResponse({"ok": False, "error": "仅支持 POST 请求"})
+    try:
+        body = json.loads(request.body.decode("utf-8") or "{}")
+    except Exception:
+        return JsonResponse({"ok": False, "error": "请求格式不正确"})
+
+    text = str(body.get("text") or "").strip()[:200]
+    if not text:
+        return JsonResponse({"ok": False, "error": "先说说你家地块的情况吧"})
+
+    # 多轮补答：把前几轮已确认的条件带上，和新这句话合并
+    fields = {}
+    known = body.get("known") or {}
+    if isinstance(known, dict):
+        bands = ("low", "mid", "high")
+        terrains = ("平地", "缓坡", "较陡坡")
+        modes = ("open", "simple", "greenhouse")
+        district = str(known.get("district") or "").strip()
+        if district in _district_names():
+            fields["district"] = district
+        if known.get("band") in bands:
+            fields["band"] = known["band"]
+        if known.get("terrain") in terrains:
+            fields["terrain"] = known["terrain"]
+        if known.get("mode") in modes:
+            fields["mode"] = known["mode"]
+
+    fields.update(_rule_parse_profile(text))
+    if not fields.get("district"):
+        llm = _llm_parse_profile(text)
+        for key, value in llm.items():
+            fields.setdefault(key, value)
+
+    # 农户说「不知道、不清楚」时不再追问，直接按区县常见情况估一版让他确认
+    unclear = any(k in text for k in ("不知道", "不清楚", "不晓得", "没注意", "说不好",
+                                      "随便", "都行", "不懂", "忘了"))
+    if not fields.get("district") and unclear:
+        fields["district"] = agronomy.DEFAULT_PROFILE["district"]
+
+    estimated = []
+    if fields.get("district"):
+        hint = _infer_profile_by_district(fields["district"])
+        for key in ("band", "terrain", "mode"):
+            if not fields.get(key):
+                fields[key] = hint[key]
+                estimated.append(key)
+
+    small_talk = ""
+    if not fields and not unclear:
+        small_talk = _small_talk(text)
+
+    missing = [f for f in agronomy.PROFILE_FIELDS if not fields.get(f)]
+    parts = []
+    if fields.get("district"):
+        parts.append(fields["district"])
+    if fields.get("band"):
+        parts.append(_BAND_TEXT[fields["band"]])
+    if fields.get("terrain"):
+        parts.append(_TERRAIN_TEXT[fields["terrain"]])
+    if fields.get("mode"):
+        parts.append(_MODE_TEXT[fields["mode"]])
+    summary = " · ".join(parts)
+
+    if small_talk:
+        reply = small_talk
+    elif not missing:
+        if estimated or unclear:
+            reply = "我先按当地常见情况估了一版，请确认地块信息："
+        else:
+            reply = "信息我记下了，确认无误再进入首页："
+    elif summary:
+        reply = "我看出来：%s。%s" % (summary, _PROFILE_ASK[missing[0]])
+    else:
+        reply = "这句里我还没抓到地块信息。%s" % _PROFILE_ASK[missing[0]]
+
+    rows = []
+    if fields.get("district"):
+        rows.append({"label": "地块区县", "value": fields["district"], "estimated": False})
+    if fields.get("band"):
+        rows.append({"label": "海拔",
+                     "value": "%s（%s）" % (_BAND_TEXT[fields["band"]], _BAND_RANGE[fields["band"]]),
+                     "estimated": "band" in estimated})
+    if fields.get("terrain"):
+        rows.append({"label": "坡度", "value": _TERRAIN_TEXT[fields["terrain"]],
+                     "estimated": "terrain" in estimated})
+    if fields.get("mode"):
+        rows.append({"label": "种植方式", "value": _MODE_TEXT[fields["mode"]],
+                     "estimated": "mode" in estimated})
+
+    return JsonResponse({
+        "ok": True, "fields": fields, "missing": missing, "rows": rows,
+        "complete": not missing, "needsConfirm": not missing,
+        "reply": reply, "ask": "" if (small_talk or not missing) else _PROFILE_ASK[missing[0]],
     })
 
 

@@ -607,7 +607,7 @@
         <div class="nav-actions">
             {% if userInfo %}
                 <span class="nav-user">{{ userInfo.username }}</span>
-                <a class="btn btn-primary btn-sm" href="/myApp/home/">进入工作台</a>
+                <a class="btn btn-primary btn-sm" href="/myApp/portal/">进入工作台</a>
             {% else %}
                 <a class="nav-login" href="/myApp/login/">登录</a>
                 <a class="btn btn-primary btn-sm" href="/myApp/login/">进入平台</a>
@@ -625,7 +625,7 @@
             <h1>让每一次种植，<br>都有数据作答。</h1>
             <p class="hero-sub">知耘智农汇聚重庆全市蔬菜行情、AI 销量预测与田间环境监测，<br class="pc">把「种什么、怎么种、种多少」的答案，放进同一块屏幕。</p>
             <div class="hero-actions">
-                <a class="btn btn-primary" href="{% if userInfo %}/myApp/home/{% else %}/myApp/login/{% endif %}">进入数据平台</a>
+                <a class="btn btn-primary" href="{% if userInfo %}/myApp/portal/{% else %}/myApp/login/{% endif %}">进入数据平台</a>
                 <a class="btn btn-ghost" href="#capability">
                     了解核心能力
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10l5 5 5-5"/></svg>
@@ -983,7 +983,7 @@
             <h2>从今天起，<br>让数据替你下判断。</h2>
             <p>登录知耘智农，查看属于你的第一份行情与预测。</p>
             <div class="cta-actions">
-                <a class="btn btn-primary" href="{% if userInfo %}/myApp/home/{% else %}/myApp/login/{% endif %}">
+                <a class="btn btn-primary" href="{% if userInfo %}/myApp/portal/{% else %}/myApp/login/{% endif %}">
                     {% if userInfo %}进入工作台{% else %}进入平台{% endif %}
                 </a>
                 <a class="btn btn-ghost" href="/myApp/register/">创建账号</a>

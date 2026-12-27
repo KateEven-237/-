@@ -79,6 +79,7 @@
         @media (min-width: 1200px) {
             .zy-row-eq > .col-lg-7 { width: 58.33333333%; }
             .zy-row-eq > .col-lg-5 { width: 41.66666667%; }
+            .zy-row-eq > .col-lg-6 { width: 50%; }
         }
         .zy-row-eq .zy-card { width: 100%; display: flex; flex-direction: column; }
         .zy-row-eq .zy-card > .zy-fill { flex: 1 1 auto; }
@@ -95,6 +96,23 @@
         .zy-advice-list li::before { content: ""; position: absolute; left: 0; top: 10px; width: 5px; height: 5px; border-radius: 50%; background: #66bb6a; }
         .zy-advice-list .k { display: inline-block; min-width: 56px; color: #2e7d32; font-weight: 600; margin-right: 4px; }
         .zy-advice-conclusion { margin: 0 0 12px; padding: 0 0 12px; border-bottom: 1px solid #eef3ef; color: #1b5e20; font-weight: 600; font-size: 14px; line-height: 1.7; }
+        /* 建议卡：指标小卡（图标 + 数值） */
+        .zy-advice-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+        .adv-tile { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px;
+            background: #f6faf7; border-radius: 12px; min-width: 0; }
+        .adv-ico { flex: 0 0 30px; width: 30px; height: 30px; border-radius: 9px;
+            background: #e8f5e9; color: #2e7d32; display: flex; align-items: center; justify-content: center; }
+        .adv-ico svg { width: 16px; height: 16px; }
+        .adv-tile.warn .adv-ico { background: #fff3e0; color: #ef8c00; }
+        .adv-tile-body { flex: 1; min-width: 0; }
+        .adv-k { display: block; font-size: 11.5px; color: #8aa094; }
+        .adv-tile-body b { display: block; font-size: 14.5px; color: #1b5e20; margin-top: 1px;
+            line-height: 1.4; }
+        .adv-tile-body em { display: block; font-style: normal; font-size: 11px; color: #93a79b;
+            margin-top: 2px; line-height: 1.5; }
+        @media (max-width: 575px) {
+            .zy-advice-tiles { grid-template-columns: 1fr; }
+        }
         /* 品种选择器（名称 + 右侧图片） */
         .zy-veg-picker { position: relative; display: inline-block; width: 240px; min-width: 240px; vertical-align: middle; }
         .zy-veg-trigger { width: 100%; height: 38px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 10px; border: 1px solid #d9dee5; border-radius: 8px; background: #fff; font-size: 13px; color: #343a40; cursor: pointer; }
@@ -164,11 +182,23 @@ function zyPctHtml(change) {
     return '<span style="color:#8a94a6;">持平</span>';
 }
 
+var ADV_ICONS = {
+    calendar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>',
+    sprout: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19c0-8 6-14 14-14 0 8-6 14-14 14Z"/><path d="M5 19c3-5 7-8 11-9"/></svg>',
+    shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6l7-3Z"/><path d="M12 8v4M12 15h.01"/></svg>',
+    coin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M9 9h6M9 12h6M12 9v7"/></svg>',
+    trend: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-6 4 4 6-7"/><path d="M14 8h6v6"/></svg>',
+    up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
+    down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg>',
+    scale: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-4 9 4-9 4-9-4Z"/><path d="M3 12l9 4 9-4"/><path d="M3 17l9 4 9-4"/></svg>'
+};
+
 function renderZyAdvice(data) {
     var levelEl = document.getElementById('adviceLevel');
     var lv = data.adviceLevel || '';
     if (levelEl) {
-        var cls = /扩大|看涨/.test(lv) ? 'good' : (/收缩|看跌/.test(lv) ? 'warn' : 'mid');
+        var cls = /适播期|看涨|扩大/.test(lv) ? 'good'
+            : (/规划期|看跌|收缩/.test(lv) ? 'warn' : 'mid');
         levelEl.innerHTML = lv ? '<span class="zy-badge ' + cls + '">' + lv + '</span>' : '';
     }
     var box = document.getElementById('advice');
@@ -177,46 +207,22 @@ function renderZyAdvice(data) {
     if (data.advice) {
         html += '<div class="zy-advice-conclusion">' + data.advice + '</div>';
     }
+    var tiles = data.tiles || [];
+    if (tiles.length) {
+        html += '<div class="zy-advice-tiles">' + tiles.map(function (t) {
+            var ico = ADV_ICONS[t.icon] || ADV_ICONS.calendar;
+            return '<div class="adv-tile' + (t.warn ? ' warn' : '') + '">' +
+                '<span class="adv-ico">' + ico + '</span>' +
+                '<div class="adv-tile-body"><span class="adv-k">' + t.label + '</span>' +
+                '<b>' + t.value + '</b>' +
+                (t.hint ? '<em>' + t.hint + '</em>' : '') + '</div></div>';
+        }).join('') + '</div>';
+    }
     var pts = (data.advicePoints || []).map(function (p) {
         return '<li><span class="k">' + p.label + '</span>' + p.text + '</li>';
     }).join('');
     if (pts) { html += '<ul class="zy-advice-list">' + pts + '</ul>'; }
     box.innerHTML = html;
-}
-
-function zyRenderSeason(chart, seasonal, name, unit, digits) {
-    if (!chart || !seasonal || !seasonal.years.length) { return; }
-    var pts = [];
-    seasonal.data.forEach(function (row, yi) {
-        row.forEach(function (v, mi) {
-            if (v !== null && v !== undefined) { pts.push([mi, yi, v]); }
-        });
-    });
-    var flat = pts.map(function (p) { return p[2]; });
-    var months = [];
-    for (var m = 1; m <= 12; m++) { months.push(m + '月'); }
-    chart.setOption({
-        tooltip: {
-            formatter: function (p) {
-                return seasonal.years[p.value[1]] + ' 年 ' + (p.value[0] + 1) + ' 月<br/>' +
-                    name + '：' + zyFmt(p.value[2], digits) + ' ' + unit;
-            }
-        },
-        grid: { left: 60, right: 96, top: 16, bottom: 40 },
-        xAxis: { type: 'category', data: months, axisLabel: { fontSize: 11 } },
-        yAxis: { type: 'category', data: seasonal.years.map(String), axisLabel: { fontSize: 11 } },
-        visualMap: {
-            min: Math.min.apply(null, flat), max: Math.max.apply(null, flat),
-            calculable: true, orient: 'vertical', right: 8, top: 'center', itemHeight: 110,
-            text: ['高', '低'], textStyle: { color: '#5f766a' },
-            inRange: { color: ['#eef7ee', '#a5d6a7', '#43a047', '#1b5e20'] }
-        },
-        series: [{
-            type: 'heatmap', data: pts,
-            itemStyle: { borderColor: '#fff', borderWidth: 2 },
-            emphasis: { itemStyle: { shadowBlur: 6, shadowColor: 'rgba(0,0,0,0.25)' } }
-        }]
-    }, true);
 }
 
 function zyVegPicker(rootId, onChange) {

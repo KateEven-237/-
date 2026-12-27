@@ -1,7 +1,16 @@
 {% extends "agri_base.html" %}
 {% block title %}选择种植情况 · 知耘智农{% endblock %}
 {% block head %}
-<link href="/static/assets/css/farmSelect.css?v=14" rel="stylesheet">
+<link href="/static/assets/css/farmSelect.css?v=15" rel="stylesheet">
+<style>
+    .fs-head { display: flex; align-items: center; justify-content: space-between;
+        gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
+    .fs-head .fs-title { margin: 0; }
+    .fs-head .zy-farmchat-entry { padding: 5px 8px 5px 16px; font-size: 13px; }
+    .fs-head .zy-farmchat-entry img { width: 36px; height: 36px; }
+    .fs-stage { position: relative; flex: 1 1 auto; display: flex;
+        flex-direction: column; min-height: 0; }
+</style>
 {% endblock %}
 {% block content %}
 <div class="row">
@@ -14,7 +23,7 @@
         <div class="page-header">
             <div class="page-title">
                 <ol class="breadcrumb text-right">
-                    <li><a href="#">种植决策</a></li>
+                    <li><a href="#">首页</a></li>
                     <li class="active">选择种植情况</li>
                 </ol>
             </div>
@@ -24,9 +33,15 @@
 
 <!-- 首次进入：在内容区完成种植情况选择，左侧导航栏保留 -->
 <div class="zy-card fs-inline">
-    <h1 class="fs-title">请选择您的种植情况</h1>
-
-    <form method="get" action="/myApp/home/" id="farmForm">
+    <div class="fs-head">
+        <h1 class="fs-title">请选择您的种植情况</h1>
+        <button type="button" class="zy-farmchat-entry" data-farmchat>
+            <span>不知道地块情况，让农蛙来帮助你</span>
+            <img src="/static/assets/images/mascot_farmer.png" alt="">
+        </button>
+    </div>
+    <div class="fs-stage">
+    <form method="get" action="{{ select_action|default:'/myApp/home/' }}" id="farmForm">
         <input type="hidden" name="district" id="fmDistrict" value="{{ profile.district }}">
         <input type="hidden" name="band" id="fmBand" value="{{ profile.band }}">
         <input type="hidden" name="terrain" id="fmTerrain" value="{{ profile.terrain }}">
@@ -85,6 +100,15 @@
                     {% endfor %}
                 </div>
             </div>
+            <div class="fm-group">
+                <div class="fm-q">地块的面积？</div>
+                <div class="fm-q-desc">用于把预测销量换算成种植规模建议，之后可随时修改。</div>
+                <div class="fm-area">
+                    <input type="number" class="fm-area-input" id="fmArea" name="area"
+                           min="0.1" max="500" step="0.1" value="{{ profile.area|default:'3' }}">
+                    <span class="fm-area-unit">亩</span>
+                </div>
+            </div>
         </div>
 
         <div class="fm-foot">
@@ -93,6 +117,8 @@
             <button type="submit" class="fm-done" id="fmDone" style="display:none;">进入首页</button>
         </div>
     </form>
+    {% include "_farm_chat.html" with embed=True %}
+    </div>
 </div>
 {% endblock %}
 {% block scripts %}

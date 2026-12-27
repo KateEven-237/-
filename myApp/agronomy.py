@@ -39,6 +39,7 @@ DEFAULT_PROFILE = {
     "band": "mid",
     "terrain": "缓坡",
     "mode": "open",
+    "area": "3",
 }
 
 

@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>数据可视化大屏 · 知耘智农</title>
+    <title>可视化大屏 · 知耘智农</title>
     <link rel="icon" href="/static/assets/images/zhiyunlogo2.png">
     <link href="/static/assets/css/lib/font-awesome.min.css" rel="stylesheet">
     <style>
@@ -27,7 +27,7 @@
         html, body { height: 100%; }
         body {
             margin: 0;
-            padding: 14px 18px 18px;
+            padding: 12px 16px;
             min-height: 100vh;
             color: var(--txt);
             font-family: "Microsoft YaHei", "PingFang SC", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -49,12 +49,31 @@
             mask-image: radial-gradient(ellipse at 50% 30%, #000 20%, transparent 78%);
             -webkit-mask-image: radial-gradient(ellipse at 50% 30%, #000 20%, transparent 78%);
         }
-        #zdApp { position: relative; z-index: 1; }
+
+        /* ===== 四层网格：标题 / 核心指标 / 地图+环境+监控 / 底部图表 ===== */
+        #zdApp {
+            position: relative; z-index: 1;
+            height: calc(100vh - 24px);
+            min-height: 960px;
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            grid-template-rows: minmax(58px, 8fr) minmax(88px, 11fr) minmax(0, 48fr) minmax(0, 33fr);
+            gap: 12px;
+        }
+        .zd-header { grid-column: 1 / -1; }
+        .zd-span2 { grid-column: span 2; }
+        .zd-flexcol { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+        /* 右侧组合：大棚实时监控 7 : 环境监测数据 3（环境监测数据在最右） */
+        .zd-subrow {
+            grid-column: span 2; min-width: 0; min-height: 0;
+            display: grid; grid-template-columns: 7fr 3fr; grid-template-rows: minmax(0, 1fr);
+            gap: 12px;
+        }
 
         /* 顶部标题栏 */
         .zd-header {
             position: relative; display: flex; align-items: center; gap: 18px;
-            padding: 12px 22px; margin-bottom: 14px;
+            padding: 8px 22px;
             background: linear-gradient(180deg, rgba(18, 70, 48, .55), rgba(6, 26, 18, .35));
             border: 1px solid var(--line);
             border-radius: 6px;
@@ -66,7 +85,6 @@
         }
         .zd-header::before { top: -1px; left: -1px; border-right: none; border-bottom: none; }
         .zd-header::after { bottom: -1px; right: -1px; border-left: none; border-top: none; }
-        .zd-header .logo { width: 42px; height: 42px; filter: drop-shadow(0 0 8px rgba(125, 255, 178, .35)); }
         .zd-header .head-center {
             position: absolute; left: 50%; transform: translateX(-50%);
             display: flex; align-items: center; justify-content: center; gap: 20px;
@@ -79,32 +97,27 @@
         .zd-header .line.r::after { right: auto; left: 0; }
         @media (max-width: 1100px) { .zd-header .line { display: none; } .zd-header h1 { font-size: 21px; letter-spacing: 3px; } }
         .zd-header h1 {
-            margin: 0; font-size: 26px; font-weight: 800; letter-spacing: 6px; color: #eafff4;
+            margin: 0; font-size: 25px; font-weight: 800; letter-spacing: 6px; color: #eafff4;
             text-shadow: 0 0 12px rgba(47, 224, 138, .85), 0 0 32px rgba(47, 224, 138, .45);
             white-space: nowrap;
         }
-        .zd-header .head-right { text-align: right; min-width: 210px; margin-left: auto; }
-        .zd-header .clock { font-size: 22px; font-weight: 700; color: var(--accent-bright);
+        .zd-header .head-right { text-align: right; min-width: 210px; margin-left: auto; line-height: 1.25; }
+        .zd-header .clock { font-size: 20px; font-weight: 700; color: var(--accent-bright);
             font-family: Consolas, "SF Mono", monospace; letter-spacing: 1px;
             text-shadow: 0 0 10px rgba(125, 255, 178, .55); }
-        .zd-header .date { font-size: 11px; color: var(--txt-dim); margin-top: 2px; }
-        .zd-header .period { font-size: 11px; color: var(--accent); margin-top: 3px; letter-spacing: .5px; }
-        .zd-exit {
-            display: inline-flex; align-items: center; justify-content: center;
-            height: 30px; padding: 0 14px; margin-left: 14px;
+        .zd-header .date { font-size: 11px; color: var(--txt-dim); margin-top: 1px; }
+        .zd-header .period { font-size: 11px; color: var(--accent); margin-top: 1px; letter-spacing: .5px; }
+        .zd-back {
+            position: relative; z-index: 1;
+            display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+            height: 30px; padding: 0 14px;
             font-size: 12px; color: var(--accent-bright); text-decoration: none;
             border: 1px solid var(--line-strong); border-radius: 4px;
             background: rgba(47, 224, 138, .08);
             transition: background .18s ease, box-shadow .18s ease;
             white-space: nowrap;
         }
-        .zd-exit:hover { background: rgba(47, 224, 138, .18); box-shadow: 0 0 14px rgba(47, 224, 138, .45); }
-
-        /* 三列布局 */
-        .zd-board { display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(0, 1.38fr) minmax(0, 1fr); gap: 14px; align-items: stretch; }
-        .zd-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-        .zd-col > .zd-panel:last-child { flex: 1; display: flex; flex-direction: column; }
-        @media (max-width: 1200px) { .zd-board { grid-template-columns: 1fr; } }
+        .zd-back:hover { background: rgba(47, 224, 138, .18); box-shadow: 0 0 14px rgba(47, 224, 138, .45); color: var(--accent-bright); text-decoration: none; }
 
         /* 科技面板 */
         .zd-panel {
@@ -112,8 +125,9 @@
             background: var(--panel);
             border: 1px solid var(--line);
             border-radius: 6px;
-            padding: 12px 14px 14px;
+            padding: 10px 14px 12px;
             box-shadow: 0 0 22px rgba(47, 224, 138, .07), inset 0 0 30px rgba(47, 224, 138, .035);
+            min-height: 0; min-width: 0;
         }
         .zd-panel::before, .zd-panel::after {
             content: ''; position: absolute; width: 16px; height: 16px;
@@ -123,8 +137,9 @@
         .zd-panel::before { top: -1px; left: -1px; border-right: none; border-bottom: none; }
         .zd-panel::after { bottom: -1px; right: -1px; border-left: none; border-top: none; }
         .zd-panel-title {
-            display: flex; align-items: center; gap: 8px; margin-bottom: 12px;
-            padding-bottom: 8px; border-bottom: 1px solid rgba(47, 224, 138, .16);
+            display: flex; align-items: center; gap: 8px; margin-bottom: 8px;
+            padding-bottom: 6px; border-bottom: 1px solid rgba(47, 224, 138, .16);
+            flex: 0 0 auto; min-height: 0;
         }
         .zd-panel-title::before {
             content: ''; width: 14px; height: 13px; flex-shrink: 0;
@@ -138,153 +153,91 @@
         .zd-panel-title .deco i:first-child { background: var(--accent); box-shadow: 0 0 6px rgba(47, 224, 138, .7); }
         .zd-panel-title .right { margin-left: auto; font-size: 11px; color: var(--txt-faint); font-weight: 400; }
         .zd-panel-title .right + .deco { margin-left: 0; }
+        .zd-panel-title .right b { color: var(--accent-bright); font-weight: 600; }
 
-        /* 数据总览 KPI 2×2 */
-        .zd-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-        .zd-kpi {
-            display: flex; align-items: center; gap: 10px; padding: 12px;
-            background: linear-gradient(135deg, rgba(47, 224, 138, .10), rgba(47, 224, 138, .03));
-            border: 1px solid rgba(47, 224, 138, .16); border-radius: 4px;
-        }
-        .zd-kpi .icon {
-            width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
-            background: radial-gradient(circle at 30% 25%, rgba(125, 255, 178, .35), rgba(20, 90, 60, .9));
-            border: 1px solid rgba(125, 255, 178, .55);
-            color: var(--accent-bright);
-            display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 700;
-            box-shadow: 0 0 12px rgba(47, 224, 138, .35);
-        }
-        .zd-kpi .label { font-size: 11px; color: var(--txt-faint); }
-        .zd-kpi .value { font-size: 18px; font-weight: 700; color: var(--txt); line-height: 1.35;
-            text-shadow: 0 0 10px rgba(47, 224, 138, .35); }
-        .zd-kpis .zd-kpi:nth-child(1) .value { color: var(--accent-bright); }
+        /* ===== 核心指标（4 张独立卡片） ===== */
+        .zd-panel.zd-kpi { display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 10px 20px; }
+        .zd-kpi .kpi-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+        .zd-kpi .label { font-size: 13px; color: var(--txt-dim); letter-spacing: .5px; white-space: nowrap; }
+        .zd-kpi .icon { font-size: 15px; color: var(--accent); opacity: .85; }
+        .zd-kpi .value { font-size: 26px; font-weight: 800; color: var(--accent-bright); line-height: 1.2;
+            text-shadow: 0 0 12px rgba(47, 224, 138, .45); white-space: nowrap; }
+        .zd-kpi .value .unit { font-size: 12px; font-weight: 400; color: var(--txt-faint); margin-left: 5px; }
 
         /* 地图切换 */
         .zd-toggle { display: inline-flex; background: rgba(47, 224, 138, .07); border: 1px solid rgba(47, 224, 138, .2); border-radius: 4px; padding: 2px; }
         .zd-toggle button { border: none; background: transparent; color: var(--txt-faint); font-size: 11px;
             padding: 3px 10px; border-radius: 3px; cursor: pointer; }
         .zd-toggle button.active { background: rgba(47, 224, 138, .22); color: var(--accent-bright); box-shadow: 0 0 10px rgba(47, 224, 138, .35); }
+        #cqMap { flex: 1 1 auto; min-height: 0; width: 100%; }
 
-        /* 高热蔬菜 TOP10 */
-        .zd-top-item { display: flex; align-items: center; gap: 8px; padding: 7px 0;
-            border-bottom: 1px dashed rgba(47, 224, 138, .12); }
-        .zd-top-item:last-child { border-bottom: none; }
-        .zd-top-item .rank { font-size: 11px; color: var(--txt-faint); width: 32px; flex-shrink: 0; font-family: Consolas, monospace; }
-        .zd-top-item.top .rank { color: var(--accent-bright); font-weight: 700; text-shadow: 0 0 8px rgba(125,255,178,.5); }
-        .zd-top-item .img { width: 30px; height: 30px; border-radius: 6px; object-fit: cover; flex-shrink: 0;
-            border: 1px solid rgba(47, 224, 138, .3); }
-        .zd-top-item .name { font-size: 12px; color: var(--txt); width: 62px; flex-shrink: 0; }
-        .zd-top-item .bar { flex: 1; height: 8px; background: rgba(47, 224, 138, .10); border-radius: 4px; overflow: hidden; }
-        .zd-top-item .bar i { display: block; height: 100%; width: 0; border-radius: 4px;
-            background: linear-gradient(90deg, rgba(47, 224, 138, .35), var(--accent-bright));
-            box-shadow: 0 0 10px rgba(47, 224, 138, .65);
-            transition: width .8s ease; }
-        .zd-top-item .val { font-size: 12px; font-weight: 700; color: var(--accent-bright); width: 38px; text-align: right; flex-shrink: 0; }
-        /* 蔬菜热度星级：分页轮播 */
-        .zd-heat-viewport { height: 352px; overflow: hidden; }
-        .zd-heat-track { display: flex; height: 100%; transition: transform .55s cubic-bezier(.4, 0, .2, 1); }
-        .zd-heat-page { flex: 0 0 100%; display: flex; flex-direction: column; justify-content: space-around; }
-
-        /* 环境监测 */
-        .zd-env-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+        /* 环境监测数据（紧凑行） */
+        .zd-env-head { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; flex: 0 0 auto; }
         .zd-env-status { font-size: 12px; color: var(--txt-dim); }
         .zd-btn {
             border: 1px solid var(--line-strong); background: rgba(47, 224, 138, .10);
             color: var(--accent-bright); border-radius: 4px; cursor: pointer;
-            font-size: 11px; padding: 4px 12px; height: 28px;
+            font-size: 11px; padding: 2px 8px; height: 24px;
             transition: background .18s ease, box-shadow .18s ease;
         }
         .zd-btn:hover { background: rgba(47, 224, 138, .22); box-shadow: 0 0 12px rgba(47, 224, 138, .4); }
         .zd-reconnect { margin-left: auto; }
+        .zd-env-list { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 5px; }
         .zd-env-row {
-            display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin-bottom: 8px;
+            flex: 1 1 0; min-height: 0; display: flex; align-items: center; gap: 6px;
+            padding: 8px 10px; overflow: hidden;
             background: linear-gradient(135deg, rgba(47, 224, 138, .07), rgba(47, 224, 138, .015));
             border: 1px solid rgba(47, 224, 138, .14); border-radius: 4px;
         }
-        .zd-env-row:last-of-type { margin-bottom: 0; }
-        .zd-env-row .info { width: 96px; flex-shrink: 0; }
-        .zd-env-name { font-size: 12px; color: var(--txt); font-weight: 600; }
-        .zd-env-range { font-size: 10px; color: var(--txt-faint); margin-top: 2px; }
+        .zd-env-row .info { flex: 1 1 auto; min-width: 0; }
+        .zd-env-name { font-size: 12px; color: var(--txt); font-weight: 600; line-height: 1.35; }
+        .zd-env-range { font-size: 10px; color: var(--txt-faint); line-height: 1.3; }
         .zd-env-range.warn { color: var(--warn); }
-        .zd-env-value { font-size: 22px; font-weight: 700; color: var(--accent-bright);
+        .zd-env-val { flex: 0 0 auto; text-align: right; white-space: nowrap; }
+        .zd-env-value { font-size: 21px; font-weight: 700; color: var(--accent-bright);
             text-shadow: 0 0 12px rgba(47, 224, 138, .45); }
         .zd-env-value.warn { color: var(--warn); text-shadow: 0 0 12px rgba(255, 183, 77, .4); }
-        .zd-env-value.empty { color: #416a58; font-size: 20px; text-shadow: none; }
-        .zd-env-unit { font-size: 11px; color: var(--txt-faint); margin-left: 3px; }
-        .zd-env-row .spark { flex: 1; height: 38px; min-width: 0; }
+        .zd-env-value.empty { color: #416a58; font-size: 16px; text-shadow: none; }
+        .zd-env-unit { font-size: 10.5px; color: var(--txt-faint); margin-left: 2px; }
         .zd-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #3f6455; margin-right: 5px; }
         .zd-dot.on { background: var(--accent-bright); box-shadow: 0 0 0 3px rgba(47, 224, 138, .18), 0 0 10px rgba(125, 255, 178, .8); }
         .zd-dot.stale { background: var(--warn); box-shadow: 0 0 0 3px rgba(255, 183, 77, .18); }
-        .zd-env-foot { margin-top: 8px; font-size: 11px; color: var(--txt-faint); }
-        .zd-map-error { margin-top: 6px; font-size: 12px; color: var(--warn); text-align: center; }
-        .zd-map-error button { border: 1px solid rgba(255, 183, 77, .6); background: rgba(255, 183, 77, .08);
-            color: var(--warn); border-radius: 3px; padding: 2px 10px; font-size: 12px; cursor: pointer; margin-left: 6px; }
+        .zd-env-foot { margin-top: 6px; font-size: 10px; color: var(--txt-faint); flex: 0 0 auto; }
 
-        /* 图表容器 */
-        #cqMap { width: 100%; height: clamp(320px, 42vh, 520px); }
-        #categoryHeatChart { width: 100%; height: clamp(200px, 24vh, 280px); }
-        #volumeChart { flex: 1; min-height: 250px; }
-        .zd-empty { color: var(--txt-faint); font-size: 13px; }
-        .zd-panel-title .right b { color: var(--accent-bright); font-weight: 600; }
-
-        /* 本月价格涨跌：分页轮播 */
-        .zd-change-viewport { flex: 1 1 auto; overflow: hidden; min-height: 250px; }
-        .zd-change-track { display: flex; height: 100%; transition: transform .55s cubic-bezier(.4, 0, .2, 1); }
-        .zd-change-page { flex: 0 0 100%; display: flex; flex-direction: column; justify-content: space-around; }
-        .zd-change-item { display: flex; align-items: center; gap: 8px; padding: 5px 0;
-            border-bottom: 1px dashed rgba(47, 224, 138, .12); }
-        .zd-change-item:last-child { border-bottom: none; }
-        .zd-change-item .name { font-size: 12px; color: var(--txt); width: 62px; flex-shrink: 0;
-            overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .zd-change-item .img { width: 26px; height: 26px; border-radius: 6px; object-fit: cover;
-            flex-shrink: 0; border: 1px solid rgba(47, 224, 138, .3); }
-        .zd-change-item .bar { flex: 1; height: 8px; background: rgba(47, 224, 138, .10);
-            border-radius: 4px; overflow: hidden; }
-        .zd-change-item .bar i { display: block; height: 100%; border-radius: 4px; }
-        .zd-change-item .bar i.up { background: linear-gradient(90deg, rgba(255, 183, 77, .3), var(--warn));
-            box-shadow: 0 0 10px rgba(255, 183, 77, .5); }
-        .zd-change-item .bar i.down { background: linear-gradient(90deg, rgba(51, 209, 122, .3), #33d17a);
-            box-shadow: 0 0 10px rgba(51, 209, 122, .5); }
-        .zd-change-item .val { font-size: 12px; font-weight: 700; width: 52px; text-align: right; flex-shrink: 0; }
-        .zd-change-item .val.up { color: var(--warn); }
-        .zd-change-item .val.down { color: #33d17a; }
-
-        /* 底部：价格走势 / 实景监控 / 设备信息 */
-        .zd-cam-bottom { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr) minmax(0, .78fr);
-            gap: 14px; margin-top: 14px; align-items: stretch; }
-        @media (max-width: 1400px) {
-            .zd-cam-bottom { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-            .zd-cam-bottom .zd-info-panel { grid-column: 1 / -1; }
-        }
-        @media (max-width: 900px) {
-            .zd-cam-bottom { grid-template-columns: 1fr; }
-            .zd-cam-bottom .zd-info-panel { grid-column: auto; }
-        }
-        .zd-cam-bottom .zd-panel { margin: 0; display: flex; flex-direction: column; }
-        .zd-price-chart { flex: 1 1 auto; width: 100%; min-height: 260px; }
-        .zd-cam-frame { position: relative; width: 100%; aspect-ratio: 16 / 9; height: auto;
+        /* 大棚实时监控 */
+        .zd-cam-frame { position: relative; flex: 1 1 auto; min-height: 0; width: 100%;
             overflow: hidden; border-radius: 4px; background: #04120c;
             border: 1px solid rgba(47, 224, 138, .22);
             box-shadow: inset 0 0 26px rgba(47, 224, 138, .08); }
         .zd-cam-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-        .zd-cam-info { margin-top: 8px; }
-        .zd-cam-state { display: flex; align-items: center;
-            font-size: 12px; color: var(--txt-dim); margin-bottom: 4px; }
-        .zd-cam-state .zd-dot { margin-right: 6px; }
-        .zd-cam-row { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0;
-            border-bottom: 1px dashed rgba(47, 224, 138, .12); font-size: 11px; }
-        .zd-cam-row span { color: var(--txt-faint); }
-        .zd-cam-row b { color: var(--txt); font-weight: 600; }
-        .zd-cam-tip { margin-top: 8px; font-size: 11px; line-height: 1.7; color: var(--txt-dim);
-            background: rgba(47, 224, 138, .06); border: 1px solid rgba(47, 224, 138, .14);
-            border-radius: 4px; padding: 7px 10px; }
+        .zd-cam-state { display: flex; align-items: center; flex: 0 0 auto;
+            font-size: 12px; color: var(--txt-dim); margin-top: 6px; }
+        .zd-cam-state .zd-cam-ip { margin-left: auto; font-size: 10.5px; color: var(--txt-faint); }
+
+        /* ===== 底部图表（成交量分析 + 全市均价走势） ===== */
+        .zd-chart { flex: 1 1 auto; min-height: 0; width: 100%; }
+        .zd-empty { color: var(--txt-faint); font-size: 13px; }
+        .zd-map-error { margin-top: 6px; font-size: 12px; color: var(--warn); text-align: center; flex: 0 0 auto; }
+        .zd-map-error button { border: 1px solid rgba(255, 183, 77, .6); background: rgba(255, 183, 77, .08);
+            color: var(--warn); border-radius: 3px; padding: 2px 10px; font-size: 12px; cursor: pointer; margin-left: 6px; }
+
+        /* 小屏兜底：取消满屏固定比例，改为纵向自然排布 */
+        @media (max-width: 1100px) {
+            #zdApp { height: auto; min-height: 0; grid-template-columns: 1fr; grid-template-rows: none; grid-auto-rows: auto; }
+            .zd-header, .zd-span2, .zd-subrow { grid-column: auto; }
+            .zd-subrow { grid-template-columns: 1fr; grid-template-rows: none; }
+            .zd-header { flex-wrap: wrap; }
+            #cqMap { min-height: 340px; }
+            .zd-chart { min-height: 280px; }
+            .zd-cam-frame { min-height: 220px; }
+        }
     </style>
 </head>
 <body>
 <div id="zdApp">
     <!-- 顶部标题栏 -->
     <div class="zd-header">
-        <img class="logo" src="/static/assets/images/zhiyunlogo2.png" alt="知耘智农">
+        <a class="zd-back" id="zdBack" href="/myApp/portal/">← 返回</a>
         <div class="head-center">
             <span class="line"></span>
             <h1>数据可视化大屏</h1>
@@ -295,152 +248,91 @@
             <div class="date"><span id="dateNow">--</span> · 重庆 <span id="weatherNow">--</span> <span id="tempNow">--</span></div>
             <div class="period">数据周期：2026 年 {{ current_month_label }}（最新）</div>
         </div>
-        <a class="zd-exit" href="/myApp/home/">退出大屏</a>
     </div>
 
-    <div class="zd-board">
-        <!-- 左列：数据总览 / 品类热度 / 环境监测 -->
-        <div class="zd-col">
-            <div class="zd-panel">
-                <div class="zd-panel-title"><h3>数据总览</h3><span class="deco"><i></i><i></i><i></i></span></div>
-                <div class="zd-kpis">
-                    <div class="zd-kpi"><span class="icon">¥</span><div><div class="label">本月均价(元/公斤)</div><div class="value" id="kAvgPrice">--</div></div></div>
-                    <div class="zd-kpi"><span class="icon">★</span><div><div class="label">本月热度最高</div><div class="value" id="kTopHot">--</div></div></div>
-                    <div class="zd-kpi"><span class="icon">Σ</span><div><div class="label">本月总成交量</div><div class="value" id="kTotalVol">--</div></div></div>
-                    <div class="zd-kpi"><span class="icon">◉</span><div><div class="label">环境监测状态</div><div class="value" id="kEnvStatus">--</div></div></div>
-                </div>
-            </div>
-
-            <div class="zd-panel">
-                <div class="zd-panel-title"><h3>品类热度对比</h3><span class="right">{{ current_month_label }} · 平均热度</span><span class="deco"><i></i><i></i><i></i></span></div>
-                <div id="categoryHeatChart"></div>
-            </div>
-
-            <div class="zd-panel">
-                <div class="zd-panel-title"><h3>环境监测数据</h3><span class="deco"><i></i><i></i><i></i></span></div>
-                <div class="zd-env-head">
-                    <span class="zd-env-status"><span class="zd-dot" id="envDot"></span><span id="envStatusText">连接中…</span></span>
-                    <button class="zd-btn zd-reconnect" id="reconnectBtn" type="button">重新连接</button>
-                </div>
-                <div class="zd-env-row">
-                    <div class="info"><div class="zd-env-name">空气温度</div><div class="zd-env-range" id="rangeTemperature">适宜 10~32℃</div></div>
-                    <div><span class="zd-env-value empty" id="envTemperature">--</span><span class="zd-env-unit">℃</span></div>
-                    <div class="spark" id="sparkTemperature"></div>
-                </div>
-                <div class="zd-env-row">
-                    <div class="info"><div class="zd-env-name">空气湿度</div><div class="zd-env-range" id="rangeAirHumidity">适宜 40~85%</div></div>
-                    <div><span class="zd-env-value empty" id="envAirHumidity">--</span><span class="zd-env-unit">%</span></div>
-                    <div class="spark" id="sparkAirHumidity"></div>
-                </div>
-                <div class="zd-env-row">
-                    <div class="info"><div class="zd-env-name">土壤湿度</div><div class="zd-env-range" id="rangeSoilHumidity">适宜 60~80%</div></div>
-                    <div><span class="zd-env-value empty" id="envSoilHumidity">--</span><span class="zd-env-unit">%</span></div>
-                    <div class="spark" id="sparkSoilHumidity"></div>
-                </div>
-                <div class="zd-env-row">
-                    <div class="info"><div class="zd-env-name">土壤 pH 值</div><div class="zd-env-range" id="rangePh">适宜 6.0~7.5</div></div>
-                    <div><span class="zd-env-value empty" id="envPh">--</span><span class="zd-env-unit">pH</span></div>
-                    <div class="spark" id="sparkPh"></div>
-                </div>
-                <div class="zd-env-row">
-                    <div class="info"><div class="zd-env-name">CO₂ 浓度</div><div class="zd-env-range" id="rangeCo2">适宜 400~1500ppm</div></div>
-                    <div><span class="zd-env-value empty" id="envCo2">--</span><span class="zd-env-unit">ppm</span></div>
-                    <div class="spark" id="sparkCo2"></div>
-                </div>
-                <div class="zd-env-foot">最后更新：<span id="envUpdateTime">--</span> · STM32 → MQTT · 5 秒刷新</div>
-            </div>
-        </div>
-
-        <!-- 中列：气象地图 / 成交量 -->
-        <div class="zd-col">
-            <div class="zd-panel">
-                <div class="zd-panel-title"><h3>重庆气象分布</h3>
-                    <span class="right zd-toggle" id="mapToggle">
-                        <button class="active" data-metric="temperature">温度</button>
-                        <button data-metric="humidity">湿度</button>
-                    </span>
-                    <span class="deco"><i></i><i></i><i></i></span>
-                </div>
-                <div id="cqMap"></div>
-                <div class="zd-map-error" id="mapError" style="display:none;"><span id="mapErrorText">实时气象获取失败，已显示全部区县边界</span> <button id="mapRetry" type="button">重试</button></div>
-            </div>
-            <div class="zd-panel">
-                <div class="zd-panel-title"><h3>成交量分析</h3><span class="right">{{ current_month_label }} · <b id="volumeCatLabel">品类轮播</b></span><span class="deco"><i></i><i></i><i></i></span></div>
-                <div id="volumeChart"></div>
-            </div>
-        </div>
-
-        <!-- 右列：高热榜 / 价格涨跌 -->
-        <div class="zd-col">
-            <div class="zd-panel">
-                <div class="zd-panel-title"><h3>蔬菜热度星级</h3><span class="right">{{ current_month_label }} · 由高到低轮播</span><span class="deco"><i></i><i></i><i></i></span></div>
-                <div class="zd-heat-viewport">
-                    <div class="zd-heat-track" id="heatTrack">
-                        {% for page in heat_pages %}
-                        <div class="zd-heat-page">
-                            {% for item in page %}
-                            <div class="zd-top-item {% if item.popularity >= 5 %}top{% endif %}">
-                                <span class="rank">No.{{ item.rank }}</span>
-                                {% if item.img %}<img class="img" src="{{ item.img }}" alt="{{ item.name }}">{% endif %}
-                                <span class="name">{{ item.name }}</span>
-                                <div class="bar"><i style="width:{{ item.bar }}%"></i></div>
-                                <span class="val">{{ item.popularity|floatformat:0 }}星</span>
-                            </div>
-                            {% endfor %}
-                        </div>
-                        {% endfor %}
-                    </div>
-                </div>
-                {% if not heat_pages %}<div class="zd-empty">暂无数据</div>{% endif %}
-            </div>
-            <div class="zd-panel">
-                <div class="zd-panel-title"><h3>本月价格涨跌</h3><span class="right">环比上月 · 全部品种轮播</span><span class="deco"><i></i><i></i><i></i></span></div>
-                <div class="zd-change-viewport">
-                    <div class="zd-change-track" id="changeTrack">
-                        {% for page in price_change_pages %}
-                        <div class="zd-change-page">
-                            {% for it in page %}
-                            <div class="zd-change-item">
-                                {% if it.img %}<img class="img" src="{{ it.img }}" alt="{{ it.name }}">{% endif %}
-                                <span class="name">{{ it.name }}</span>
-                                <div class="bar"><i class="{% if it.pct >= 0 %}up{% else %}down{% endif %}" style="width:{{ it.bar }}%"></i></div>
-                                <span class="val {% if it.pct >= 0 %}up{% else %}down{% endif %}">{% if it.pct > 0 %}+{% endif %}{{ it.pct }}%</span>
-                            </div>
-                            {% endfor %}
-                        </div>
-                        {% endfor %}
-                    </div>
-                </div>
-            </div>
-        </div>
+    <!-- 核心指标：4 张独立卡片 -->
+    <div class="zd-panel zd-kpi">
+        <div class="kpi-head"><span class="label">本月均价</span><span class="icon">¥</span></div>
+        <div class="value"><span id="kAvgPrice">--</span><span class="unit">元/公斤</span></div>
+    </div>
+    <div class="zd-panel zd-kpi">
+        <div class="kpi-head"><span class="label">本月成交量</span><span class="icon">Σ</span></div>
+        <div class="value"><span id="kTotalVol">--</span><span class="unit">万吨</span></div>
+    </div>
+    <div class="zd-panel zd-kpi">
+        <div class="kpi-head"><span class="label">本月最高价</span><span class="icon">↑</span></div>
+        <div class="value"><span id="kMaxPrice">--</span><span class="unit">元/公斤</span></div>
+    </div>
+    <div class="zd-panel zd-kpi">
+        <div class="kpi-head"><span class="label">环境监测</span><span class="icon">◉</span></div>
+        <div class="value" id="kEnvStatus">--</div>
     </div>
 
-    <!-- 底部：价格走势 / 园区实景监控 / 设备信息 -->
-    <div class="zd-cam-bottom">
-        <div class="zd-panel">
-            <div class="zd-panel-title"><h3>全市蔬菜平均价格走势</h3><span class="right">近 12 个月 + 未来 12 个月预测</span><span class="deco"><i></i><i></i><i></i></span></div>
-            <div class="zd-price-chart" id="zdPriceTrend"></div>
+    <!-- 左侧：重庆气象分布（占两列） -->
+    <div class="zd-panel zd-flexcol zd-span2">
+        <div class="zd-panel-title"><h3>重庆气象分布</h3>
+            <span class="right zd-toggle" id="mapToggle">
+                <button class="active" data-metric="temperature">温度</button>
+                <button data-metric="humidity">湿度</button>
+            </span>
+            <span class="deco"><i></i><i></i><i></i></span>
         </div>
-        <div class="zd-panel">
-            <div class="zd-panel-title"><h3>园区实景监控</h3><span class="right">{{ camera.model }} · 实时画面（静音）</span><span class="deco"><i></i><i></i><i></i></span></div>
+        <div id="cqMap"></div>
+        <div class="zd-map-error" id="mapError" style="display:none;"><span id="mapErrorText">实时气象获取失败，已显示全部区县边界</span> <button id="mapRetry" type="button">重试</button></div>
+    </div>
+
+    <!-- 右侧组合：大棚实时监控 7 : 环境监测数据 3（环境监测数据在最右） -->
+    <div class="zd-subrow">
+        <div class="zd-panel zd-flexcol">
+            <div class="zd-panel-title"><h3>大棚实时监控</h3><span class="right">{{ camera.model }}</span><span class="deco"><i></i><i></i><i></i></span></div>
             <div class="zd-cam-frame">
                 <iframe id="zdCam" src="{{ camera.muteUrl }}" loading="lazy" allow="autoplay; fullscreen"></iframe>
             </div>
+            <div class="zd-cam-state"><span class="zd-dot" id="zdCamDot"></span><span id="zdCamText">正在检测…</span><span class="zd-cam-ip">{{ camera.ip }}</span></div>
         </div>
-        <div class="zd-panel zd-info-panel">
-            <div class="zd-panel-title"><h3>设备信息</h3><span class="right">实时状态</span><span class="deco"><i></i><i></i><i></i></span></div>
-            <div class="zd-cam-info">
-                <div class="zd-cam-state"><span class="zd-dot" id="zdCamDot"></span><span id="zdCamText">正在检测…</span></div>
-                <div class="zd-cam-row"><span>设备型号</span><b>{{ camera.model }}</b></div>
-                <div class="zd-cam-row"><span>设备地址</span><b>{{ camera.ip }}</b></div>
-                <div class="zd-cam-row"><span>接入链路</span><b>RTSP → go2rtc → MSE</b></div>
-                <div class="zd-cam-row"><span>视频编码</span><b id="zdCamVideo">—</b></div>
-                <div class="zd-cam-row"><span>音频编码</span><b>已关闭</b></div>
-                <div class="zd-cam-row"><span>当前观看</span><b id="zdCamViewers">—</b></div>
-                <div class="zd-cam-row"><span>检测时间</span><b id="zdCamChecked">—</b></div>
+
+        <div class="zd-panel zd-flexcol">
+            <div class="zd-panel-title"><h3>环境监测数据</h3><span class="deco"><i></i><i></i><i></i></span></div>
+            <div class="zd-env-head">
+                <span class="zd-env-status"><span class="zd-dot" id="envDot"></span><span id="envStatusText">连接中…</span></span>
+                <button class="zd-btn zd-reconnect" id="reconnectBtn" type="button">重新连接</button>
             </div>
-            <div class="zd-cam-tip">视频已在服务端剥离音频轨，所有页面均无声；若显示离线，请检查摄像头电源与电脑移动热点是否开启。</div>
+            <div class="zd-env-list">
+                <div class="zd-env-row">
+                    <div class="info"><div class="zd-env-name">空气温度</div><div class="zd-env-range" id="rangeTemperature">适宜 10~32℃</div></div>
+                    <div class="zd-env-val"><span class="zd-env-value empty" id="envTemperature">--</span><span class="zd-env-unit">℃</span></div>
+                </div>
+                <div class="zd-env-row">
+                    <div class="info"><div class="zd-env-name">空气湿度</div><div class="zd-env-range" id="rangeAirHumidity">适宜 40~85%</div></div>
+                    <div class="zd-env-val"><span class="zd-env-value empty" id="envAirHumidity">--</span><span class="zd-env-unit">%</span></div>
+                </div>
+                <div class="zd-env-row">
+                    <div class="info"><div class="zd-env-name">土壤湿度</div><div class="zd-env-range" id="rangeSoilHumidity">适宜 60~80%</div></div>
+                    <div class="zd-env-val"><span class="zd-env-value empty" id="envSoilHumidity">--</span><span class="zd-env-unit">%</span></div>
+                </div>
+                <div class="zd-env-row">
+                    <div class="info"><div class="zd-env-name">土壤 pH 值</div><div class="zd-env-range" id="rangePh">适宜 6.0~7.5</div></div>
+                    <div class="zd-env-val"><span class="zd-env-value empty" id="envPh">--</span><span class="zd-env-unit">pH</span></div>
+                </div>
+                <div class="zd-env-row">
+                    <div class="info"><div class="zd-env-name">CO₂ 浓度</div><div class="zd-env-range" id="rangeCo2">适宜 400~1500ppm</div></div>
+                    <div class="zd-env-val"><span class="zd-env-value empty" id="envCo2">--</span><span class="zd-env-unit">ppm</span></div>
+                </div>
+            </div>
+            <div class="zd-env-foot">最后更新：<span id="envUpdateTime">--</span> · STM32 → MQTT · 5 秒刷新</div>
         </div>
+    </div>
+
+    <!-- 底部：成交量分析（占两列） -->
+    <div class="zd-panel zd-flexcol zd-span2">
+        <div class="zd-panel-title"><h3>成交量分析</h3><span class="right">{{ current_month_label }} · <b id="volumeCatLabel">品类轮播</b></span><span class="deco"><i></i><i></i><i></i></span></div>
+        <div class="zd-chart" id="volumeChart"></div>
+    </div>
+
+    <!-- 底部：全市蔬菜平均价格走势（占两列） -->
+    <div class="zd-panel zd-flexcol zd-span2">
+        <div class="zd-panel-title"><h3>全市蔬菜平均价格走势</h3><span class="right">近 12 个月 + 未来 12 个月预测</span><span class="deco"><i></i><i></i><i></i></span></div>
+        <div class="zd-chart" id="zdPriceTrend"></div>
     </div>
 </div>
 
@@ -450,9 +342,6 @@
     'use strict';
     var summaryCard = JSON.parse('{{ summary_card|escapejs }}');
     var volumeChartData = JSON.parse('{{ volume_chart|escapejs }}');
-    var categoryHeat = JSON.parse('{{ category_heat|escapejs }}');
-    var heatLevelPie = JSON.parse('{{ heat_level_pie|escapejs }}');
-    var heatLevelDetail = JSON.parse('{{ heat_level_detail|escapejs }}');
 
     var NEON = {
         bright: '#7dffb2',
@@ -472,11 +361,19 @@
         extraCssText: 'box-shadow: 0 0 16px rgba(47,224,138,.25); border-radius:4px;'
     };
 
+    // ---------- 返回按钮：有历史记录就回上一页，否则回首页 ----------
+    var backBtn = document.getElementById('zdBack');
+    if (backBtn) {
+        backBtn.addEventListener('click', function (e) {
+            if (window.history.length > 1) { e.preventDefault(); window.history.back(); }
+        });
+    }
+
     // ---------- KPI ----------
     document.getElementById('kAvgPrice').textContent = summaryCard.avg_price || '--';
-    document.getElementById('kTopHot').textContent = summaryCard.top_hot || '--';
+    document.getElementById('kMaxPrice').textContent = summaryCard.max_price || '--';
     var totalVol = (volumeChartData.volumes || []).reduce(function (a, b) { return a + (Number(b) || 0); }, 0);
-    document.getElementById('kTotalVol').textContent = totalVol ? (totalVol / 1e7).toFixed(1) + ' 万吨' : '--';
+    document.getElementById('kTotalVol').textContent = totalVol ? (totalVol / 1e7).toFixed(1) : '--';
 
     // ---------- 时钟 + 天气 ----------
     var WEATHER_MAP = { 0: '晴', 1: '多云', 2: '多云', 3: '阴', 45: '雾', 48: '雾', 51: '毛毛雨', 53: '毛毛雨', 55: '毛毛雨',
@@ -539,8 +436,8 @@
                 },
                 series: [{
                     type: 'map', map: 'chongqing', roam: true,
-                    zoom: 1.12, top: 14, bottom: 26,
-                    label: { show: true, fontSize: 9, color: '#9fd8bd' },
+                    zoom: 1.12, top: 12, bottom: 18,
+                    label: { show: true, fontSize: 10, color: '#9fd8bd' },
                     labelLayout: { hideOverlap: true },
                     itemStyle: { borderColor: 'rgba(47,224,138,.45)', areaColor: '#0b2419' },
                     emphasis: {
@@ -660,88 +557,15 @@
         window.addEventListener('resize', function () { chart.resize(); });
     })();
 
-    // ---------- 品类热度对比 ----------
-    (function initCategoryHeat() {
-        if (!categoryHeat || !categoryHeat.length) return;
-        var chart = echarts.init(document.getElementById('categoryHeatChart'));
-        chart.setOption({
-            backgroundColor: 'transparent',
-            grid: { left: '2%', right: '14%', top: '6%', bottom: '4%', containLabel: true },
-            tooltip: {
-                trigger: 'item',
-                backgroundColor: TOOLTIP.backgroundColor, borderColor: TOOLTIP.borderColor,
-                textStyle: TOOLTIP.textStyle,
-                formatter: function (p) {
-                    var d = categoryHeat[p.dataIndex];
-                    return '<strong>' + d.category + '</strong><br/>平均热度：' + d.avg_pop + '<br/>品种数：' + d.count + ' 种';
-                }
-            },
-            xAxis: { type: 'value', max: 5, axisLabel: { color: AXIS.color, fontSize: 10 },
-                splitLine: { lineStyle: { color: AXIS.split } } },
-            yAxis: { type: 'category', data: categoryHeat.map(function (d) { return d.category; }),
-                axisLabel: { color: '#bfe9d6', fontSize: 11 }, axisLine: { lineStyle: { color: AXIS.line } } },
-            series: [{ type: 'bar', barWidth: 16,
-                data: categoryHeat.map(function (d) { return d.avg_pop; }),
-                label: { show: true, position: 'right', color: NEON.bright, fontSize: 11, fontWeight: 600 },
-                itemStyle: { borderRadius: [0, 5, 5, 0],
-                    color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [
-                        { offset: 0, color: 'rgba(47,224,138,.35)' }, { offset: 1, color: NEON.bright }]),
-                    shadowColor: 'rgba(47,224,138,.4)', shadowBlur: 8 }
-            }]
-        });
-        window.addEventListener('resize', function () { chart.resize(); });
-    })();
-
-    // ---------- 蔬菜热度星级 + 本月价格涨跌：同频轮播 ----------
-    (function initCarousels() {
-        var items = [];
-        var timer = null;
-
-        function stop() { if (timer) { clearInterval(timer); timer = null; } }
-        function play() {
-            stop();
-            timer = setInterval(function () {
-                for (var i = 0; i < items.length; i++) { items[i].next(); }
-            }, 3000);
-        }
-
-        function create(trackId) {
-            var track = document.getElementById(trackId);
-            if (!track) return;
-            var pages = track.children.length;
-            if (pages <= 1) return;
-            var idx = 0;
-            function go(n) {
-                idx = (n + pages) % pages;
-                track.style.transform = 'translateX(-' + (idx * 100) + '%)';
-            }
-            var panel = track.closest('.zd-panel');
-            if (panel) {
-                panel.addEventListener('mouseenter', stop);
-                panel.addEventListener('mouseleave', play);
-            }
-            items.push({ next: function () { go(idx + 1); } });
-        }
-
-        create('heatTrack');
-        create('changeTrack');
-        play();
-    })();
-
     // ---------- 环境监测 ----------
     (function initEnv() {
         var SENSORS = {
-            temperature: ['envTemperature', 'sparkTemperature', 10, 32, 1],
-            air_humidity: ['envAirHumidity', 'sparkAirHumidity', 40, 85, 1],
-            soil_humidity: ['envSoilHumidity', 'sparkSoilHumidity', 60, 80, 1],
-            ph: ['envPh', 'sparkPh', 6.0, 7.5, 2],
-            co2: ['envCo2', 'sparkCo2', 400, 1500, 0]
+            temperature: ['envTemperature', 10, 32, 1],
+            air_humidity: ['envAirHumidity', 40, 85, 1],
+            soil_humidity: ['envSoilHumidity', 60, 80, 1],
+            ph: ['envPh', 6.0, 7.5, 2],
+            co2: ['envCo2', 400, 1500, 0]
         };
-        var history = {}, sparks = {};
-        Object.keys(SENSORS).forEach(function (k) {
-            history[k] = [];
-            sparks[k] = echarts.init(document.getElementById(SENSORS[k][1]));
-        });
         var dot = document.getElementById('envDot');
         var statusText = document.getElementById('envStatusText');
         var kpi = document.getElementById('kEnvStatus');
@@ -753,20 +577,6 @@
             kpi.textContent = status === 'connected' ? '在线' : status === 'expired' ? '过期' : '离线';
         }
 
-        function drawSpark(key) {
-            var data = history[key];
-            sparks[key].setOption({
-                backgroundColor: 'transparent',
-                grid: { left: 0, right: 0, top: 2, bottom: 2 },
-                xAxis: { type: 'category', show: false, data: data.map(function (_, i) { return i; }) },
-                yAxis: { type: 'value', show: false,
-                    min: function (v) { return v.min * 0.95; }, max: function (v) { return v.max * 1.05; } },
-                series: [{ type: 'line', data: data, showSymbol: false, smooth: true,
-                    lineStyle: { width: 1.5, color: NEON.bright },
-                    areaStyle: { color: 'rgba(47,224,138,.16)' } }]
-            }, true);
-        }
-
         function update(data) {
             setStatus(data.status);
             document.getElementById('envUpdateTime').textContent = data.last_update || '--';
@@ -775,22 +585,17 @@
                 var el = document.getElementById(cfg[0]);
                 var v = data[k];
                 if (v === null || v === undefined || data.status !== 'connected') {
-                    if (data.status !== 'connected' || v === null || v === undefined) {
-                        el.textContent = '--';
-                        el.className = 'zd-env-value empty';
-                        return;
-                    }
+                    el.textContent = '--';
+                    el.className = 'zd-env-value empty';
+                    return;
                 }
                 v = Number(v);
                 if (isNaN(v)) { el.textContent = '--'; el.className = 'zd-env-value empty'; return; }
-                var warn = v < cfg[2] || v > cfg[3];
-                el.textContent = v.toFixed(cfg[4]);
+                var warn = v < cfg[1] || v > cfg[2];
+                el.textContent = v.toFixed(cfg[3]);
                 el.className = 'zd-env-value' + (warn ? ' warn' : '');
                 var rangeEl = document.getElementById(cfg[0].replace('env', 'range'));
                 if (rangeEl) rangeEl.className = 'zd-env-range' + (warn ? ' warn' : '');
-                history[k].push(v);
-                if (history[k].length > 60) history[k].shift();
-                drawSpark(k);
             });
         }
 
@@ -814,9 +619,6 @@
                     setTimeout(function () { btn.disabled = false; btn.textContent = '重新连接'; }, 1500);
                 });
         });
-        window.addEventListener('resize', function () {
-            Object.keys(sparks).forEach(function (k) { sparks[k].resize(); });
-        });
     })();
 
     // ---------- 全市蔬菜平均价格走势 ----------
@@ -835,9 +637,9 @@
                 data: ['实际均价', '预测均价'], right: 0, top: 0,
                 textStyle: { color: NEON.dim, fontSize: 11 }, itemWidth: 18, itemHeight: 10
             },
-            grid: { left: 44, right: 14, top: 34, bottom: 26 },
+            grid: { left: 44, right: 22, top: 30, bottom: 40 },
             xAxis: { type: 'category', data: data.labels,
-                axisLabel: { color: AXIS.color, fontSize: 10, interval: 2 },
+                axisLabel: { color: AXIS.color, fontSize: 10, interval: 0, rotate: 30 },
                 axisLine: { lineStyle: { color: AXIS.line } } },
             yAxis: { type: 'value', name: '元/公斤', nameTextStyle: { color: NEON.dim, fontSize: 10 },
                 scale: true, axisLabel: { color: AXIS.color, fontSize: 10 },
@@ -856,7 +658,7 @@
         window.addEventListener('resize', function () { chart.resize(); });
     })();
 
-    // ---------- 园区实景监控 ----------
+    // ---------- 大棚实时监控 ----------
     (function initCam() {
         var dot = document.getElementById('zdCamDot');
         var text = document.getElementById('zdCamText');
@@ -865,9 +667,6 @@
         function paint(d) {
             dot.className = 'zd-dot' + (d.online ? ' on' : '');
             text.textContent = d.online ? '在线 · 画面正常' : '离线 · 请检查设备';
-            document.getElementById('zdCamVideo').textContent = d.video || '—';
-            document.getElementById('zdCamViewers').textContent = (d.viewers || 0) + ' 路';
-            document.getElementById('zdCamChecked').textContent = d.checkedAt || '—';
         }
 
         function poll() {

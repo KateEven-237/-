@@ -1,7 +1,7 @@
 {% extends "agri_base.html" %}
-{% block title %}首页 · 知耘智农{% endblock %}
+{% block title %}蔬菜种植推荐 · 知耘智农{% endblock %}
 {% block head %}
-<link href="/static/assets/css/farmSelect.css?v=14" rel="stylesheet">
+<link href="/static/assets/css/farmSelect.css?v=15" rel="stylesheet">
 <style>
     /* 顶部种植区域栏 */
     .farm-card { padding: 18px 24px 16px; }
@@ -12,8 +12,7 @@
     .dd-modules { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px;
         margin-top: auto; padding-top: 8px; }
     .dd-mod { grid-column: span 2; background: #f4f9f5; border-radius: 14px;
-        padding: 12px 14px; min-width: 0; }
-    .dd-mod.soil { grid-column: span 3; }
+        padding: 12px 14px; min-width: 0; text-align: center; }
     .dd-mod > span { display: block; font-size: 11.5px; color: #93a79b; }
     .dd-mod b { display: block; margin-top: 4px; font-size: 14px; color: #1b5e20;
         line-height: 1.45; font-weight: 600; word-break: break-all; }
@@ -21,6 +20,13 @@
     .farm-mini { height: 30px; border: 1px solid #d9e3dc; border-radius: 999px; padding: 0 12px;
         font-size: 12px; color: #5f766a; background: #fff; cursor: pointer; }
     .farm-mini:hover { border-color: #2e7d32; color: #2e7d32; }
+    /* 修改地块条件弹窗：农蛙入口放到标题右侧，对话面板直接盖住整个弹窗 */
+    .fm-card { position: relative; }
+    .fm-head { flex-wrap: wrap; }
+    .fm-head .fm-step { margin-left: auto; }
+    .fm-head .zy-farmchat-entry { padding: 4px 8px 4px 14px; font-size: 12px; }
+    .fm-head .zy-farmchat-entry img { width: 28px; height: 28px; }
+    .fm-card .fc-embed, .fm-card .fc-embed .fc-card { border-radius: 24px; }
     .farm-note { font-size: 11.5px; color: #93a79b; line-height: 1.7; margin-top: 10px; }
     .kpi-note { font-size: 11.5px; color: #b0bcc4; margin-top: 4px; }
     /* 适宜性三级分级（右栏） */
@@ -28,7 +34,6 @@
     .grade-total { margin-top: 4px; }
     .grade-total .value { font-size: 30px; font-weight: 700; color: #1b5e20; line-height: 1.2; }
     .grade-total .unit { font-size: 13px; color: #8a94a6; margin-left: 4px; font-weight: 400; }
-    .grade-scope { font-size: 12.5px; color: #93a79b; margin: -6px 0 14px; }
     .grade-blocks { display: flex; gap: 10px; }
     .grade-block { flex: 1; min-width: 0; border-radius: 16px; background: #f4f9f5; padding: 14px 16px; }
     .grade-block b { display: block; font-size: 28px; line-height: 1.15; color: #1b5e20; }
@@ -158,7 +163,7 @@
         .home-align-row > [class*="col-"] { display: flex; flex-direction: column; float: none; }
         .home-align-row .zy-card { flex: 1 1 auto; display: flex; flex-direction: column; }
         /* 排行列表填满卡片剩余高度，避免底部空白 */
-        .home-align-row .zy-card-title, .home-align-row .grade-scope,
+        .home-align-row .zy-card-title,
         .home-align-row .grade-blocks, .home-align-row .rank-tabs { flex: 0 0 auto; }
         .home-align-row .rank-list { flex: 1 1 0; height: auto; min-height: 220px; }
     }
@@ -167,7 +172,6 @@
         .district-map { height: 260px; }
         .dd-modules { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .dd-mod { grid-column: span 1; }
-        .dd-mod.soil { grid-column: span 1; }
         .rank-list { height: 220px; min-height: 220px; }
         .fm-district-list { grid-template-columns: repeat(2, 1fr); }
         .rc-keys { grid-template-columns: 1fr; gap: 6px; }
@@ -177,13 +181,88 @@
         .rec-row { grid-template-columns: 1fr; }
         .rc-facts, .rc-bars { grid-template-columns: 1fr; }
     }
+    /* 推荐对比 */
+    .cmp-pickers { display: flex; align-items: stretch; gap: 14px; margin-top: 12px; }
+    .cmp-picker { flex: 1 1 0; min-width: 0; position: relative; }
+    .cmp-trigger { display: flex; align-items: center; gap: 12px; width: 100%;
+        padding: 10px 14px 10px 10px; border: 1px solid #d9e3dc; border-left: 4px solid #2e7d32;
+        border-radius: 16px; background: #fff; cursor: pointer; text-align: left;
+        transition: border-color .2s ease, box-shadow .2s ease; }
+    .cmp-picker[data-side="right"] .cmp-trigger { border-left-color: #f0a020; }
+    .cmp-trigger:hover { border-color: #8bc34a; box-shadow: 0 6px 16px rgba(46,125,50,.08); }
+    .cmp-thumb { width: 46px; height: 46px; flex: 0 0 46px; border-radius: 12px;
+        overflow: hidden; background: #eef5ef; display: block; }
+    .cmp-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .cmp-thumb .ph { display: flex; align-items: center; justify-content: center;
+        width: 100%; height: 100%; color: #2e7d32; font-weight: 700; font-size: 18px; }
+    .cmp-meta { flex: 1; min-width: 0; }
+    .cmp-meta b { display: block; font-size: 15px; color: #1b5e20; line-height: 1.3;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cmp-meta em { display: inline-block; font-style: normal; font-size: 11px; margin-top: 3px;
+        border-radius: 3px; padding: 1px 6px; color: #1b5e20; background: #e8f5e9; }
+    .cmp-meta em.warn { color: #ef8c00; background: #fff6e6; }
+    .cmp-meta em.bad { color: #d9534f; background: #fdeeee; }
+    .cmp-caret { flex: 0 0 auto; font-size: 12px; color: #93a79b; font-style: normal; }
+    .cmp-picker.open .cmp-caret { transform: rotate(180deg); }
+    .cmp-menu { display: none; position: absolute; left: 0; right: 0; top: calc(100% + 6px);
+        z-index: 8; background: #fff; border: 1px solid #e2ebe5; border-radius: 14px;
+        box-shadow: 0 12px 28px rgba(20,60,35,.14); max-height: 280px; overflow-y: auto; padding: 6px; }
+    .cmp-picker.open .cmp-menu { display: grid; grid-template-columns: 1fr 1fr;
+        gap: 4px; align-content: start; }
+    .cmp-opt { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px;
+        border: none; background: transparent; border-radius: 10px; cursor: pointer; text-align: left;
+        min-width: 0; }
+    .cmp-opt:hover, .cmp-opt.active { background: #f4f9f5; }
+    .cmp-opt .cmp-thumb { width: 30px; height: 30px; flex: 0 0 30px; border-radius: 8px; }
+    .cmp-opt b { flex: 1; min-width: 0; font-size: 12.5px; color: #2e5b3a; font-weight: 600;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cmp-opt span { flex: 0 0 auto; font-size: 11px; color: #93a79b; white-space: nowrap; }
+    .cmp-vs { flex: 0 0 auto; align-self: center; font-size: 12px; font-weight: 700;
+        color: #b0bcc4; letter-spacing: 1px; }
+    .cmp-metrics { display: grid; gap: 12px; margin-top: 16px; }
+    .cmp-metric { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 12px;
+        align-items: center; }
+    .cmp-metric > span { font-size: 12px; color: #8aa094; }
+    .cmp-tracks { display: grid; gap: 6px; }
+    .cmp-trackline { display: grid; grid-template-columns: minmax(0, 1fr) 92px;
+        align-items: center; gap: 8px; }
+    .cmp-track { height: 14px; border-radius: 999px; background: #f4f7f5; overflow: hidden; }
+    .cmp-track i { display: block; height: 100%; border-radius: 999px;
+        transition: width .35s ease; }
+    .cmp-trackline.left .cmp-track i { background: linear-gradient(90deg, #66bb6a, #2e7d32); }
+    .cmp-trackline.right .cmp-track i { background: linear-gradient(90deg, #ffc36b, #f0a020); }
+    .cmp-trackline b { font-size: 11.5px; font-weight: 600; color: #5f766a; text-align: right;
+        white-space: nowrap; }
+    .cmp-trackline.win b { color: #1b5e20; }
+    .cmp-win { font-style: normal; font-size: 9.5px; color: #2e7d32; background: #e8f5e9;
+        border-radius: 3px; padding: 1px 4px; margin-left: 4px; }
+    .cmp-facts { margin-top: 14px; border-top: 1px solid #f1f5f2; }
+    .cmp-fact { display: grid; grid-template-columns: 96px minmax(0, 1fr) minmax(0, 1fr);
+        gap: 10px; padding: 9px 0; border-bottom: 1px solid #f5f8f6; font-size: 12.5px; }
+    .cmp-fact:last-child { border-bottom: none; }
+    .cmp-fact > span { color: #93a79b; }
+    .cmp-fact b { font-weight: 500; color: #3d5a4a; line-height: 1.6; }
+    .cmp-fact b::before { content: ""; display: inline-block; width: 7px; height: 7px;
+        border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+    .cmp-fact b.l::before { background: #2e7d32; }
+    .cmp-fact b.r::before { background: #f0a020; }
+    .cmp-verdict { margin-top: 14px; background: #f4f9f5; border-radius: 12px;
+        padding: 12px 14px; font-size: 12.5px; color: #4a6b57; line-height: 1.85; }
+    .cmp-verdict b { color: #1b5e20; margin-right: 6px; }
+    .cmp-advice { margin-left: 4px; color: #2e7d32; font-weight: 600; }
+    @media (max-width: 768px) {
+        .cmp-pickers { flex-direction: column; }
+        .cmp-picker.open .cmp-menu { grid-template-columns: 1fr; }
+        .cmp-metric { grid-template-columns: 72px minmax(0, 1fr); }
+        .cmp-fact { grid-template-columns: 84px minmax(0, 1fr) minmax(0, 1fr); }
+    }
 </style>
 {% endblock %}
 {% block content %}
 <div class="row">
     <div class="col-lg-8 p-r-0 title-margin-right">
         <div class="page-header">
-            <div class="page-title"><h1>首页</h1></div>
+            <div class="page-title"><h1>蔬菜种植推荐</h1></div>
         </div>
     </div>
     <div class="col-lg-4 p-l-0 title-margin-left">
@@ -191,7 +270,7 @@
             <div class="page-title">
                 <ol class="breadcrumb text-right">
                     <li><a href="#">种植决策</a></li>
-                    <li class="active">首页</li>
+                    <li class="active">蔬菜种植推荐</li>
                 </ol>
             </div>
         </div>
@@ -217,13 +296,17 @@
                 </div>
                 <div class="dd-mod">
                     <span>地块条件</span>
-                    <b>{{ band.label }} · {{ mode.label }} · {{ terrain.label }}</b>
+                    <b>{{ band.label }} · {{ mode.label }} · {{ terrain.label }}{% if profile.area %} · {{ profile.area }} 亩{% endif %}</b>
                 </div>
-                <div class="dd-mod soil">
+                <div class="dd-mod">
                     <span>土壤湿度</span>
                     <b>{{ soilHumidity }}</b>
                 </div>
-                <div class="dd-mod soil">
+                <div class="dd-mod">
+                    <span>大棚温湿</span>
+                    <b>{{ airText }}</b>
+                </div>
+                <div class="dd-mod">
                     <span>土壤酸碱</span>
                     <b>{{ soilPh }}{% if soilPhHint %} <span class="dd-nb">{{ soilPhHint }}</span>{% endif %}</b>
                 </div>
@@ -235,7 +318,6 @@
             <div class="zy-card-title">适宜品种
                 <small>共 {{ gradePanel.value }} 个 / {{ gradePanel.total }} 个品种</small>
             </div>
-            <div class="grade-scope">{{ gradePanel.scope }}</div>
             <div class="grade-blocks">
                 {% for g in gradePanel.grades %}
                 <div class="grade-block {{ g.cls }}" title="{{ g.desc }}">
@@ -419,12 +501,53 @@
     </div>
 </div>
 
-<!-- 修改地块条件的弹窗：区县 → 海拔 → 坡度 → 环境 -->
+<!-- 推荐对比：默认首选推荐前两个，可自行切换 -->
+{% if compareItems|length >= 2 %}
+<div class="row">
+    <div class="col-lg-12">
+        <div class="zy-card cmp-card">
+            <div class="zy-card-title">推荐对比
+                <small>选两个品种，看看差在哪</small>
+            </div>
+            <div class="cmp-pickers">
+                <div class="cmp-picker" data-side="left">
+                    <button type="button" class="cmp-trigger">
+                        <span class="cmp-thumb"></span>
+                        <span class="cmp-meta"><b class="cmp-nm">—</b><em class="cmp-gr">—</em></span>
+                        <i class="cmp-caret">▾</i>
+                    </button>
+                    <div class="cmp-menu"></div>
+                </div>
+                <span class="cmp-vs">VS</span>
+                <div class="cmp-picker" data-side="right">
+                    <button type="button" class="cmp-trigger">
+                        <span class="cmp-thumb"></span>
+                        <span class="cmp-meta"><b class="cmp-nm">—</b><em class="cmp-gr">—</em></span>
+                        <i class="cmp-caret">▾</i>
+                    </button>
+                    <div class="cmp-menu"></div>
+                </div>
+            </div>
+            <div class="cmp-metrics" id="cmpMetrics"></div>
+            <div class="cmp-facts" id="cmpFacts"></div>
+            <div class="cmp-verdict" id="cmpVerdict"></div>
+        </div>
+    </div>
+</div>
+{{ compareItems|json_script:"cmpData" }}
+{{ compareDefault|json_script:"cmpDefault" }}
+{% endif %}
+
+<!-- 修改地块条件的弹窗：区县 → 海拔 / 坡度 / 环境 / 面积 -->
 <div class="fm-mask" id="farmModal">
     <div class="fm-card">
         <div class="fm-head">
             <div class="fm-title">请选择您的种植情况</div>
             <div class="fm-step" id="fmStepText">第 1 / 4 步</div>
+            <button type="button" class="zy-farmchat-entry" data-farmchat>
+                <span>不知道地块情况，让农蛙来帮助你</span>
+                <img src="/static/assets/images/mascot_farmer.png" alt="">
+            </button>
         </div>
         <div class="fm-progress"><i id="fmBar"></i></div>
         <form method="get" action="/myApp/home/" id="farmForm">
@@ -485,6 +608,15 @@
                         {% endfor %}
                     </div>
                 </div>
+                <div class="fm-group">
+                    <div class="fm-q">地块的面积？</div>
+                    <div class="fm-q-desc">用于把预测销量换算成种植规模建议，之后可随时修改。</div>
+                    <div class="fm-area">
+                        <input type="number" class="fm-area-input" id="fmArea" name="area"
+                               min="0.1" max="500" step="0.1" value="{{ profile.area|default:'3' }}">
+                        <span class="fm-area-unit">亩</span>
+                    </div>
+                </div>
             </div>
 
             <div class="fm-foot">
@@ -493,6 +625,7 @@
                 <button type="submit" class="fm-done" id="fmDone" style="display:none;">进入首页</button>
             </div>
         </form>
+        {% include "_farm_chat.html" with embed=True %}
     </div>
 </div>
 {% endblock %}
@@ -500,7 +633,7 @@
 <script>
 var selectedDistrict = '{{ profile.district|escapejs }}';
 
-// 种植区域选择弹窗：区县 → 海拔 → 坡度 → 环境，选完进入首页
+// 种植区域选择弹窗：区县 → 海拔 / 坡度 / 环境 / 面积，选完进入首页
 (function () {
     var mask = document.getElementById('farmModal');
     var form = document.getElementById('farmForm');
@@ -559,9 +692,11 @@ var selectedDistrict = '{{ profile.district|escapejs }}';
         });
     });
 
+
     backBtn.addEventListener('click', function () { show(step - 1); });
     nextBtn.addEventListener('click', function () { show(step + 1); });
     if (openBtn) { openBtn.addEventListener('click', open); }
+    if (window.location.hash === '#farm') { open(); }
     syncOffset();
     window.addEventListener('resize', syncOffset);
     if (window.MutationObserver && document.body) {
@@ -609,7 +744,7 @@ var selectedDistrict = '{{ profile.district|escapejs }}';
                     res.data.forEach(function (w) { weather[w.name] = w; });
                     var cur = weather[selectedDistrict];
                     weatherEl.innerHTML = cur
-                        ? '<span class="dd-nb">' + cur.temperature + '℃</span> · ' +
+                        ? '<span class="dd-nb">温度 ' + cur.temperature + '℃</span> · ' +
                           '<span class="dd-nb">湿度 ' + cur.humidity + '%</span>' +
                           (res.source === 'estimate' ? ' <span class="dd-nb">（气候参考值）</span>' : '')
                         : '暂无数据';
@@ -720,6 +855,244 @@ var selectedDistrict = '{{ profile.district|escapejs }}';
         var open = card.classList.toggle('open');
         btn.textContent = open ? '收起推荐详情 ▴' : '查看推荐详情 ▾';
     });
+})();
+
+// 推荐对比：选择两个品种，用条形图对比评分指标，并给出差异分析
+(function () {
+    var dataEl = document.getElementById('cmpData');
+    var metricsEl = document.getElementById('cmpMetrics');
+    if (!dataEl || !metricsEl) { return; }
+    var items = [];
+    try { items = JSON.parse(dataEl.textContent) || []; } catch (e) { return; }
+    var defaults = [];
+    var defEl = document.getElementById('cmpDefault');
+    try { defaults = JSON.parse(defEl.textContent) || []; } catch (e) { defaults = []; }
+    if (items.length < 2) { return; }
+
+    var pickers = document.querySelectorAll('.cmp-picker');
+    var sideOf = { left: defaults[0] || items[0].name, right: defaults[1] || items[1].name };
+    var byName = {};
+    items.forEach(function (it) { byName[it.name] = it; });
+
+    function thumb(it) {
+        var box = document.createElement('span');
+        box.className = 'cmp-thumb';
+        if (it.img) {
+            var img = document.createElement('img');
+            img.src = it.img;
+            img.alt = it.name;
+            box.appendChild(img);
+        } else {
+            var ph = document.createElement('span');
+            ph.className = 'ph';
+            ph.textContent = it.name.charAt(0);
+            box.appendChild(ph);
+        }
+        return box;
+    }
+
+    function gradeCls(grade) {
+        if (grade === '高度适宜') { return ''; }
+        return grade === '条件适宜' ? 'warn' : 'bad';
+    }
+
+    function closeMenus() {
+        for (var i = 0; i < pickers.length; i++) {
+            pickers[i].classList.remove('open');
+        }
+    }
+
+    Array.prototype.forEach.call(pickers, function (picker) {
+        var side = picker.getAttribute('data-side');
+        var trigger = picker.querySelector('.cmp-trigger');
+        var menu = picker.querySelector('.cmp-menu');
+
+        function paintTrigger() {
+            var it = byName[sideOf[side]];
+            if (!it) { return; }
+            var thumbBox = trigger.querySelector('.cmp-thumb');
+            thumbBox.parentNode.replaceChild(thumb(it), thumbBox);
+            trigger.querySelector('.cmp-nm').textContent = it.name;
+            var gr = trigger.querySelector('.cmp-gr');
+            gr.textContent = it.grade;
+            gr.className = 'cmp-gr ' + gradeCls(it.grade);
+        }
+
+        function buildMenu() {
+            menu.innerHTML = '';
+            items.forEach(function (it) {
+                var opt = document.createElement('button');
+                opt.type = 'button';
+                opt.className = 'cmp-opt' + (it.name === sideOf[side] ? ' active' : '');
+                opt.appendChild(thumb(it));
+                var nm = document.createElement('b');
+                nm.textContent = it.name;
+                opt.appendChild(nm);
+                var sc = document.createElement('span');
+                sc.textContent = '综合 ' + it.score;
+                opt.appendChild(sc);
+                opt.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    sideOf[side] = it.name;
+                    paintTrigger();
+                    buildMenu();
+                    closeMenus();
+                    render();
+                });
+                menu.appendChild(opt);
+            });
+        }
+
+        trigger.addEventListener('click', function (e) {
+            e.stopPropagation();
+            var willOpen = !picker.classList.contains('open');
+            closeMenus();
+            picker.classList.toggle('open', willOpen);
+        });
+        paintTrigger();
+        buildMenu();
+    });
+    document.addEventListener('click', closeMenus);
+
+    function pct(v) { return (v > 0 ? '+' : '') + v + '%'; }
+
+    var metrics = [
+        { label: '综合评分', key: 'score' },
+        { label: '地块适宜性', key: 'suitScore' },
+        { label: '数据可信度', key: 'confidence' },
+        { label: '种植风险', key: 'risk', lower: true }
+    ];
+
+    function renderMetrics(a, b) {
+        metricsEl.innerHTML = '';
+        metrics.forEach(function (m) {
+            var row = document.createElement('div');
+            row.className = 'cmp-metric';
+            var label = document.createElement('span');
+            label.textContent = m.label;
+            row.appendChild(label);
+            var tracks = document.createElement('div');
+            tracks.className = 'cmp-tracks';
+            var va = Number(a[m.key]) || 0;
+            var vb = Number(b[m.key]) || 0;
+            var win = a.name === b.name ? 0
+                : (m.lower ? (va < vb ? 1 : (vb < va ? 2 : 0))
+                           : (va > vb ? 1 : (vb > va ? 2 : 0)));
+            [['left', a, va, 1], ['right', b, vb, 2]].forEach(function (part) {
+                var line = document.createElement('div');
+                line.className = 'cmp-trackline ' + part[0] + (win === part[3] ? ' win' : '');
+                var track = document.createElement('div');
+                track.className = 'cmp-track';
+                var fill = document.createElement('i');
+                fill.style.width = Math.max(4, Math.min(100, part[2])) + '%';
+                track.appendChild(fill);
+                line.appendChild(track);
+                var val = document.createElement('b');
+                val.textContent = part[2];
+                if (win === part[3]) {
+                    var chip = document.createElement('em');
+                    chip.className = 'cmp-win';
+                    chip.textContent = '更优';
+                    val.appendChild(chip);
+                }
+                line.appendChild(val);
+                tracks.appendChild(line);
+            });
+            row.appendChild(tracks);
+            metricsEl.appendChild(row);
+        });
+    }
+
+    var facts = [
+        { label: '适宜等级', get: function (it) { return it.grade; } },
+        { label: '推荐播种季', get: function (it) { return it.plantText; } },
+        { label: '上市旺季', get: function (it) { return it.harvestText; } },
+        { label: '预计上市时间', get: function (it) { return it.targetText; } },
+        { label: '目标期价格', get: function (it) {
+            return it.priceLow + '—' + it.priceHigh + ' 元/公斤（' + pct(it.priceChange) + '）';
+        } },
+        { label: '上市期成交量', get: function (it) {
+            return it.volumeWan + ' 万公斤（供给 ' + pct(it.supplyGrowth) + '）';
+        } }
+    ];
+
+    function renderFacts(a, b) {
+        var factsEl = document.getElementById('cmpFacts');
+        factsEl.innerHTML = '';
+        facts.forEach(function (f) {
+            var row = document.createElement('div');
+            row.className = 'cmp-fact';
+            var label = document.createElement('span');
+            label.textContent = f.label;
+            var lv = document.createElement('b');
+            lv.className = 'l';
+            lv.textContent = f.get(a);
+            var rv = document.createElement('b');
+            rv.className = 'r';
+            rv.textContent = f.get(b);
+            row.appendChild(label);
+            row.appendChild(lv);
+            row.appendChild(rv);
+            factsEl.appendChild(row);
+        });
+    }
+
+    function renderVerdict(a, b) {
+        var verdictEl = document.getElementById('cmpVerdict');
+        var tips = [];
+        if (a.name !== b.name) {
+            if (a.score !== b.score) {
+                var hiScore = a.score > b.score ? a : b;
+                tips.push(hiScore.name + ' 综合评分领先 ' + Math.abs(a.score - b.score).toFixed(1) + ' 分');
+            }
+            if (a.risk !== b.risk) {
+                var lowRisk = a.risk < b.risk ? a : b;
+                tips.push(lowRisk.name + ' 种植风险更低（' + lowRisk.risk + ' vs ' +
+                    (lowRisk === a ? b.risk : a.risk) + '）');
+            }
+            if (a.priceMid !== b.priceMid) {
+                tips.push((a.priceMid > b.priceMid ? a : b).name + ' 目标上市期价格更高');
+            }
+            if (a.supplyGrowth !== b.supplyGrowth) {
+                tips.push((a.supplyGrowth < b.supplyGrowth ? a : b).name + ' 供给压力更小');
+            }
+            if (a.confidence !== b.confidence) {
+                tips.push((a.confidence > b.confidence ? a : b).name + ' 数据可信度更高');
+            }
+        }
+
+        verdictEl.innerHTML = '';
+        var head = document.createElement('b');
+        head.textContent = '差异分析';
+        verdictEl.appendChild(head);
+        var list = document.createElement('span');
+        list.textContent = tips.length ? tips.join('；') + '。'
+            : '两个品种条件接近，可结合轮作安排和销售渠道来定。';
+        verdictEl.appendChild(list);
+        if (a.name !== b.name) {
+            var best = a.score >= b.score ? a : b;
+            var safer = a.risk <= b.risk ? a : b;
+            var advice = document.createElement('span');
+            advice.className = 'cmp-advice';
+            advice.textContent = '建议优先考虑 ' + best.name +
+                (best !== safer && Math.abs(a.risk - b.risk) >= 8
+                    ? '；想更稳一点可以选 ' + safer.name + '（风险低 ' +
+                      Math.abs(a.risk - b.risk) + ' 分）'
+                    : '');
+            verdictEl.appendChild(advice);
+        }
+    }
+
+    function render() {
+        var a = byName[sideOf.left];
+        var b = byName[sideOf.right];
+        if (!a || !b) { return; }
+        renderMetrics(a, b);
+        renderFacts(a, b);
+        renderVerdict(a, b);
+    }
+
+    render();
 })();
 </script>
 {% endblock %}
