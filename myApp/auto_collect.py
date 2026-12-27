@@ -81,17 +81,80 @@ def _source_latest_date():
     return max(found) if found else None
 
 
+CHILD_LOG_DIR = BASE_DIR / "logs" / "collector"
+
+
+def _tail_lines(path, n=3):
+    """取子进程日志最后 n 行非空内容（UTF-8 优先，兼容旧日志的 GBK）。"""
+    try:
+        with open(path, "rb") as f:
+            raw = f.read()
+        text = None
+        for enc in ("utf-8", "gbk"):
+            try:
+                text = raw.decode(enc)
+                break
+            except UnicodeDecodeError:
+                continue
+        if text is None:
+            text = raw.decode("utf-8", "replace")
+        lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+        return lines[-n:]
+    except Exception:
+        return []
+
+
+def _kill_tree(pid):
+    """结束子进程及其派生出的整棵进程树（venv 的 python.exe 会再拉起真正的解释器）。"""
+    try:
+        subprocess.run(["taskkill", "/F", "/T", "/PID", str(pid)],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30)
+    except Exception:
+        try:
+            subprocess.run(["taskkill", "/F", "/T", "/PID", str(pid)],
+                           capture_output=True, timeout=30)
+        except Exception:
+            pass
+
+
 def _run(cmd, timeout):
+    """跑一个采集子进程，成功返回 True，失败/超时返回 False。
+
+    加固（2026-12-24）：原来的 capture_output=True 让子进程输出走管道，且继承
+    Django 控制台的 stdin；控制台被选中/暂停或句柄异常时，子进程会整段卡住直到超时。
+    现在改为：
+      - stdout/stderr 直接写入 logs/collector/<脚本>_<时间>.log（不走管道、不依赖控制台）
+      - stdin=DEVNULL，不继承控制台的输入句柄
+      - CREATE_NO_WINDOW：不新开黑窗，也不影响桌面
+      - 超时后用 taskkill /T 结束整棵进程树，避免留下孤儿进程
+    """
     _log("执行: %s" % " ".join(str(c) for c in cmd[1:]))
     try:
-        p = subprocess.run(cmd, cwd=str(BASE_DIR), capture_output=True, text=True,
-                           encoding="utf-8", errors="replace", timeout=timeout)
-        tail = [ln for ln in (p.stdout or "").strip().splitlines() if ln.strip()][-3:]
-        _log("退出码 %s | %s" % (p.returncode, " / ".join(tail)))
-        return p.returncode == 0
-    except subprocess.TimeoutExpired:
-        _log("采集超时（%ss），已跳过本轮" % timeout)
-        return False
+        CHILD_LOG_DIR.mkdir(parents=True, exist_ok=True)
+        script = next((str(c) for c in cmd[1:] if str(c).lower().endswith(".py")), "child")
+        name = Path(script).stem
+        stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        log_file = CHILD_LOG_DIR / ("%s_%s.log" % (name, stamp))
+        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        with open(log_file, "w", encoding="utf-8", errors="replace") as out:
+            env = dict(os.environ)
+            env["PYTHONIOENCODING"] = "utf-8"      # 子进程输出统一 UTF-8，日志不再乱码
+            p = subprocess.Popen(cmd, cwd=str(BASE_DIR), stdin=subprocess.DEVNULL,
+                                 stdout=out, stderr=subprocess.STDOUT,
+                                 creationflags=flags, env=env)
+            try:
+                rc = p.wait(timeout=timeout)
+            except subprocess.TimeoutExpired:
+                _kill_tree(p.pid)
+                try:
+                    p.wait(timeout=10)
+                except Exception:
+                    pass
+                _log("采集超时（%ss），已结束子进程，详见 %s" % (timeout, log_file.name))
+                return False
+        tail = _tail_lines(log_file, 3)
+        _log("退出码 %s | %s" % (rc, " / ".join(tail)))
+        return rc == 0
     except Exception as exc:
         _log("采集异常: %s" % exc)
         return False
@@ -172,11 +235,20 @@ def collect_cnhnb_cq(reason):
 
 
 def sync_quote_serving(reason):
-    """把本机行情同步到 node1 公共库，让所有人的行情列表读到同一批数据。"""
+    """把本机行情同步到 node1 公共库，让所有人的行情列表读到同一批数据。
+
+    返回 True/False：只有两步都成功才算完成，失败时调用方不要更新 _last_synced_date，
+    下一个检查周期会自动重试。
+    """
     _log("开始同步行情到公共库（%s）" % reason)
-    _run([sys.executable, "-u", "tools/add_prev_columns.py"], 300)
-    _run([sys.executable, "-u", "tools/sync_quote_to_node1.py"], 600)
-    _log("行情同步到公共库完成")
+    ok_prev = _run([sys.executable, "-u", "tools/add_prev_columns.py"], 300)
+    ok_sync = _run([sys.executable, "-u", "tools/sync_quote_to_node1.py"], 600)
+    if ok_prev and ok_sync:
+        _log("行情同步到公共库完成")
+        return True
+    _log("行情同步到公共库失败（add_prev_columns=%s, sync_quote_to_node1=%s），下个周期重试"
+         % (ok_prev, ok_sync))
+    return False
 
 
 def collect_round(reason):
@@ -186,12 +258,14 @@ def collect_round(reason):
     collect_pfsc(reason)
     collect_cnhnb_cq(reason)
     # 三个价格源采完先同步一次，行情列表不用等逐笔成交跑完
-    sync_quote_serving(reason + "：价格源")
-    _last_synced_date = _db_max_date()
+    if sync_quote_serving(reason + "：价格源"):
+        _last_synced_date = _db_max_date()
+    else:
+        return _last_synced_date      # 同步失败：下个周期重试
     collect_orders(reason)
     collect_volume(reason)
-    sync_quote_serving(reason + "：成交数据")
-    _last_synced_date = _db_max_date()
+    if sync_quote_serving(reason + "：成交数据"):
+        _last_synced_date = _db_max_date()
     return _last_synced_date
 
 
@@ -251,8 +325,8 @@ def _loop():
             global _last_synced_date
             cur_max = _db_max_date()
             if cur_max is not None and cur_max != _last_synced_date:
-                sync_quote_serving("定时检查发现新数据 %s" % cur_max)
-                _last_synced_date = _db_max_date()
+                if sync_quote_serving("定时检查发现新数据 %s" % cur_max):
+                    _last_synced_date = _db_max_date()
         except Exception as exc:
             _log("检查同步异常: %s" % exc)
 
