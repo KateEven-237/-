@@ -9,7 +9,6 @@ from myApp import mascot_ai
 
 
 urlpatterns = [
-    path("portal/", agri_pages.portal, name='portal'),
     path("home/", agri_pages.home, name='home'),
     path("table/", views.table, name='table'),
     path("api/agent/overview/", agent_views.overview, name='agent_overview'),

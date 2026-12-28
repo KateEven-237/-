@@ -981,7 +981,7 @@ def editPassword(request):
         userInfo.password = new_password
         userInfo.save()
         messages.success(request, '密码修改成功')
-        return redirect('/myApp/portal/')
+        return redirect('/myApp/home/')
     
     return render(request, 'editPassword.html', {'userInfo': userInfo})
 
@@ -1057,7 +1057,7 @@ def login(request):
         # 关闭浏览器即失效，下次启动在登录页点击登录再进入首页
         request.session.set_expiry(0)
 
-        response = redirect('/myApp/portal/')
+        response = redirect('/myApp/home/')
         if remember:
             response.set_cookie(
                 REMEMBER_COOKIE, _remember_value(username, password),
@@ -1069,7 +1069,7 @@ def login(request):
     # 已登录直接进首页
     if request.session.get('username') and User.objects.filter(
             username=request.session['username']).exists():
-        return redirect('/myApp/portal/')
+        return redirect('/myApp/home/')
 
     saved_user, saved_pwd = _saved_credentials(request)
     return render(request, 'login.html', {

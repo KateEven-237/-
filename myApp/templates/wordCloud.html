@@ -1,5 +1,37 @@
 {% extends "agri_base.html" %}
 {% block title %}蔬菜词云 · 知耘智农{% endblock %}
+{% block head %}
+<style>
+    /* 词云图页：内容区撑满视口剩余高度，词云图与月份按钮随高度自适应 */
+    .content-wrap { min-height: calc(100vh - 56px); display: flex; flex-direction: column;
+        box-sizing: border-box; }
+    .content-wrap > .main { flex: 1 1 auto; display: flex; flex-direction: column; }
+    .content-wrap > .main > .container-fluid { flex: 1 1 auto; display: flex; flex-direction: column;
+        width: 100%; margin-left: 0; margin-right: 0; }
+    .wc-row { display: flex; flex: 1 1 auto; min-height: 0; align-items: stretch; flex-wrap: wrap; }
+    .wc-row::before, .wc-row::after { display: none; }
+    .wc-row > [class*="col-"] { display: flex; }
+    .wc-card { flex: 1 1 auto; display: flex; flex-direction: column;
+        width: 100%; min-width: 0; margin: 15px 0; }
+    .wc-img-box { position: relative; flex: 1 1 auto; min-height: 320px; min-width: 0; }
+    .wc-img-box img { position: absolute; inset: 0; width: 100%; height: 100%;
+        object-fit: contain; border-radius: 16px; }
+    .wc-months { flex: 1 1 auto; display: flex; flex-direction: column; gap: 8px; }
+    .wc-months a { flex: 1 1 0; display: flex; align-items: center; justify-content: center;
+        min-height: 32px; border-radius: 8px; text-decoration: none;
+        font-size: 14px; font-weight: 500; }
+    .wc-month-on { background: #2e7d32; color: #fff; box-shadow: 0 2px 5px rgba(76,175,80,.3); }
+    .wc-month-off { background: #e8f5e9; color: #1b5e20; }
+    .wc-month-off:hover { background: #d7ecd9; color: #1b5e20; text-decoration: none; }
+    @media (max-width: 991px) {
+        .content-wrap { min-height: 0; display: block; }
+        .content-wrap > .main { display: block; }
+        .content-wrap > .main > .container-fluid { display: block; }
+        .wc-row { flex: none; }
+        .wc-img-box { min-height: 0; height: 360px; }
+    }
+</style>
+{% endblock %}
 {% block content %}
 <div class="row">
     <div class="col-lg-8 p-r-0 title-margin-right">
@@ -18,21 +50,21 @@
         </div>
     </div>
 </div>
-<div class="row" style="display:flex;align-items:stretch;">
-    <div class="col-lg-8" style="display:flex;">
-        <div class="zy-card" style="flex:1;display:flex;flex-direction:column;">
+<div class="wc-row">
+    <div class="col-lg-8">
+        <div class="zy-card wc-card">
             <div class="zy-card-title">蔬菜词云图 <small>{{ year }} 年 {{ month }} 月</small></div>
-            <div style="flex:1;display:flex;align-items:center;justify-content:center;">
-                <img src="{{ image_url }}?t={{ generatedAt|date:'YmdHi' }}" alt="{{ year }}年{{ month }}月蔬菜词云" style="max-width:100%;max-height:560px;border-radius:16px;">
+            <div class="wc-img-box">
+                <img src="{{ image_url }}?t={{ generatedAt|date:'YmdHi' }}" alt="{{ year }}年{{ month }}月蔬菜词云">
             </div>
         </div>
     </div>
-    <div class="col-lg-4" style="display:flex;">
-        <div class="zy-card" style="flex:1;display:flex;flex-direction:column;">
+    <div class="col-lg-4">
+        <div class="zy-card wc-card">
             <div class="zy-card-title">选择月份</div>
-            <div style="flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:6px;">
+            <div class="wc-months">
                 {% for m in months %}
-                <a href="?month={{ m }}" style="display:block;text-align:center;padding:9px 0;border-radius:8px;text-decoration:none;font-size:14px;font-weight:500;{% if m == month %}background:#2e7d32;color:#fff;box-shadow:0 2px 5px rgba(76,175,80,.3);{% else %}background:#e8f5e9;color:#1b5e20;{% endif %}">{{ m }} 月</a>
+                <a href="?month={{ m }}" class="{% if m == month %}wc-month-on{% else %}wc-month-off{% endif %}">{{ m }} 月</a>
                 {% endfor %}
             </div>
         </div>

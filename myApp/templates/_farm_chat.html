@@ -122,8 +122,7 @@
     }
 
     function goHome() {
-        var base = '{{ farm_confirm_url|default:"/myApp/home/"|escapejs }}';
-        var url = base + '?district=' + encodeURIComponent(answers.district || '')
+        var url = '/myApp/home/?district=' + encodeURIComponent(answers.district || '')
             + '&band=' + encodeURIComponent(answers.band || '')
             + '&terrain=' + encodeURIComponent(answers.terrain || '')
             + '&mode=' + encodeURIComponent(answers.mode || '')
