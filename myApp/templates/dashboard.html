@@ -298,7 +298,7 @@
             <div class="zd-cam-frame">
                 <iframe id="zdCam" src="{{ camera.muteUrl }}" loading="lazy" allow="autoplay; fullscreen"></iframe>
                 {% if camera.ptz %}
-                <div class="zd-cam-ptz" id="zdCamPtz">
+                <div class="zd-cam-ptz" id="zdCamPtz" data-url="{{ camera.ptzUrl }}" data-token="zyptz2026">
                     <button type="button" class="zd-ptz-btn zd-ptz-up" data-dir="up" title="上转">▲</button>
                     <button type="button" class="zd-ptz-btn zd-ptz-left" data-dir="left" title="左转">◀</button>
                     <button type="button" class="zd-ptz-btn zd-ptz-right" data-dir="right" title="右转">▶</button>
@@ -696,21 +696,25 @@
         poll();
         setInterval(poll, 5000);
 
-        // 云台控制：点击方向键，后端通过 ONVIF ContinuousMove 转动一小步
-        document.querySelectorAll('#zdCamPtz .zd-ptz-btn').forEach(function (btn) {
-            btn.addEventListener('click', function () {
-                var dir = btn.getAttribute('data-dir');
-                btn.classList.add('busy');
-                fetch('/myApp/api/camera/ptz/', {
-                    method: 'POST',
-                    credentials: 'same-origin',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ direction: dir, speed: 0.45, duration: 0.45 })
-                }).catch(function () {}).then(function () {
-                    setTimeout(function () { btn.classList.remove('busy'); }, 250);
+        // 云台控制：点击方向键，由摄像头所在电脑执行 ONVIF 转动
+        var ptzPad = document.getElementById('zdCamPtz');
+        if (ptzPad) {
+            var ptzUrl = ptzPad.getAttribute('data-url');
+            var ptzToken = ptzPad.getAttribute('data-token') || '';
+            ptzPad.querySelectorAll('.zd-ptz-btn').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var dir = btn.getAttribute('data-dir');
+                    btn.classList.add('busy');
+                    fetch(ptzUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ direction: dir, speed: 0.45, duration: 0.45, token: ptzToken })
+                    }).catch(function () {}).then(function () {
+                        setTimeout(function () { btn.classList.remove('busy'); }, 250);
+                    });
                 });
             });
-        });
+        }
     })();
 })();
 </script>

@@ -577,12 +577,15 @@ def dashboard(request):
             pass
     if local_alive:
         cam_base = ("http://127.0.0.1:1984" if is_local else "http://" + host + ":1984")
+        ptz_url = "/myApp/api/camera/ptz/"
     else:
         cam_base = getattr(settings, "CAMERA_PUBLIC_BASE", "https://cam.our-zyzn.asia")
+        ptz_url = cam_base + "/ptz"
     camera = {
         "model": "TL-IPC44AW 全彩",
         "ip": "169.254.122.130",
-        "ptz": local_alive,
+        "ptz": True,
+        "ptzUrl": ptz_url,
         "muteUrl": cam_base + "/stream.html?src=camera_mute&mode=mse",
     }
     price_trend = _dashboard_price_trend()
