@@ -53,6 +53,9 @@ DEBUG = True
 
 ALLOWED_HOSTS = ["*"]
 
+# 摄像头视频公网地址：本机没有 go2rtc 时（如他人运行同一份代码）自动回退到这里
+CAMERA_PUBLIC_BASE = "https://cam.our-zyzn.asia"
+
 
 # Application definition
 

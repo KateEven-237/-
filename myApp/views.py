@@ -15,6 +15,10 @@ except ImportError:
 from collections import defaultdict
 import json
 import os as _os
+import re as _re
+import socket as _socket
+
+from django.conf import settings
 
 # 品种 -> 商品图片（本地自托管，static/product_img；缺失时回退外链）
 _IMG_MAP = {}
@@ -559,9 +563,22 @@ def dashboard(request):
         return redirect('/myApp/login/')
     csv_rows = load_local_monthly_rows()
 
-    # 摄像头播放地址：本机访问走 go2rtc 本地端口，其它情况走公网视频子域名
+    # 摄像头播放地址：本机有 go2rtc 就直连；没有（他人运行的副本）自动回退公网视频地址
     host = request.get_host().split(":")[0].lower()
-    cam_base = "http://127.0.0.1:1984" if host in ("127.0.0.1", "localhost") else "https://cam.our-zyzn.asia"
+    is_local = host in ("127.0.0.1", "localhost")
+    is_lan = bool(_re.match(r"^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)", host))
+    local_alive = False
+    if is_local or is_lan:
+        try:
+            _probe = _socket.create_connection(("127.0.0.1", 1984), timeout=0.2)
+            _probe.close()
+            local_alive = True
+        except OSError:
+            pass
+    if local_alive:
+        cam_base = ("http://127.0.0.1:1984" if is_local else "http://" + host + ":1984")
+    else:
+        cam_base = getattr(settings, "CAMERA_PUBLIC_BASE", "https://cam.our-zyzn.asia")
     camera = {
         "model": "TL-IPC44AW 全彩",
         "ip": "169.254.122.130",
