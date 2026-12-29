@@ -564,7 +564,7 @@ def dashboard(request):
     cam_base = "http://127.0.0.1:1984" if host in ("127.0.0.1", "localhost") else "https://cam.our-zyzn.asia"
     camera = {
         "model": "TL-IPC44AW 全彩",
-        "ip": "192.168.137.146",
+        "ip": "169.254.122.130",
         "muteUrl": cam_base + "/stream.html?src=camera_mute&mode=mse",
     }
     price_trend = _dashboard_price_trend()

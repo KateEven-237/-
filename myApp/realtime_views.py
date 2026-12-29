@@ -107,7 +107,7 @@ def live_summary_api(request):
 
 
 # 摄像头接入参数：TL-IPC44AW 连在电脑的 Windows 移动热点上，由 ICS 分配地址
-CAMERA_HOST = "192.168.137.146"
+CAMERA_HOST = "169.254.122.130"
 CAMERA_RTSP_PORT = 554
 GO2RTC_STREAMS_API = "http://127.0.0.1:1984/api/streams"
 
