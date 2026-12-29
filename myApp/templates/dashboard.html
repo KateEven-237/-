@@ -210,6 +210,16 @@
             border: 1px solid rgba(47, 224, 138, .22);
             box-shadow: inset 0 0 26px rgba(47, 224, 138, .08); }
         .zd-cam-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+        .zd-cam-ptz { position: absolute; right: 10px; bottom: 10px; z-index: 6;
+            display: grid; grid-template-columns: repeat(3, 26px); grid-template-rows: repeat(3, 26px); gap: 4px; }
+        .zd-ptz-btn { display: flex; align-items: center; justify-content: center;
+            border-radius: 4px; font-size: 11px; line-height: 1; cursor: pointer; padding: 0;
+            color: #8ef3c4; background: rgba(6, 32, 22, .62);
+            border: 1px solid rgba(47, 224, 138, .35); transition: all .15s; user-select: none; }
+        .zd-ptz-btn:hover { background: rgba(47, 224, 138, .2); box-shadow: 0 0 10px rgba(47, 224, 138, .35); }
+        .zd-ptz-btn.busy { opacity: .45; pointer-events: none; }
+        .zd-ptz-up { grid-area: 1 / 2; } .zd-ptz-left { grid-area: 2 / 1; }
+        .zd-ptz-right { grid-area: 2 / 3; } .zd-ptz-down { grid-area: 3 / 2; }
         .zd-cam-state { display: flex; align-items: center; flex: 0 0 auto;
             font-size: 12px; color: var(--txt-dim); margin-top: 6px; }
         .zd-cam-state .zd-cam-ip { margin-left: auto; font-size: 10.5px; color: var(--txt-faint); }
@@ -287,6 +297,14 @@
             <div class="zd-panel-title"><h3>大棚实时监控</h3><span class="right">{{ camera.model }}</span><span class="deco"><i></i><i></i><i></i></span></div>
             <div class="zd-cam-frame">
                 <iframe id="zdCam" src="{{ camera.muteUrl }}" loading="lazy" allow="autoplay; fullscreen"></iframe>
+                {% if camera.ptz %}
+                <div class="zd-cam-ptz" id="zdCamPtz">
+                    <button type="button" class="zd-ptz-btn zd-ptz-up" data-dir="up" title="上转">▲</button>
+                    <button type="button" class="zd-ptz-btn zd-ptz-left" data-dir="left" title="左转">◀</button>
+                    <button type="button" class="zd-ptz-btn zd-ptz-right" data-dir="right" title="右转">▶</button>
+                    <button type="button" class="zd-ptz-btn zd-ptz-down" data-dir="down" title="下转">▼</button>
+                </div>
+                {% endif %}
             </div>
             <div class="zd-cam-state"><span class="zd-dot" id="zdCamDot"></span><span id="zdCamText">正在检测…</span><span class="zd-cam-ip">{{ camera.ip }}</span></div>
         </div>
@@ -677,6 +695,22 @@
         }
         poll();
         setInterval(poll, 5000);
+
+        // 云台控制：点击方向键，后端通过 ONVIF ContinuousMove 转动一小步
+        document.querySelectorAll('#zdCamPtz .zd-ptz-btn').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var dir = btn.getAttribute('data-dir');
+                btn.classList.add('busy');
+                fetch('/myApp/api/camera/ptz/', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ direction: dir, speed: 0.45, duration: 0.45 })
+                }).catch(function () {}).then(function () {
+                    setTimeout(function () { btn.classList.remove('busy'); }, 250);
+                });
+            });
+        });
     })();
 })();
 </script>

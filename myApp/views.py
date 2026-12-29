@@ -582,6 +582,7 @@ def dashboard(request):
     camera = {
         "model": "TL-IPC44AW 全彩",
         "ip": "169.254.122.130",
+        "ptz": local_alive,
         "muteUrl": cam_base + "/stream.html?src=camera_mute&mode=mse",
     }
     price_trend = _dashboard_price_trend()

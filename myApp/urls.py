@@ -31,6 +31,7 @@ urlpatterns = [
     path("api/realtime/", realtime_views.realtime_api, name='realtime_api'),
     path("api/live/summary/", realtime_views.live_summary_api, name='live_summary_api'),
     path("api/camera/status/", realtime_views.camera_status, name='camera_status'),
+    path("api/camera/ptz/", realtime_views.camera_ptz, name='camera_ptz'),
     path("predict/", agri_pages.sales_page, name='predict'),
     path("wordCloud/", agri_pages.wordcloud_page, name='wordCloud'),
     path("wordCloud/api/", views.wordcloud_api, name='wordcloud_api'),

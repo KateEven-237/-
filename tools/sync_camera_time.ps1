@@ -5,6 +5,8 @@ param(
 )
 
 $ErrorActionPreference = 'SilentlyContinue'
+# 摄像头在链路本地网段，禁止走系统代理（Clash 等），否则请求会被代理拦截返回 502
+[System.Net.WebRequest]::DefaultWebProxy = $null
 $yaml = Join-Path $PSScriptRoot 'go2rtc\go2rtc.yaml'
 $log = Join-Path $PSScriptRoot 'sync_camera_time.log'
 $user = 'admin'

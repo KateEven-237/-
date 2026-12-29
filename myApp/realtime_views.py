@@ -109,6 +109,7 @@ def live_summary_api(request):
 # 摄像头接入参数：TL-IPC44AW 连在电脑的 Windows 移动热点上，由 ICS 分配地址
 CAMERA_HOST = "169.254.122.130"
 CAMERA_RTSP_PORT = 554
+CAMERA_ONVIF_URL = "http://%s:2020/onvif/service" % CAMERA_HOST
 GO2RTC_STREAMS_API = "http://127.0.0.1:1984/api/streams"
 
 
@@ -152,6 +153,37 @@ def camera_status(request):
         except Exception:
             pass
     return JsonResponse(payload)
+
+
+def camera_ptz(request):
+    """云台控制：direction = up/down/left/right，speed 0.1~1.0，duration 秒。"""
+    if not _is_logged_in(request):
+        return JsonResponse({"success": False, "error": "未登录"}, status=403)
+    if request.method != "POST":
+        return JsonResponse({"success": False, "error": "仅支持 POST"}, status=405)
+
+    try:
+        body = json.loads(request.body.decode("utf-8") or "{}")
+    except ValueError:
+        body = {}
+
+    direction = (body.get("direction") or "").lower()
+    try:
+        speed = float(body.get("speed", 0.4))
+        duration = float(body.get("duration", 0.45))
+    except (TypeError, ValueError):
+        speed, duration = 0.4, 0.45
+    speed = max(0.1, min(speed, 1.0))
+
+    try:
+        from myApp import onvif_ptz
+
+        onvif_ptz.move(CAMERA_ONVIF_URL, direction, speed=speed, duration=duration)
+    except ValueError:
+        return JsonResponse({"success": False, "error": "非法方向"}, status=400)
+    except Exception as exc:
+        return JsonResponse({"success": False, "error": "云台无响应: %s" % exc}, status=502)
+    return JsonResponse({"success": True, "direction": direction})
 
 
 def realtime_api(request):
