@@ -44,7 +44,9 @@ def _load_env():
 
 _load_env()
 
-API_KEY = os.environ.get("MOSS_API_KEY", "").strip()
+# 未配置环境变量时使用内置共享 Key，保证拉取即可用
+API_KEY = (os.environ.get("MOSS_API_KEY", "").strip()
+           or "sk-09a8462f505b41c5fa5b2eed49f400cf7a7414a766c02693")
 API_BASE = os.environ.get("MOSS_API_BASE", "https://api.mosi.cn").rstrip("/")
 DEFAULT_MODEL = os.environ.get("MOSS_LIVE_MODEL", "moss-live-1.1").strip()
 TICKET_KEY = (os.environ.get("MOSS_LIVE_TICKET_KEY", "").strip()

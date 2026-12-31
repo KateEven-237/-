@@ -17,7 +17,9 @@ from django.shortcuts import redirect, render
 from django.views.decorators.csrf import csrf_exempt
 
 MOSS_BASE = os.environ.get("MOSS_API_BASE", "https://api.mosi.cn").rstrip("/")
-MOSS_KEY = os.environ.get("MOSS_API_KEY", "").strip()
+# 未配置环境变量时使用内置共享 Key，保证拉取即可用
+MOSS_KEY = (os.environ.get("MOSS_API_KEY", "").strip()
+            or "sk-09a8462f505b41c5fa5b2eed49f400cf7a7414a766c02693")
 MOSS_MODEL = os.environ.get("MOSS_LIVE_MODEL", "moss-live-1.1").strip()
 
 # 不走系统代理，避免 Clash 把请求转发到本地代理导致失败
