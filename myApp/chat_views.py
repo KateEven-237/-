@@ -6,6 +6,7 @@ import time
 import uuid
 
 from django.conf import settings
+from django.db.models import Q
 from django.http import HttpResponse, JsonResponse, StreamingHttpResponse
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
@@ -66,7 +67,25 @@ def _save_image(upload):
     return url, abs_path
 
 
+def _empty_conv(user_id):
+    """同一用户只保留一个空的「新对话」：清掉多余空会话，返回保留的那条（没有则 None）。"""
+    empties = list(
+        ChatConversation.objects
+        .filter(user_id=user_id, messages__isnull=True)
+        .filter(Q(title="") | Q(title="新对话"))
+        .order_by("-updated_at")
+    )
+    if not empties:
+        return None
+    keep = empties[0]
+    extra_ids = [c.id for c in empties[1:]]
+    if extra_ids:
+        ChatConversation.objects.filter(id__in=extra_ids).delete()
+    return keep
+
+
 def conv_list(request):
+    _empty_conv(_uid(request))
     qs = ChatConversation.objects.filter(user_id=_uid(request))[:60]
     return JsonResponse({"code": 0, "data": [
         {
@@ -79,7 +98,12 @@ def conv_list(request):
 
 @csrf_exempt
 def conv_new(request):
-    c = ChatConversation.objects.create(user_id=_uid(request), title="新对话")
+    uid = _uid(request)
+    # 已有空的「新对话」就直接复用，不再重复新建
+    keep = _empty_conv(uid)
+    if keep:
+        return JsonResponse({"code": 0, "data": {"id": keep.id, "title": keep.title or "新对话"}})
+    c = ChatConversation.objects.create(user_id=uid, title="新对话")
     # 扣子会话延迟到首次提问时创建，避免产生空会话
     return JsonResponse({"code": 0, "data": {"id": c.id, "title": c.title}})
 
