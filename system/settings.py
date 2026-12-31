@@ -53,6 +53,9 @@ DEBUG = True
 
 ALLOWED_HOSTS = ["*"]
 
+# 实时通话以同源 iframe 小窗嵌入知耘助手页面，只放行同源嵌入
+X_FRAME_OPTIONS = "SAMEORIGIN"
+
 # 摄像头视频公网地址：本机没有 go2rtc 时（如他人运行同一份代码）自动回退到这里
 CAMERA_PUBLIC_BASE = "https://cam.our-zyzn.asia"
 

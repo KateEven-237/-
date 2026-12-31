@@ -38,6 +38,7 @@ echo.
 echo Starting web server, please wait...
 echo.
 
+rem 实时通话网关会随 Django 自动启动（myApp/apps.py），无需单独运行
 %PY_CMD% manage.py runserver 0.0.0.0:8000
 
 echo.

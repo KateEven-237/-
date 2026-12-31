@@ -60,6 +60,9 @@ def _err(msg, **kw):
 
 
 def _auth(request):
+    # 站内已登录用户（如实时通话页）直接放行，无需再带 token
+    if request.session.get("username"):
+        return True
     if not TOKEN:
         return True
     got = request.GET.get("token") or request.headers.get("X-Agent-Token", "")

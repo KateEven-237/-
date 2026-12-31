@@ -6,6 +6,7 @@ from myApp import realtime_views
 from myApp import volume_views
 from myApp import agent_views
 from myApp import mascot_ai
+from myApp import live_views
 
 
 urlpatterns = [
@@ -18,6 +19,16 @@ urlpatterns = [
     path("api/agent/product/", agent_views.product_info, name='agent_product'),
     path("api/agent/search/", agent_views.search, name='agent_search'),
     path("api/mascot-chat/", mascot_ai.mascot_chat_api, name='mascot_chat_api'),
+
+    # 知耘实时通话（MOSS-Live）
+    path("live/", live_views.live_page, name='live_page'),
+    path("api/live/grant/", live_views.live_grant, name='live_grant'),
+    path("api/live/resume-grant/", live_views.live_resume_grant, name='live_resume_grant'),
+    path("api/live/ws/", live_views.live_ws_ticket, name='live_ws_ticket'),
+    path("api/live/camera/webrtc/", live_views.live_camera_webrtc, name='live_camera_webrtc'),
+    path("api/live/control/", live_views.live_control, name='live_control'),
+    path("api/live/agent/", live_views.live_agent, name='live_agent'),
+    path("api/live/device-status/", live_views.live_device_status, name='live_device_status'),
     path("api/farm-profile-parse/", agri_pages.farm_profile_parse_api, name='farm_profile_parse_api'),
     path("volumeForecast/", volume_views.volume_forecast, name='volume_forecast'),
     path("api/volume-forecast/", volume_views.volume_forecast_api, name='volume_forecast_api'),

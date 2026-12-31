@@ -33,6 +33,8 @@ ACTION_MAP = {
     "humidifier_off": ("加湿器", "关", "JWOff", True),
     "light_on": ("补光灯", "开", "LightOn", True),
     "light_off": ("补光灯", "关", "LightOff", True),
+    "buzzer_on": ("报警蜂鸣器", "开", "BuzzerOn", True),
+    "buzzer_off": ("报警蜂鸣器", "关", "BuzzerOff", True),
     "mode_auto": ("运行模式", "自动", AUTO_CMD, False),
     "mode_manual": ("运行模式", "手动", MANUAL_CMD, False),
 }

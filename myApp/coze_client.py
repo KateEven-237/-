@@ -20,6 +20,7 @@ HEADERS = {
 
 # 连接池：复用 TCP，减少握手开销
 _session = requests.Session()
+_session.trust_env = False  # 不走系统代理，避免 Clash 代理导致的 ProxyError
 
 
 def _log(msg):

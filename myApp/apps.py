@@ -38,3 +38,13 @@ class MyappConfig(AppConfig):
                 print("[MQTT] 未启动（依赖缺失）：%s" % exc, flush=True)
             except Exception as exc:
                 print("[MQTT] 启动失败：%s" % exc, flush=True)
+
+        # 3) 实时通话网关（MOSS-Live WS 代理），MOSS_LIVE_WS_AUTOSTART=0 可关闭
+        if os.getenv("MOSS_LIVE_WS_AUTOSTART", "1") != "0":
+            try:
+                from myApp import live_gateway
+                live_gateway.maybe_start()
+            except ImportError as exc:
+                print("[LiveGateway] 未启动（依赖缺失）：%s" % exc, flush=True)
+            except Exception as exc:
+                print("[LiveGateway] 启动失败：%s" % exc, flush=True)

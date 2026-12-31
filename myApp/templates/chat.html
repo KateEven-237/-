@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>知耘农蛙AI助手</title>
+  <title>知耘农蛙助手</title>
   <style>
     * { box-sizing: border-box; }
     html, body {
@@ -298,6 +298,59 @@
       width: 6px; height: 6px; border-radius: 50%; background: #2f9e63;
       box-shadow: 0 0 0 3px rgba(47, 158, 99, .14);
     }
+    .zy-call-btn {
+      flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 12px; border-radius: 999px; cursor: pointer;
+      background: #1f7a4d; border: 1px solid #1f7a4d; color: #fff;
+      font-size: 12px; font-weight: 600; transition: .16s;
+    }
+    .zy-call-btn:hover { background: #196640; }
+    .zy-call-btn svg { width: 14px; height: 14px; }
+
+    .zy-call-layer {
+      position: fixed; inset: 0; z-index: 120; display: none; pointer-events: none;
+    }
+    .zy-call-layer.show { display: block; }
+    .zy-call-box {
+      position: fixed; right: 24px; bottom: 24px; width: 380px; height: 560px;
+      display: flex; flex-direction: column;
+      background: #fff; border: 1px solid #dfe7e2; border-radius: 14px; overflow: hidden;
+      box-shadow: 0 18px 48px rgba(15, 30, 22, .24); pointer-events: auto;
+    }
+    .zy-call-frame { position: relative; flex: 1 1 auto; min-height: 0; }
+    .zy-call-frame iframe { width: 100%; height: 100%; border: 0; display: block; }
+
+    .zy-resize { position: absolute; z-index: 6; touch-action: none; }
+    .zy-resize.n { top: 0; left: 12px; right: 12px; height: 6px; cursor: ns-resize; }
+    .zy-resize.s { bottom: 0; left: 12px; right: 12px; height: 6px; cursor: ns-resize; }
+    .zy-resize.e { right: 0; top: 12px; bottom: 12px; width: 6px; cursor: ew-resize; }
+    .zy-resize.w { left: 0; top: 12px; bottom: 12px; width: 6px; cursor: ew-resize; }
+    .zy-resize.ne { top: 0; right: 0; width: 14px; height: 14px; cursor: nesw-resize; }
+    .zy-resize.nw { top: 0; left: 0; width: 14px; height: 14px; cursor: nwse-resize; }
+    .zy-resize.se { bottom: 0; right: 0; width: 16px; height: 16px; cursor: nwse-resize; }
+    .zy-resize.sw { bottom: 0; left: 0; width: 14px; height: 14px; cursor: nesw-resize; }
+    .zy-resize.se::after {
+      content: ""; position: absolute; right: 4px; bottom: 4px; width: 8px; height: 8px;
+      border-right: 2px solid #b9c4bd; border-bottom: 2px solid #b9c4bd;
+    }
+    .zy-call-box.min .zy-resize { display: none; }
+    .zy-call-fail {
+      position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 8px;
+      background: #fff; color: #1f2328; font-size: 14px; text-align: center; padding: 24px;
+    }
+    .zy-call-fail .sub { color: #6b7480; font-size: 12px; margin: 0; }
+    .zy-call-fail a {
+      margin-top: 8px; padding: 7px 16px; border-radius: 999px;
+      background: #1f7a4d; color: #fff; font-size: 13px; font-weight: 600; text-decoration: none;
+    }
+    .zy-call-fail-close {
+      margin-top: 4px; padding: 5px 14px; border-radius: 999px; cursor: pointer;
+      border: 1px solid #e6ebe5; background: #fff; color: #6b7480; font: inherit; font-size: 12px;
+    }
+    @media (max-width: 560px) {
+      .zy-call-box { left: 8px; right: 8px; bottom: 8px; width: auto; height: 68vh; }
+    }
 
     .zy-chat { flex: 1 1 auto; overflow-y: auto; min-height: 0; padding: 26px 24px 12px; }
     .zy-chat-inner { max-width: 820px; margin: 0 auto; }
@@ -322,6 +375,47 @@
     }
     .zy-msg .time { font-size: 11.5px; color: #b3bac1; margin-top: 6px; }
     .zy-msg.u .time { text-align: right; }
+
+    /* Markdown 渲染后的正文 */
+    .zy-msg .tx.md { white-space: normal; }
+    .zy-msg .tx.md > *:first-child { margin-top: 0; }
+    .zy-msg .tx.md > *:last-child { margin-bottom: 0; }
+    .zy-msg .tx.md p { margin: 0 0 10px; }
+    .zy-msg .tx.md h3, .zy-msg .tx.md h4,
+    .zy-msg .tx.md h5, .zy-msg .tx.md h6 { margin: 14px 0 8px; line-height: 1.5; color: #14261a; }
+    .zy-msg .tx.md h3 { font-size: 17px; }
+    .zy-msg .tx.md h4 { font-size: 16px; }
+    .zy-msg .tx.md h5, .zy-msg .tx.md h6 { font-size: 15px; }
+    .zy-msg .tx.md ul, .zy-msg .tx.md ol { margin: 0 0 10px; padding-left: 22px; }
+    .zy-msg .tx.md li { margin: 3px 0; }
+    .zy-msg .tx.md strong { font-weight: 700; color: #14261a; }
+    .zy-msg .tx.md a { color: #1f7a4d; text-decoration: underline; }
+    .zy-msg .tx.md code {
+      background: #f2f5f3; border-radius: 6px; padding: 1px 5px;
+      font-size: 13px; font-family: Consolas, Menlo, monospace;
+    }
+    .zy-msg .tx.md pre {
+      background: #f6f8f7; border: 1px solid #e6ebe8; border-radius: 12px;
+      padding: 12px 14px; margin: 0 0 12px; overflow-x: auto;
+    }
+    .zy-msg .tx.md pre code { background: none; padding: 0; font-size: 13px; }
+    .zy-msg .tx.md blockquote {
+      border-left: 3px solid #dcebe3; margin: 0 0 10px;
+      padding: 2px 0 2px 12px; color: #55606a;
+    }
+    .zy-msg .tx.md hr { border: none; border-top: 1px solid #e9edeb; margin: 14px 0; }
+    .zy-msg .tx.md .tx-table {
+      margin: 0 0 12px; overflow-x: auto;
+      border: 1px solid #e6ebe8; border-radius: 12px;
+    }
+    .zy-msg .tx.md table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .zy-msg .tx.md th, .zy-msg .tx.md td {
+      padding: 8px 12px; text-align: left; border-bottom: 1px solid #eef1ef;
+    }
+    .zy-msg .tx.md th {
+      background: #f6f9f7; font-weight: 700; color: #14261a; white-space: nowrap;
+    }
+    .zy-msg .tx.md tbody tr:last-child td { border-bottom: none; }
     .zy-play {
       display: inline-flex; align-items: center;
       border: 1px solid #dcebe3; background: #f2faf5; color: #1f7a4d;
@@ -583,8 +677,8 @@
       <a class="zy-home" href="/myApp/home/">← 返回首页</a>
     </div>
     <div class="zy-brand">
-      <img src="/static/assets/images/zhiyunlogo2.png" alt="知耘农蛙AI">
-      <div><b>知耘农蛙AI</b></div>
+      <img src="/static/assets/images/zhiyunlogo2.png" alt="知耘农蛙">
+      <div><b>知耘农蛙</b></div>
     </div>
     <button class="zy-pest" id="zyPest">🌿 常见病虫害简览</button>
     <button class="zy-new" id="zyNew">＋ 开启新对话</button>
@@ -602,6 +696,10 @@
       <button class="zy-collapse" id="zyCollapse" title="收起/展开侧栏">☰</button>
       <span class="zy-crumb" id="zyCrumb">新对话</span>
       <span class="zy-agent"><i></i>智能体</span>
+      <button class="zy-call-btn" id="zyCallBtn" title="发起实时语音通话">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1.1-.2 1.2.4 2.4.6 3.7.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.4c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.7.1.4 0 .8-.2 1.1l-2.2 2z"/></svg>
+        实时通话
+      </button>
     </div>
 
     <div class="zy-chat" id="zyChat">
@@ -630,6 +728,20 @@
       <div class="zy-tip">内容由 AI 生成，请仔细甄别</div>
     </div>
   </main>
+
+  <div class="zy-call-layer" id="zyCallLayer">
+    <div class="zy-call-box" id="zyCallBox">
+      <span class="zy-resize n" data-dir="n"></span>
+      <span class="zy-resize s" data-dir="s"></span>
+      <span class="zy-resize e" data-dir="e"></span>
+      <span class="zy-resize w" data-dir="w"></span>
+      <span class="zy-resize ne" data-dir="ne"></span>
+      <span class="zy-resize nw" data-dir="nw"></span>
+      <span class="zy-resize se" data-dir="se"></span>
+      <span class="zy-resize sw" data-dir="sw"></span>
+      <div class="zy-call-frame" id="zyCallFrame"></div>
+    </div>
+  </div>
 
   <div class="zy-menu" id="zyMenu">
     <button data-act="rename">✎ 重命名</button>
@@ -893,6 +1005,172 @@
       return (s || "").replace(/[&<>"]/g, c =>
         ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
     }
+
+    /* ---------- 轻量 Markdown 渲染：表格 / 加粗 / 列表 / 代码块 / 引用 ---------- */
+    function mdInline(s) {
+      s = esc(s);
+      s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
+      s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+      s = s.replace(/__([^_]+)__/g, "<strong>$1</strong>");
+      s = s.replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
+      s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,
+                    '<a href="$2" target="_blank" rel="noopener">$1</a>');
+      return s;
+    }
+    function splitRow(line) {
+      let t = line.trim();
+      if (t.charAt(0) === "|") t = t.slice(1);
+      if (t.charAt(t.length - 1) === "|") t = t.slice(0, -1);
+      return t.split("|").map(c => c.trim());
+    }
+    function isSepRow(line) {
+      return /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(line);
+    }
+    function buildTableHtml(head, rows) {
+      let html = '<div class="tx-table"><table><thead><tr>' +
+        head.map(c => "<th>" + mdInline(c) + "</th>").join("") + "</tr></thead><tbody>";
+      rows.forEach(r => {
+        html += "<tr>";
+        for (let c = 0; c < head.length; c++) html += "<td>" + mdInline(r[c] || "") + "</td>";
+        html += "</tr>";
+      });
+      return html + "</tbody></table></div>";
+    }
+    // 扣子偶尔不输出竖线，只用空格把各列排开：表题后若紧跟列数一致的连续行，按表格还原
+    function isTableCaption(line) {
+      const t = line.trim();
+      if (!t || t.length > 32) return false;
+      return /(数据对比表|数据比对表|对比表|比对表|数据表|参数表|指标表|对照表|表格)\s*[：:]?$/.test(t);
+    }
+    function spaceTableRows(lines, start) {
+      const head = lines[start].trim().split(/\s+/);
+      if (head.length < 2) return null;
+      const rows = [];
+      let p = start + 1;
+      while (p < lines.length) {
+        const t = lines[p].trim();
+        if (!t || t.indexOf("|") >= 0) break;
+        if (/^([-*+>]\s|#{1,6}\s|\d+[.)]\s)/.test(t)) break;
+        const cells = t.split(/\s+/);
+        if (cells.length !== head.length) break;
+        rows.push(cells);
+        p++;
+      }
+      return rows.length >= 2 ? { head: head, rows: rows, next: p } : null;
+    }
+    function mdToHtml(src) {
+      const lines = String(src || "").replace(/\r\n?/g, "\n").split("\n");
+      const out = [];
+      let para = [], i = 0;
+      const flushPara = () => {
+        if (!para.length) return;
+        out.push("<p>" + para.map(mdInline).join("<br>") + "</p>");
+        para = [];
+      };
+      while (i < lines.length) {
+        const line = lines[i];
+
+        /* 代码块 */
+        if (/^\s*```/.test(line)) {
+          flushPara();
+          const buf = [];
+          i++;
+          while (i < lines.length && !/^\s*```/.test(lines[i])) { buf.push(lines[i]); i++; }
+          i++;
+          out.push("<pre><code>" + esc(buf.join("\n")) + "</code></pre>");
+          continue;
+        }
+
+        /* 表格：兼容流式输出时表头已到、分隔行还没到的情况 */
+        const hasPipe = line.indexOf("|") >= 0 && line.trim().length > 1;
+        const nextIsSep = i + 1 < lines.length && isSepRow(lines[i + 1]);
+        if (hasPipe && (nextIsSep || /^\s*\|/.test(line))) {
+          const head = splitRow(line);
+          let p = i + 1;
+          if (nextIsSep) p = i + 2;
+          const rows = [];
+          while (p < lines.length && lines[p].indexOf("|") >= 0 &&
+                 lines[p].trim() && !isSepRow(lines[p])) {
+            rows.push(splitRow(lines[p]));
+            p++;
+          }
+          if (head.length >= 2) {
+            flushPara();
+            out.push(buildTableHtml(head, rows));
+            i = p;
+            continue;
+          }
+        }
+
+        /* 空格分列的伪表格（扣子有时不输出竖线），如「📈 数据对比表」后的数据行 */
+        if (isTableCaption(line) && i + 1 < lines.length) {
+          const st = spaceTableRows(lines, i + 1);
+          if (st) {
+            flushPara();
+            out.push("<p>" + mdInline(line) + "</p>");
+            out.push(buildTableHtml(st.head, st.rows));
+            i = st.next;
+            continue;
+          }
+        }
+
+        /* 标题 */
+        const h = line.match(/^\s*(#{1,6})\s+(.*)$/);
+        if (h) {
+          flushPara();
+          const lv = Math.min(h[1].length + 2, 6);
+          out.push("<h" + lv + ">" + mdInline(h[2]) + "</h" + lv + ">");
+          i++;
+          continue;
+        }
+
+        /* 分隔线 */
+        if (/^\s*([-*_])\s*(\1\s*){2,}$/.test(line)) {
+          flushPara(); out.push("<hr>"); i++; continue;
+        }
+
+        /* 引用 */
+        if (/^\s*>\s?/.test(line)) {
+          flushPara();
+          const buf = [];
+          while (i < lines.length && /^\s*>\s?/.test(lines[i])) {
+            buf.push(lines[i].replace(/^\s*>\s?/, "")); i++;
+          }
+          out.push("<blockquote>" + buf.map(mdInline).join("<br>") + "</blockquote>");
+          continue;
+        }
+
+        /* 无序列表 */
+        if (/^\s*[-*+]\s+/.test(line)) {
+          flushPara();
+          const items = [];
+          while (i < lines.length && /^\s*[-*+]\s+/.test(lines[i])) {
+            items.push(lines[i].replace(/^\s*[-*+]\s+/, "")); i++;
+          }
+          out.push("<ul>" + items.map(t => "<li>" + mdInline(t) + "</li>").join("") + "</ul>");
+          continue;
+        }
+
+        /* 有序列表 */
+        if (/^\s*\d+[.)]\s+/.test(line)) {
+          flushPara();
+          const items = [];
+          while (i < lines.length && /^\s*\d+[.)]\s+/.test(lines[i])) {
+            items.push(lines[i].replace(/^\s*\d+[.)]\s+/, "")); i++;
+          }
+          out.push("<ol>" + items.map(t => "<li>" + mdInline(t) + "</li>").join("") + "</ol>");
+          continue;
+        }
+
+        /* 空行 */
+        if (!line.trim()) { flushPara(); i++; continue; }
+
+        para.push(line);
+        i++;
+      }
+      flushPara();
+      return out.join("");
+    }
     function scrollBottom() { chatBox.scrollTop = chatBox.scrollHeight; }
 
     async function readJson(r) {
@@ -956,7 +1234,7 @@
       chatInner.innerHTML =
         '<div class="zy-welcome">' +
         '<img class="zy-welcome-mascot" src="/static/assets/images/mascot_farmer.png" alt="知耘农蛙">' +
-        '<h2>你好，我是知耘农蛙AI助手</h2>' +
+        '<h2>你好，我是知耘农蛙助手</h2>' +
         '<p>可以问我种什么、怎么种、种多少，也能查实时的田间环境数据</p>' +
         '<div class="zy-chips">' +
         '<span class="zy-chip">现在环境数据是多少</span>' +
@@ -973,7 +1251,12 @@
       const img = m.image
         ? '<div class="zy-msg-img"><img src="' + esc(m.image) + '" alt="上传的图片"></div>'
         : "";
-      const tx = m.content ? '<div class="tx">' + esc(m.content) + '</div>' : "";
+      const tx = m.content
+        ? (isU
+            ? '<div class="tx">' + esc(m.content) + '</div>'
+            : '<div class="tx md" data-raw="' + esc(m.content) + '">' +
+              mdToHtml(m.content) + '</div>')
+        : "";
       const play = isU ? "" :
         '<button type="button" class="zy-play" title="用扣子平台音色播报这条回答">播报</button>';
       const time = play + (m.time ? '<span>' + m.time + '</span>' : "");
@@ -1176,6 +1459,13 @@
     const ttsPending = new Map();   // 文本 -> 进行中的请求
     let ttsAudio = null, ttsBtn = null, ttsSeq = 0;
 
+    // 取消息原始文本（Markdown 渲染后 textContent 会丢掉表格分隔），供播报使用
+    function rawText(node) {
+      if (!node) return "";
+      const raw = node.getAttribute("data-raw");
+      return raw != null ? raw : node.textContent;
+    }
+
     function speechChunks(text) {
       const clean = (text || "")
         .replace(/```[\s\S]*?```/g, " ")
@@ -1255,7 +1545,7 @@
       stopTTS();
       const msgEl = btn.closest(".zy-msg");
       const txEl = msgEl ? msgEl.querySelector(".tx") : null;
-      const chunks = speechChunks(txEl ? txEl.textContent : "");
+      const chunks = speechChunks(rawText(txEl));
       if (!chunks.length) { voiceTip("这条回答没有可播报的文字"); return; }
 
       const seq = ttsSeq;
@@ -1291,7 +1581,7 @@
       const btn = e.target.closest(".zy-play");
       const msgEl = btn ? btn.closest(".zy-msg") : null;
       const txEl = msgEl ? msgEl.querySelector(".tx") : null;
-      if (txEl) prefetchSpeech(txEl.textContent);
+      if (txEl) prefetchSpeech(rawText(txEl));
     });
 
     /* ---------- 流式渲染：思考/调用状态 + 逐字显示 ---------- */
@@ -1317,7 +1607,12 @@
         parts.bd.appendChild(tx);
       }
       if (!tx.textContent.trim()) {
-        tx.textContent = answer || "抱歉，我没有生成有效回答，请换个说法再试一次。";
+        tx.classList.add("md");
+        tx.dataset.raw = answer || "";
+        tx.innerHTML = mdToHtml(answer || "抱歉，我没有生成有效回答，请换个说法再试一次。");
+      } else if (answer && tx.classList.contains("md")) {
+        tx.dataset.raw = answer;
+        tx.innerHTML = mdToHtml(answer);   // 收尾整体重渲染，避免流式残留半张表格
       }
       if (!parts.bd.querySelector(".time")) {
         const time = document.createElement("div");
@@ -1326,7 +1621,7 @@
         parts.bd.appendChild(time);
       }
       scrollBottom();
-      prefetchSpeech(tx.textContent);
+      prefetchSpeech(rawText(tx));
       return tx.textContent;
     }
 
@@ -1354,7 +1649,7 @@
       const reader = resp.body.getReader();
       const decoder = new TextDecoder("utf-8");
       const parts = bubbleParts(holder);
-      let buf = "", evt = "", answer = "", title = "", txEl = null, raf = 0;
+      let buf = "", evt = "", answer = "", title = "", txEl = null, raf = 0, renderRaf = 0;
 
       const scheduleScroll = () => {
         if (raf) return;
@@ -1367,9 +1662,22 @@
         if (parts.stage) parts.stage.remove();
         if (parts.think) parts.think.remove();
         txEl = document.createElement("div");
-        txEl.className = "tx";
+        txEl.className = "tx md";
         parts.bd.appendChild(txEl);
         return txEl;
+      };
+
+      // 流式渲染 Markdown：按帧节流，避免每个分片都整段重排
+      const renderAnswer = () => {
+        const t = ensureTx();
+        t.dataset.raw = answer;
+        if (renderRaf) return;
+        renderRaf = requestAnimationFrame(() => {
+          renderRaf = 0;
+          if (!t.isConnected) return;
+          t.innerHTML = mdToHtml(answer);
+          scrollBottom();
+        });
       };
 
       const consume = (ev, data) => {
@@ -1383,11 +1691,13 @@
           scheduleScroll();
         } else if (ev === "delta") {
           answer += data.text || "";
-          ensureTx().textContent += (data.text || "");
+          renderAnswer();
           scheduleScroll();
         } else if (ev === "error") {
           answer = data.message || answer;
-          ensureTx().textContent = answer;
+          const t = ensureTx();
+          t.dataset.raw = answer;
+          t.innerHTML = mdToHtml(answer);
           scheduleScroll();
         } else if (ev === "done") {
           if (!answer && data.answer) answer = data.answer;
@@ -1818,6 +2128,148 @@
       if (convs.length) await openConv(convs[0].id);
       else renderWelcome();
       input.focus();
+    })();
+  </script>
+  <script>
+    (function () {
+      var layer = document.getElementById("zyCallLayer");
+      var box = document.getElementById("zyCallBox");
+      var frameBox = document.getElementById("zyCallFrame");
+      var btn = document.getElementById("zyCallBtn");
+      if (!layer || !box || !frameBox || !btn) return;
+
+      function showFail() {
+        if (frameBox.querySelector(".zy-call-fail")) return;
+        var tip = document.createElement("div");
+        tip.className = "zy-call-fail";
+        tip.innerHTML = '<p>通话页没有加载成功</p><p class="sub">请确认服务已启动，或在新窗口打开</p>'
+          + '<a href="/myApp/live/" target="_blank" rel="noopener">在新窗口打开</a>'
+          + '<button type="button" class="zy-call-fail-close">关闭</button>';
+        tip.querySelector(".zy-call-fail-close").addEventListener("click", closeCall);
+        frameBox.appendChild(tip);
+      }
+
+      btn.addEventListener("click", function () {
+        if (!frameBox.querySelector("iframe")) {
+          var frame = document.createElement("iframe");
+          frame.src = "/myApp/live/";
+          frame.allow = "microphone; autoplay; camera";
+          frame.title = "知耘实时通话";
+          frame.addEventListener("load", function () {
+            if (!frame.isConnected) return;
+            setTimeout(function () {
+              if (!frame.isConnected) return;
+              var href = "";
+              try {
+                href = frame.contentWindow.location.href;
+              } catch (err) {
+                showFail();
+                return;
+              }
+              if (href === "about:blank") return;
+              var fail = frameBox.querySelector(".zy-call-fail");
+              if (href.indexOf(location.origin + "/myApp/") !== 0) showFail();
+              else if (fail) fail.remove();
+            }, 600);
+          });
+          frameBox.appendChild(frame);
+        }
+        layer.classList.add("show");
+      });
+
+      function closeCall() {
+        var frame = frameBox.querySelector("iframe");
+        if (frame) {
+          frame.src = "about:blank";
+          frame.remove();
+        }
+        var fail = frameBox.querySelector(".zy-call-fail");
+        if (fail) fail.remove();
+        layer.classList.remove("show");
+      }
+
+      var callDrag = null;
+      window.addEventListener("message", function (event) {
+        if (event.origin !== location.origin || !event.data) return;
+        var msg = event.data;
+        if (msg.type === "zy-call-close") { closeCall(); return; }
+        // 通话页标题栏拖动：由 iframe 上报屏幕坐标，外层负责移动
+        if (msg.type === "zy-call-drag-start") {
+          var rect = box.getBoundingClientRect();
+          box.style.left = rect.left + "px";
+          box.style.top = rect.top + "px";
+          box.style.right = "auto";
+          box.style.bottom = "auto";
+          callDrag = { x: msg.x, y: msg.y, left: rect.left, top: rect.top, w: rect.width };
+          return;
+        }
+        if (msg.type === "zy-call-drag-move" && callDrag) {
+          var nx = Math.max(4, Math.min(window.innerWidth - callDrag.w - 4, callDrag.left + (msg.x - callDrag.x)));
+          var ny = Math.max(4, Math.min(window.innerHeight - 40, callDrag.top + (msg.y - callDrag.y)));
+          box.style.left = nx + "px";
+          box.style.top = ny + "px";
+          return;
+        }
+        if (msg.type === "zy-call-drag-end") { callDrag = null; }
+      });
+
+      var MIN_W = 300, MIN_H = 420;
+      var resizing = null;
+      function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+
+      Array.prototype.forEach.call(box.querySelectorAll(".zy-resize"), function (handle) {
+        handle.addEventListener("pointerdown", function (event) {
+          event.preventDefault();
+          var rect = box.getBoundingClientRect();
+          box.style.left = rect.left + "px";
+          box.style.top = rect.top + "px";
+          box.style.right = "auto";
+          box.style.bottom = "auto";
+          box.style.width = rect.width + "px";
+          box.style.height = rect.height + "px";
+          resizing = {
+            dir: handle.getAttribute("data-dir"),
+            x: event.clientX,
+            y: event.clientY,
+            left: rect.left,
+            top: rect.top,
+            w: rect.width,
+            h: rect.height
+          };
+          handle.setPointerCapture(event.pointerId);
+        });
+
+        handle.addEventListener("pointermove", function (event) {
+          if (!resizing) return;
+          var dx = event.clientX - resizing.x;
+          var dy = event.clientY - resizing.y;
+          var dir = resizing.dir;
+          var left = resizing.left;
+          var top = resizing.top;
+          var w = resizing.w;
+          var h = resizing.h;
+
+          if (dir.indexOf("e") >= 0) w = clamp(resizing.w + dx, MIN_W, window.innerWidth - left - 4);
+          if (dir.indexOf("s") >= 0) h = clamp(resizing.h + dy, MIN_H, window.innerHeight - top - 4);
+          if (dir.indexOf("w") >= 0) {
+            w = clamp(resizing.w - dx, MIN_W, resizing.left + resizing.w - 4);
+            left = resizing.left + resizing.w - w;
+          }
+          if (dir.indexOf("n") >= 0) {
+            h = clamp(resizing.h - dy, MIN_H, resizing.top + resizing.h - 4);
+            top = resizing.top + resizing.h - h;
+          }
+
+          box.style.left = left + "px";
+          box.style.top = top + "px";
+          box.style.width = w + "px";
+          box.style.height = h + "px";
+        });
+
+        function stopResize() { resizing = null; }
+        handle.addEventListener("pointerup", stopResize);
+        handle.addEventListener("pointercancel", stopResize);
+      });
     })();
   </script>
 </body>
